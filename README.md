@@ -29,7 +29,7 @@ Every setting has a working default for development. To change one, copy `apps/a
 
 ```
 apps/api/    the API: one folder per module in src/modules
-shared/      zod schemas and types: import them from "#shared"
+shared/      zod schemas, types and money helpers: import them from "#shared"
 docs/        requirements and tech stack
 ```
 
