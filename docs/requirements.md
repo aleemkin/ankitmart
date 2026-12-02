@@ -1,0 +1,182 @@
+# AnkitMart (ankitmart.in): Requirements & Decisions
+
+A daily-needs grocery mart, rebuilt from scratch. It is a small local shop with very few users.
+The tech stack is in [tech-stack.md](tech-stack.md).
+
+**Guiding rule:** keep it a simple e-commerce app with no over-engineering. Nothing should break, so use basic safety measures such as idempotency keys, unique indexes and conditional updates.
+
+## Platforms
+
+| Platform | Who uses it |
+|---|---|
+| Android app (Flutter) | Customers. No iOS. The same app has an **admin mode** for deliveries, the map and live tracking (see [Admin mode & live tracking](#admin-mode--live-tracking-android-app)). |
+| Website (React SPA) | Customers, plus the admin panel |
+| Admin panel (website) | One admin, who also delivers the orders. Mobile-first, because it's used on a phone while out delivering. |
+
+- **Domains:** `ankitmart.in` serves the website, with the admin panel at `ankitmart.in/admin`. `api.ankitmart.in` serves the API, including `/media/*`, through Cloudflare Tunnel.
+- **Language:** English only, everywhere.
+
+## Authentication
+
+- **Customers:** Firebase phone OTP, on both the app (`firebase_auth`) and the website (Firebase JS SDK).
+  - The Firebase project needs the **Blaze plan**. The first 10 SMS a day are free, then about $0.07 per SMS in India.
+  - The client sends the Firebase ID token once to `POST /auth/firebase`. The API checks it with `firebase-admin` and issues its own access and refresh tokens.
+  - Safeguards: allow SMS to **India only**, set a **budget alert**, and use Firebase test numbers during development. No App Check.
+- **Admin:** username and password (argon2 hash). There is a single admin account. It logs in to the website's admin panel and to the Android app's admin mode.
+- **Where tokens are kept:**
+  - App: the access and refresh tokens are kept in `flutter_secure_storage`.
+  - Website: the access token is kept in memory only. The refresh token is in an httpOnly, Secure, `SameSite=Strict` cookie set by `api.ankitmart.in`. The website calls the API with `credentials: 'include'`, and CORS allows only `https://ankitmart.in`. JavaScript can't read the refresh token, and other sites can't use it.
+
+## Account deletion
+
+- Customers can delete their account in the app and on the website (Profile → Delete account). The website page, `ankitmart.in/account/delete`, is also the deletion link that Google Play requires in the store listing.
+- It's allowed only when the customer has **no orders in progress**: every order is `delivered` or `cancelled`, and no refund is pending. Until then, the button explains why it can't delete yet.
+- After the customer confirms, the account is deleted straight away:
+  - their profile, addresses, sessions and FCM tokens are deleted, and so is their Firebase user (with `firebase-admin`), so the same phone number can later sign up as a new customer;
+  - their past orders stay for the shop's records, with the name, phone, address and `userId` removed.
+- The privacy policy (`ankitmart.in/privacy`) states all of this: what is collected, when an account can be deleted, and what is kept afterwards.
+
+## Pincodes
+
+- The admin manages a list of pincodes the shop delivers to.
+- Each product is tied to one or more pincodes. When adding a product, the default will select all pincodes.
+- When adding a pincode, the admin chooses either **add it to all products** or **add it to none** (then ties products to it one by one).
+- **No location set:** customers can browse all products (every active product that is available in at least one active pincode), but **can't add to the cart**. Tapping Add to cart asks them to set their location first.
+- **Location set:** customers see only products for their pincode, taken from the selected address or entered before login, and can add them to the cart.
+- If they enter a pincode the shop doesn't deliver to, a dialog says "We don't deliver to your location yet" (like Domino's). After that they browse as if no location were set: all products, no cart. Checkout needs an address in an active pincode, and `POST /orders` refuses any other pincode.
+- **An order goes through only when everything in the cart is available.** Items can run out or change while they sit in the cart, so the cart calls `POST /cart/quote` each time it opens and again at checkout. Items that are out of stock, short of the quantity, or not available in the delivery pincode are marked. The customer must remove or reduce them before Place order is enabled. `POST /orders` checks again and refuses the whole order if anything is missing.
+- Stock and price are the **same in every pincode**.
+- Pincodes are **deactivated, never deleted**. Products disappear from that area automatically because catalog queries filter by the customer's active pincode. No updates to products are needed.
+
+## Stock
+
+- Each variant's `stock` is the number of units **still available to order**.
+- Placing an order takes the ordered quantity out of stock straight away. This applies to every payment method, including UPI prepaid, where stock is taken before the admin checks the payment.
+- Cancelling an order, by the customer or the admin, puts its quantities back into stock.
+- The admin edits only the available stock: they can add units, reduce them or set the stock to 0. Units already in orders can't be taken back; the only way to free them is to cancel the order.
+- The product edit form never overwrites `stock`. Stock is changed with a separate +/− adjustment that applies only where the result stays ≥ 0, so it can't undo an order placed at the same moment.
+
+## Carousel (banners)
+
+- Banners are managed by the admin: images
+- Upload: `multer` → `sharp` (fixed aspect ratio, WebP, mobile and desktop sizes) → MinIO.
+- Images are served from `GET /media/*` with long-lived cache headers, so browsers and the app keep them after the first load.
+- Website: shadcn/ui Carousel (built on Embla). App: `PageView` with a timer and dot indicators, no extra package.
+
+## Payments (no payment gateway)
+
+The client doesn't want a gateway because of its ~2% fee.
+
+1. **Pay on delivery:** the customer pays cash or scans the shop's UPI QR at the door. The admin records which one.
+2. **UPI prepaid with manual check (default):**
+   - Build a UPI link `upi://pay?pa=<shopVPA>&pn=AnkitMart&am=<amount>&tn=<orderNo>&cu=INR`. The app opens it so the customer can choose a UPI app; the website shows it as a QR code.
+   - The customer submits the **UTR** (12 digits) **once per order**. `POST /orders/:id/payment` is accepted only while the payment is `pending`.
+   - The admin checks it against the bank or merchant app and marks it Verified or Rejected.
+   - Never trust the result the UPI app reports back. Only the admin's check counts.
+   - Put a unique index on the UTR so one payment can't be reused.
+   - Stock is taken when the order is placed, not when the payment is verified.
+   - If the UTR is rejected, the customer **can't submit another one**. The admin cancels the order as usual, which puts the stock back, and the customer places a new order.
+   - The admin cancels unpaid prepaid orders by hand. There is no background job for this.
+   - **Refunds are manual.** When an order with a submitted or verified UTR is cancelled, by the customer or the admin, it appears in a **Refunds** section of the admin panel. The admin sends the money back by UPI and marks the refund done, with a note such as the refund's UTR. Orders whose UTR was rejected, or that never had one, don't appear there.
+
+## Orders & delivery
+
+- Order status: `placed → confirmed → packed → out_for_delivery → delivered`, or `cancelled`. Customers can cancel only before the order is packed; the admin can cancel at any time, with a reason.
+- **Orders can't be edited** once placed. The admin can't remove or reduce items in an order, because those units are already set aside for it. The only option is to cancel the whole order.
+- **Order status doesn't wait for the UPI check.** The admin can confirm, pack and deliver an order while its payment is still `submitted`; the order status and the payment status move separately.
+- Every status change is added to `statusHistory`, which shows as a timeline to the customer, and sends an FCM push notification to the customer's Android app.
+- **Push notifications go to the Android app only:** to customers, and to the admin in admin mode. The website gets no push.
+- The admin is notified of **new orders, submitted UTRs and orders the customer cancels**. Each one is pushed to the app and also saved in the database (`AdminNotification`). The website admin panel shows the saved ones while it's open, checking about every 30 seconds. Each has a **Dismiss** button, and a **Remove all** button clears the list; both delete them from the database.
+- The admin panel has a "Today's deliveries" list with a call button (`tel:`), a Navigate button (a `geo:` link that opens the phone's map app) and Mark delivered + Collected (cash/UPI) buttons. The Android app's admin mode has the same list plus a map and live tracking (see below).
+- Addresses store a map pin (`lat`/`lng`) along with the text address. The customer sets the pin from the phone's GPS or by dragging it on the map.
+- **Delivery slots** are simple labels such as "7–9 AM" and "5–7 PM", which the admin switches on or off. Customers can pick today's slots that haven't started yet, or tomorrow's. There are no capacity limits or cutoffs.
+- **Express delivery:** at checkout the customer picks either a slot or Express. Express costs extra: the admin sets and changes the charge (`expressFee` in Settings), and it is added on top of the delivery fee. The admin has one switch (`expressEnabled` in Settings) that turns Express on or off for everyone, and the option is hidden while it's off. `POST /orders` checks the switch too, so if Express was turned off after the customer opened checkout, the order is refused and they're asked to pick a slot. Express orders are marked as Express in "Today's deliveries".
+- **Shop open/closed:** the admin has one switch (`storeOpen` in Settings) that pauses all orders, for example on a holiday or when the admin is away. While it's off, customers can still browse and use the cart, but the app and website show "Shop is closed right now" and Place order is disabled, for every slot including tomorrow's. `POST /orders` checks the switch too and refuses the order.
+- **Fees:** the admin sets the delivery fee and the Express fee in the admin panel (`deliveryFee` and `expressFee` in Settings). The app and website read them from `GET /settings/public` and show them at checkout. The server recalculates both when the order is placed, as it does for prices.
+
+## Admin mode & live tracking (Android app)
+
+- **Admin mode:** the Android app has an Admin login (the same username and password as the admin panel). After login the app shows the admin screens instead of the shop. Customers never see them.
+- Admin mode has:
+  - **Today's deliveries** as a list and as a map: a pin for every order (Express ones marked), the admin's own position, and the list sorted nearest first.
+  - A call button (`tel:`), a **Navigate** button (a `geo:` link that opens the phone's map app, such as Organic Maps or OsmAnd), and Mark delivered + Collected (cash/UPI).
+  - **Start delivery / Stop** for live location sharing.
+  - Push notifications for the admin (new orders, submitted UTRs, customer cancellations).
+- **Live tracking:**
+  - When the admin taps Start delivery, the app runs a location foreground service with a "Sharing location for deliveries" notification. It keeps working with the screen off or the navigation app in front, and sends the position to `POST /admin/location` about every 20 seconds.
+  - The API keeps only the latest position (`AdminLocation`), not a history.
+  - While a customer's order is `out_for_delivery`, their Android app polls `GET /orders/:id/tracking` about every 20 seconds and shows the admin's position and the delivery pin on a map. The API returns the position only for the customer's own order, and only while it is out for delivery.
+  - Sharing stops when the admin taps Stop, or by itself when no orders are left out for delivery.
+  - The website shows only the status timeline, with no tracking map.
+  - On phones such as Xiaomi or Realme, battery optimisation has to be turned off for the app, or Android may stop the sharing.
+- **Maps are 100% free, with no Google Maps:** OpenStreetMap tiles (`flutter_map` in the app, Leaflet on the website). There are no map API keys and no geocoding service. Follow OpenStreetMap's tile usage policy: the app identifies itself and never bulk-downloads tiles.
+- **Google Play review:** the tracking ships in the Play Store app.
+  - It uses only while-in-use location (`ACCESS_FINE_LOCATION`) and a `location` foreground service started from the screen, so it doesn't need the background-location permission.
+  - The Play Console needs the foreground-service declaration: what the feature does and a short video of the admin sharing location during a delivery.
+  - The data safety form declares precise location (customers' address pins and the admin's position).
+  - Google's reviewers get the admin login (the single admin account) in the Play Console's App access section.
+
+## Reliability basics
+
+1. An **idempotency key** on `POST /orders`: the client creates a UUID when checkout opens, and a unique index makes the API return the existing order if the same key arrives again.
+2. **Unique indexes** on `phone`, `firebaseUid`, `orderNo`, `idempotencyKey` and `payment.utr`.
+3. **Stock never goes negative:** a conditional `$inc` that only applies where `stock >= qty`.
+4. Placing an order runs in **one MongoDB transaction** (the single-node replica set supports this).
+5. **Prices are recalculated on the server**, and prices sent by the client are ignored.
+6. **zod** checks all request data. **Rate limits** apply to login, OTP and order routes.
+7. **Money is stored as whole paise**, never as decimal numbers.
+8. **Cancelling puts stock back exactly once:** the status change and the stock `$inc` run in one transaction, and the status update applies only if the order isn't already cancelled. Pressing cancel twice can't return the stock twice.
+
+## Data models
+
+```ts
+User      { firebaseUid (unique), phone (unique), name, fcmTokens[], isBlocked, timestamps }
+Admin     { username (unique), passwordHash, fcmTokens[] }  // tokens from the app's admin mode only
+Session   { ownerId, ownerType: 'user'|'admin', refreshTokenHash, expiresAt (auto-deleted when expired) }
+
+Address   { userId, label, name, phone, line1, landmark, pincode,
+            location: { type:'Point', coordinates:[lng,lat] }, isDefault }
+
+Pincode   { code (unique), area, isActive }
+Category  { name, slug (unique), image, sortOrder, isActive }
+
+Product   { name, slug (unique), description, categoryId, images[],
+            pincodes[] (indexed), isActive,
+            variants: [{ _id, label:'500 g', mrp, price, stock, isActive }] }
+
+Banner    { image:{mobile,desktop}, title?, link:{ type:'none'|'category'|'product'|'url', value },
+            sortOrder, isActive, startsAt?, endsAt? }
+
+Slot      { label:'5–7 PM', startTime:'17:00', isActive }
+
+Order     { orderNo:'AM-7K3F9Q' (unique), idempotencyKey (unique), userId,
+            items:[{ productId, variantId, name, variantLabel, image, price, mrp, qty }],  // copied when ordered
+            address:{…copied…}, pincode,
+            delivery:{ type:'slot'|'express', slot?:{ date, label } },  // slot only when type is 'slot'
+            amounts:{ subtotal, deliveryFee, expressFee, total },
+            payment:{ method:'cod'|'upi',
+                      status:'pending'|'submitted'|'verified'|'rejected'|'collected',
+                      utr? (unique when present), collectedVia?:'cash'|'upi',
+                      refund?:{ status:'pending'|'done', doneAt?, note? } },  // set when a UPI order with a UTR is cancelled
+            status, statusHistory:[{ status, at, by, note }], cancelReason?, timestamps }
+
+Settings  { single document: shopName, upiVpa, codEnabled, upiEnabled, expressEnabled,
+            minOrderValue, deliveryFee, expressFee, storeOpen }
+
+AdminLocation { single document: location:{ type:'Point', coordinates:[lng,lat] }, isSharing, updatedAt }
+
+AdminNotification { type:'new_order'|'utr_submitted'|'customer_cancelled', orderId, orderNo, createdAt }
+                  // shown in the website admin panel; deleted on Dismiss or Remove all
+```
+
+The cart is stored on the device (`shared_preferences` in the app, `localStorage` on the website). `POST /cart/quote` takes the cart and the pincode, and returns the real prices, stock and pincode availability of each item.
+
+## API routes
+
+| Group | Routes |
+|---|---|
+| Auth | `POST /auth/firebase` · `POST /auth/refresh` · `POST /auth/logout` · `POST /admin/auth/login` |
+| Public | `GET /pincodes/check/:code` · `GET /banners` · `GET /categories` · `GET /products?pincode&category&q&page` (no `pincode` = all products) · `GET /products/:slug?pincode` · `GET /slots` · `GET /settings/public` · `GET /media/*` |
+| Customer | `GET/PATCH/DELETE /me` · `POST /me/fcm-token` (app only) · `GET/POST/PATCH/DELETE /addresses` · `POST /cart/quote` · `POST /orders` · `GET /orders` · `GET /orders/:id` · `POST /orders/:id/payment` · `POST /orders/:id/cancel` · `GET /orders/:id/tracking` (only while out for delivery) |
+| Admin: catalog | Create, edit and list for `/admin/products`, `/admin/categories`, `/admin/pincodes`, `/admin/banners`, `/admin/slots` · `POST /admin/products/:id/variants/:variantId/stock` (+/− adjustment or set to 0) · `POST /admin/uploads` · `GET/PATCH /admin/settings` · `POST /admin/fcm-token` (app only) |
+| Admin: orders | `GET /admin/orders?status&date` · `GET /admin/deliveries/today` · `PATCH /admin/orders/:id/status` · `POST /admin/orders/:id/payment/verify` · `POST /admin/orders/:id/payment/reject` · `POST /admin/orders/:id/deliver` · `GET /admin/refunds` · `POST /admin/orders/:id/refund` (mark done) · `POST /admin/location` · `DELETE /admin/location` (stop sharing) · `GET /admin/notifications` · `DELETE /admin/notifications/:id` (dismiss) · `DELETE /admin/notifications` (remove all) · `GET /admin/customers` |
