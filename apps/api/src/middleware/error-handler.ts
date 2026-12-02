@@ -1,0 +1,46 @@
+import type { ErrorRequestHandler, RequestHandler } from "express";
+import type { ApiError } from "#shared";
+import { AppError, notFound } from "../lib/errors.ts";
+import { logger } from "../lib/logger.ts";
+
+export const notFoundHandler: RequestHandler = (_req, _res, next) => {
+  next(notFound());
+};
+
+/** Turns every error into the standard `{ error: { code, message } }` response. */
+export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+
+  let appError = toAppError(err);
+  if (!appError) {
+    // A bug or an outage: log the details, but don't show them to the client.
+    (req.log ?? logger).error({ err }, "Unhandled error");
+    appError = new AppError(500, "INTERNAL", "Something went wrong. Please try again.");
+  }
+
+  const body: ApiError = {
+    error: {
+      code: appError.code,
+      message: appError.message,
+    },
+  };
+  res.status(appError.status).json(body);
+};
+
+function toAppError(err: unknown): AppError | undefined {
+  if (err instanceof AppError) return err;
+  if (typeof err !== "object" || err === null) return undefined;
+
+  // Errors from express.json()
+  if ("type" in err && err.type === "entity.parse.failed") {
+    return new AppError(400, "INVALID_JSON", "The request body isn't valid JSON");
+  }
+  if ("type" in err && err.type === "entity.too.large") {
+    return new AppError(413, "PAYLOAD_TOO_LARGE", "The request is too large");
+  }
+
+  return undefined;
+}

@@ -6,6 +6,11 @@ dist/
 coverage/
 .wrangler/
 
+# Settings: only the .env.example files are committed
+.env
+.env.*
+!.env.example
+
 # Logs
 *.log
 

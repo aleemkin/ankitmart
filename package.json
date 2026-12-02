@@ -7,11 +7,18 @@
     "node": ">=26"
   },
   "scripts": {
-    "check": "biome check .",
-    "fix": "biome check --write ."
+    "dev": "pnpm --filter @ankitmart/api dev",
+    "check": "biome check . && pnpm -r typecheck && pnpm -r test",
+    "lint": "biome check .",
+    "fix": "biome check --write .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
     "typescript": "catalog:"
+  },
+  "dependencies": {
+    "zod": "catalog:"
   }
 }

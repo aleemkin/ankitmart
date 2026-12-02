@@ -1,0 +1,44 @@
+import cors from "cors";
+import express, { type Express } from "express";
+import helmet from "helmet";
+import { pinoHttp } from "pino-http";
+import { config } from "./config.ts";
+import { logger } from "./lib/logger.ts";
+import { errorHandler, notFoundHandler } from "./middleware/error-handler.ts";
+import { routes } from "./routes.ts";
+
+export function createApp(): Express {
+  const app = express();
+
+  app.use(
+    pinoHttp({
+      logger,
+      autoLogging: { ignore: (req) => req.url === "/health" },
+      // One short line per request instead of every header.
+      serializers: {
+        req: (req: { id: unknown; method: string; url: string }) => ({
+          id: req.id,
+          method: req.method,
+          url: req.url,
+        }),
+        res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
+      },
+      customSuccessMessage: (req, res, responseTime) =>
+        `${req.method} ${req.url} → ${res.statusCode} (${Math.round(responseTime)} ms)`,
+      customErrorMessage: (req, res) => `${req.method} ${req.url} → ${res.statusCode}`,
+      customLogLevel: (_req, res, err) => {
+        if (err || res.statusCode >= 500) return "error";
+        return res.statusCode >= 400 ? "warn" : "info";
+      },
+    }),
+  );
+  app.use(helmet());
+  app.use(cors({ origin: config.CORS_ORIGINS }));
+  app.use(express.json({ limit: "100kb" }));
+
+  app.use(routes);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}
