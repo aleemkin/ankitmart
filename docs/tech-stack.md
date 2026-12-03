@@ -12,7 +12,7 @@ What the app is built with, and what is left out on purpose. What it does is in 
 | Maps | OpenStreetMap tiles, no Google Maps (`flutter_map` in the app, Leaflet on the website) |
 | API | Node.js (LTS) + Express 5 |
 | Database | MongoDB 8, single node (single-node replica set) |
-| Object storage | MinIO (last community image, pinned by digest) |
+| Image storage | Local disk (a Docker volume), served by the API at `/media/*` |
 | Ingress | Cloudflare Tunnel (`cloudflared`) |
 | DNS / Edge | Cloudflare DNS, DDoS protection, WAF (free plan) |
 | Push notifications | Firebase Cloud Messaging, Android app only: customers and admin mode (FCM is free; the Firebase project is on Blaze because of phone OTP) |
@@ -31,12 +31,11 @@ What the app is built with, and what is left out on purpose. What it does is in 
 | Logging               | `pino`, `pino-http`                                           |
 | File uploads          | `multer`                                                      |
 | Image processing      | `sharp`                                                       |
-| Object storage client | `@aws-sdk/client-s3`                                          |
 | MongoDB               | `mongoose`                                                    |
 | Password hashing      | `argon2`                                                      |
 | Push notifications    | `firebase-admin`                                              |
 | API spec              | OpenAPI generated from zod (`@asteasolutions/zod-to-openapi`) |
-| Tests                 | Vitest + `supertest`, against `mongodb-memory-server` running as a replica set (so transactions are tested for real) |
+| Tests                 | Vitest + `supertest`, against the Docker MongoDB with a throwaway database per test worker (so transactions are tested for real) |
 | Lint / format         | Biome (one config shared with the website)                    |
 
 ## Website
@@ -87,7 +86,7 @@ ankitmart/
 ├── shared/           zod schemas, types and constants (order statuses, money helpers), a plain folder
 ├── seed/             the sample shop for development
 ├── docs/             requirements and tech stack
-├── docker-compose.yml    MongoDB (single-node replica set) + MinIO
+├── docker-compose.yml    MongoDB (single-node replica set)
 ├── biome.json
 └── pnpm-workspace.yaml   api, web and seed; Flutter sits alongside
 ```
@@ -102,8 +101,8 @@ ankitmart/
 - **Website layout:** `src/features/<feature>`, split into shop and admin. Admin routes are lazy-loaded, so customers never download admin code.
 - **Flutter layout:** `lib/core` (API client, auth, storage, theme) and `lib/features/shop/…` and `lib/features/admin/…`, each feature with its GetX binding, controller and view.
 - **Checks:** `pnpm check` runs Biome, the TypeScript compiler and Vitest; the app uses `flutter analyze` and `flutter test`.
-- **Local dev:** `docker compose up` starts MongoDB and MinIO, and `pnpm dev` runs the API and website with hot reload. Node and pnpm versions are pinned in the repo.
+- **Local dev:** `pnpm db:up` starts MongoDB, and `pnpm dev` runs the API and website with hot reload. Node and pnpm versions are pinned in the repo.
 
 ## Not Using
 
-Translations (English only), Firebase App Check (no Play Integrity or reCAPTCHA setup), Cloudflare cache rules, Kubernetes, Workers VPC, Redis, message queues, microservices, multi-node DB/storage, Next.js, global state libraries on web, GetConnect / GetStorage, web push, backups, Google Maps (no SDKs, APIs or links), `flutter_background_geolocation` (needs a paid licence on Android), websockets for tracking (polling is enough).
+Translations (English only), MinIO or any S3 storage (MinIO no longer publishes community images, and one machine doesn't need object storage), `mongodb-memory-server` (its MongoDB binaries need OpenSSL 3; tests use the Docker MongoDB instead), Firebase App Check (no Play Integrity or reCAPTCHA setup), Cloudflare cache rules, Kubernetes, Workers VPC, Redis, message queues, microservices, multi-node DB/storage, Next.js, global state libraries on web, GetConnect / GetStorage, web push, backups, Google Maps (no SDKs, APIs or links), `flutter_background_geolocation` (needs a paid licence on Android), websockets for tracking (polling is enough).

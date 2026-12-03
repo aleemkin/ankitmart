@@ -59,7 +59,7 @@ The tech stack is in [tech-stack.md](tech-stack.md).
 ## Carousel (banners)
 
 - Banners are managed by the admin: images
-- Upload: `multer` → `sharp` (fixed aspect ratio, WebP, mobile and desktop sizes) → MinIO.
+- Upload: `multer` → `sharp` (fixed aspect ratio, WebP, mobile and desktop sizes) → saved on disk (a Docker volume).
 - Images are served from `GET /media/*` with long-lived cache headers, so browsers and the app keep them after the first load.
 - Website: shadcn/ui Carousel (built on Embla). App: `PageView` with a timer and dot indicators, no extra package.
 
