@@ -5,11 +5,11 @@ import { createApp } from "../src/app.ts";
 const app = createApp();
 
 describe("GET /health", () => {
-  test("reports the API as up", async () => {
+  test("reports the API and database as up", async () => {
     const res = await request(app).get("/health");
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: "ok" });
+    expect(res.body).toEqual({ status: "ok", db: "up" });
   });
 });
 

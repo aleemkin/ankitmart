@@ -13,6 +13,8 @@
     "fix": "biome check --write .",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
     "gen:openapi": "pnpm --filter @ankitmart/api gen:openapi"
   },
   "devDependencies": {

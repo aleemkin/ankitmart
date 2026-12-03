@@ -7,10 +7,11 @@ The grocery shop at [ankitmart.in](https://ankitmart.in): a website, an admin pa
 
 ## Getting started
 
-You need Node 26 (`nvm use`) and pnpm (`npm install -g pnpm`).
+You need Node 26 (`nvm use`), pnpm (`npm install -g pnpm`) and Docker.
 
 ```sh
 pnpm install
+pnpm db:up        # MongoDB in Docker (single-node replica set)
 pnpm dev          # the API on http://localhost:4000
 ```
 
@@ -23,8 +24,9 @@ Every setting has a working default for development. To change one, copy `apps/a
 | `pnpm dev` | Runs the API and restarts it on every change |
 | `pnpm check` | Lint, format check, typecheck and all tests. Run it before every commit. |
 | `pnpm fix` | Fixes formatting and the lint issues that can be fixed automatically |
-| `pnpm test` | All tests |
+| `pnpm test` | All tests (the API tests need `pnpm db:up`) |
 | `pnpm gen:openapi` | Rewrites `apps/api/openapi.json`. Run it after changing a route or schema; a test fails if you forget. |
+| `pnpm db:up` / `pnpm db:down` | Starts or stops MongoDB. Data is kept in a Docker volume. |
 
 The OpenAPI spec of the running API is at http://localhost:4000/openapi.json (not in production).
 

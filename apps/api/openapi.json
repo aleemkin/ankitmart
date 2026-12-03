@@ -19,10 +19,18 @@
             "enum": [
               "ok"
             ]
+          },
+          "db": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ]
           }
         },
         "required": [
-          "status"
+          "status",
+          "db"
         ]
       },
       "ApiError": {
@@ -85,7 +93,7 @@
   "paths": {
     "/health": {
       "get": {
-        "summary": "Check that the API is up",
+        "summary": "Check that the API and its database are up",
         "tags": [
           "System"
         ],

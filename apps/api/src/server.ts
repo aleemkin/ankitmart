@@ -1,7 +1,25 @@
 import { createApp } from "./app.ts";
 import { config } from "./config.ts";
+import { connectDb, disconnectDb } from "./lib/db.ts";
 import { logger } from "./lib/logger.ts";
 
-createApp().listen(config.PORT, () => {
+try {
+  await connectDb();
+} catch (err) {
+  logger.fatal({ err }, "Can't connect to MongoDB. In development, start it with `pnpm db:up`.");
+  process.exit(1);
+}
+
+const server = createApp().listen(config.PORT, () => {
   logger.info(`API ready on http://localhost:${config.PORT}`);
 });
+
+async function shutdown(signal: string): Promise<void> {
+  logger.info({ signal }, "Shutting down");
+  server.close();
+  await disconnectDb();
+  process.exit(0);
+}
+
+process.once("SIGTERM", () => void shutdown("SIGTERM"));
+process.once("SIGINT", () => void shutdown("SIGINT"));

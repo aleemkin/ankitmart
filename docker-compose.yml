@@ -1,0 +1,32 @@
+name: ankitmart
+
+# Local development services. Start with `pnpm db:up`.
+services:
+  mongo:
+    image: mongo:8.0
+    # A single-node replica set, so MongoDB transactions work.
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    # MongoDB keeps a file open for every collection and index. The default limit of 1024
+    # crashes it ("Too many open files"); 64000 is what MongoDB recommends.
+    ulimits:
+      nofile: { soft: 64000, hard: 64000 }
+    healthcheck:
+      # The first run starts the replica set; later runs report healthy once it is ready.
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status().ok || quit(1) } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27017' }] }); quit(1) }"
+      interval: 2s
+      timeout: 10s
+      retries: 30
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
