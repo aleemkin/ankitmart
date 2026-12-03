@@ -5,7 +5,18 @@ import { z } from "zod";
  * code instead of parsing messages. The message is always safe and friendly to show as it is.
  */
 export const ErrorCode = z
-  .enum(["VALIDATION_FAILED", "INVALID_JSON", "PAYLOAD_TOO_LARGE", "NOT_FOUND", "INTERNAL"])
+  .enum([
+    // Requests
+    "VALIDATION_FAILED",
+    "INVALID_JSON",
+    "PAYLOAD_TOO_LARGE",
+    "NOT_FOUND",
+    "CONFLICT",
+    "INTERNAL",
+    // Login
+    "UNAUTHORIZED",
+    "FORBIDDEN",
+  ])
   .meta({ id: "ErrorCode" });
 export type ErrorCode = z.infer<typeof ErrorCode>;
 

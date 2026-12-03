@@ -7,7 +7,7 @@ The grocery shop at [ankitmart.in](https://ankitmart.in): a website, an admin pa
 
 ## Getting started
 
-You need Node 26 (`nvm use`), pnpm (`npm install -g pnpm`) and Docker.
+You need Node 26 (`nvm use`), pnpm (`npm install -g pnpm`), Docker, and Java (for the Firebase Auth emulator).
 
 ```sh
 pnpm install
@@ -16,6 +16,8 @@ pnpm dev          # the API on http://localhost:4000
 ```
 
 Every setting has a working default for development. To change one, copy `apps/api/.env.example` to `apps/api/.env`.
+
+**Phone login in development** uses the Firebase Auth emulator, so no real SMS is sent and nothing needs setting up: run `pnpm emulators` in its own terminal. The emulator prints the 6-digit code there. (Setting a real Firebase project in `.env` turns this off.)
 
 ## Commands
 
@@ -27,13 +29,14 @@ Every setting has a working default for development. To change one, copy `apps/a
 | `pnpm test` | All tests (the API tests need `pnpm db:up`) |
 | `pnpm gen:openapi` | Rewrites `apps/api/openapi.json`. Run it after changing a route or schema; a test fails if you forget. |
 | `pnpm db:up` / `pnpm db:down` | Starts or stops MongoDB. Data is kept in a Docker volume. |
+| `pnpm emulators` | The Firebase Auth emulator, for phone login without SMS |
 
 The OpenAPI spec of the running API is at http://localhost:4000/openapi.json (not in production).
 
 ## Code layout
 
 ```
-apps/api/    the API: one folder per module in src/modules
+apps/api/    the API: one folder per module in src/modules (routes, service, model)
 shared/      zod schemas, types and money helpers: import them from "#shared"
 docs/        requirements and tech stack
 ```
@@ -44,6 +47,7 @@ docs/        requirements and tech stack
 
 - **File names:** `kebab-case.ts`.
 - **Size:** keep files to roughly 250 lines.
+- **API:** `*.routes.ts` only handles HTTP, `*.service.ts` holds the logic, `*.model.ts` the database.
 - **Before committing:** `pnpm check`.
 
 ## Adding an API route
@@ -64,3 +68,4 @@ defineRoute(router, {
 
 - Schemas the website or app also use go in `shared/`. Give each one a name with `.meta({ id: "ApiError" })`, so it becomes a named type in the spec.
 - Throw `AppError` (or `notFound()`) from `apps/api/src/lib/errors.ts` for errors the client should see. Anything else becomes a 500 and is logged.
+- Business rules live in the feature's service file, not in the route.

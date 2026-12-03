@@ -43,5 +43,11 @@ function toAppError(err: unknown): AppError | undefined {
     return new AppError(413, "PAYLOAD_TOO_LARGE", "The request is too large");
   }
 
+  // A unique index refused a duplicate. Services should catch the cases they expect and give a
+  // clearer message; this is the safety net.
+  if ("code" in err && err.code === 11000) {
+    return new AppError(409, "CONFLICT", "This already exists");
+  }
+
   return undefined;
 }

@@ -1,16 +1,22 @@
-import type { RequestHandler, Router } from "express";
+import type { Request, RequestHandler, Response, Router } from "express";
 import { z } from "zod";
 import { ApiError, type FieldIssue } from "#shared";
+import { authenticate, type UserAuth } from "../middleware/auth.ts";
 import { AppError } from "./errors.ts";
 import { registry } from "./openapi.ts";
 
 type Method = "get" | "post" | "put" | "patch" | "delete";
 type Input<S> = S extends z.ZodType ? z.output<S> : undefined;
+type AuthOf<A> = A extends "user" ? UserAuth : undefined;
 
-interface RouteContext<P, Q, B> {
+interface RouteContext<P, Q, B, A> {
   params: P;
   query: Q;
   body: B;
+  /** Who is logged in. Set when the route has `auth`. */
+  auth: AuthOf<A>;
+  req: Request;
+  res: Response;
 }
 
 interface RouteDefinition<
@@ -19,12 +25,15 @@ interface RouteDefinition<
   B extends z.ZodType | undefined,
   R extends z.ZodType,
   T extends z.input<R>,
+  A extends "user" | undefined,
 > {
   method: Method;
   /** Express-style path. */
   path: string;
   summary: string;
   tags: string[];
+  /** Who must be logged in to call this route. */
+  auth?: A;
   params?: P;
   query?: Q;
   /** The JSON body. */
@@ -33,11 +42,12 @@ interface RouteDefinition<
   response: R;
   status?: 200 | 201;
   /** Returns the response body; TypeScript checks it against `response`. */
-  handler: (ctx: RouteContext<Input<P>, Input<Q>, Input<B>>) => Promise<T> | T;
+  handler: (ctx: RouteContext<Input<P>, Input<Q>, Input<B>, A>) => Promise<T> | T;
 }
 
 /**
  * Adds a route to `router` and to the OpenAPI spec from one definition:
+ * - with `auth`, only a logged-in customer gets through, and `ctx.auth` says who;
  * - params, query and body are checked with their schemas (400 VALIDATION_FAILED if invalid);
  * - the handler's result is checked against `response`, so the API never sends a shape the
  *   website or app doesn't expect, and never leaks fields that aren't in the schema.
@@ -50,7 +60,8 @@ export function defineRoute<
   // `const` keeps literals such as "ok" or true as they are, instead of widening them to
   // string or boolean before they are checked against the response schema.
   const T extends z.input<R> = z.input<R>,
->(router: Router, def: RouteDefinition<P, Q, B, R, T>): void {
+  A extends "user" | undefined = undefined,
+>(router: Router, def: RouteDefinition<P, Q, B, R, T, A>): void {
   const status = def.status ?? 200;
   registerInSpec(def, status);
 
@@ -59,7 +70,10 @@ export function defineRoute<
       params: parseInput(def.params, req.params),
       query: parseInput(def.query, req.query),
       body: parseInput(def.body, req.body ?? {}),
-    } as RouteContext<Input<P>, Input<Q>, Input<B>>;
+      auth: res.locals.auth,
+      req,
+      res,
+    } as RouteContext<Input<P>, Input<Q>, Input<B>, A>;
 
     const result = def.response.safeParse(await def.handler(ctx));
     if (!result.success) {
@@ -70,7 +84,7 @@ export function defineRoute<
     res.status(status).json(result.data);
   };
 
-  router[def.method](def.path, handle);
+  router[def.method](def.path, ...(def.auth ? [authenticate] : []), handle);
 }
 
 function parseInput(schema: z.ZodType | undefined, value: unknown): unknown {
@@ -91,6 +105,7 @@ function registerInSpec(
     path: string;
     summary: string;
     tags: string[];
+    auth?: "user" | undefined;
     params?: z.ZodObject | undefined;
     query?: z.ZodObject | undefined;
     body?: z.ZodType | undefined;
@@ -103,6 +118,7 @@ function registerInSpec(
     path: def.path.replace(/:(\w+)/g, "{$1}"),
     summary: def.summary,
     tags: def.tags,
+    ...(def.auth && { security: [{ bearerAuth: [] }] }),
     request: {
       ...(def.params && { params: def.params }),
       ...(def.query && { query: def.query }),

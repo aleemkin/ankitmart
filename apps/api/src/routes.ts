@@ -1,7 +1,11 @@
 import { Router } from "express";
+import { authRouter } from "./modules/auth/auth.routes.ts";
 import { healthRouter } from "./modules/health/health.routes.ts";
+import { usersRouter } from "./modules/users/users.routes.ts";
 
 /** All API routes. Each feature module exports a router that is mounted here. */
 export const routes = Router();
 
 routes.use(healthRouter);
+routes.use(authRouter);
+routes.use(usersRouter);
