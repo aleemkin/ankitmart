@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { User } from "../src/modules/users/user.model.ts";
-import { api, bearer, loginUser } from "./helpers.ts";
+import { api, bearer, loginAdmin, loginUser } from "./helpers.ts";
 
 describe("customer login", () => {
   test("the first login creates the account", async () => {
@@ -68,5 +68,44 @@ describe("customer login", () => {
       .send({ idToken: "phone:+14155550100", client: "app" });
 
     expect(res.status).toBe(403);
+  });
+});
+
+describe("admin login", () => {
+  test("a wrong password is refused", async () => {
+    await loginAdmin();
+    const res = await api()
+      .post("/admin/auth/login")
+      .send({ username: "admin", password: "wrong-password", client: "web" });
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.message).toBe("Wrong username or password");
+  });
+
+  test("an admin token doesn't open customer routes", async () => {
+    const admin = await loginAdmin();
+
+    expect((await api().get("/me").set(bearer(admin.token))).status).toBe(401);
+  });
+
+  test("the admin's website cookie is separate from the customer's", async () => {
+    await loginAdmin();
+    const res = await api()
+      .post("/admin/auth/login")
+      .send({ username: "admin", password: "admin-password-123", client: "web" });
+    const cookie = res.headers["set-cookie"]?.[0] ?? "";
+
+    expect(cookie).toMatch(/^am_admin_rt=/);
+    const asCustomer = await api()
+      .post("/auth/refresh")
+      .set("Cookie", cookie.replace("am_admin_rt", "am_rt"))
+      .send({ client: "web" });
+    expect(asCustomer.status).toBe(401);
+
+    const asAdmin = await api()
+      .post("/admin/auth/refresh")
+      .set("Cookie", cookie)
+      .send({ client: "web" });
+    expect(asAdmin.status).toBe(200);
   });
 });

@@ -17,6 +17,15 @@ export const FirebaseLoginBody = z
   .meta({ id: "FirebaseLoginBody" });
 export type FirebaseLoginBody = z.infer<typeof FirebaseLoginBody>;
 
+export const AdminLoginBody = z
+  .object({
+    username: z.string().trim().min(1, "Enter your username").max(64),
+    password: z.string().min(1, "Enter your password").max(200),
+    client: ClientKind,
+  })
+  .meta({ id: "AdminLoginBody" });
+export type AdminLoginBody = z.infer<typeof AdminLoginBody>;
+
 /** For refresh and logout. The app sends its refresh token; the website's comes as a cookie. */
 export const SessionBody = z
   .object({
@@ -47,3 +56,8 @@ export type Me = z.infer<typeof Me>;
 
 export const UserSession = AccessToken.extend({ user: Me }).meta({ id: "UserSession" });
 export type UserSession = z.infer<typeof UserSession>;
+
+export const AdminSession = AccessToken.extend({
+  admin: z.object({ id: Id, username: z.string() }),
+}).meta({ id: "AdminSession" });
+export type AdminSession = z.infer<typeof AdminSession>;

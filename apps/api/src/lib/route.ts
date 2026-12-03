@@ -1,13 +1,13 @@
 import type { Request, RequestHandler, Response, Router } from "express";
 import { z } from "zod";
 import { ApiError, type FieldIssue } from "#shared";
-import { authenticate, type UserAuth } from "../middleware/auth.ts";
+import { type AdminAuth, type AuthKind, authenticate, type UserAuth } from "../middleware/auth.ts";
 import { AppError } from "./errors.ts";
 import { registry } from "./openapi.ts";
 
 type Method = "get" | "post" | "put" | "patch" | "delete";
 type Input<S> = S extends z.ZodType ? z.output<S> : undefined;
-type AuthOf<A> = A extends "user" ? UserAuth : undefined;
+type AuthOf<A> = A extends "user" ? UserAuth : A extends "admin" ? AdminAuth : undefined;
 
 interface RouteContext<P, Q, B, A> {
   params: P;
@@ -25,7 +25,7 @@ interface RouteDefinition<
   B extends z.ZodType | undefined,
   R extends z.ZodType,
   T extends z.input<R>,
-  A extends "user" | undefined,
+  A extends AuthKind | undefined,
 > {
   method: Method;
   /** Express-style path. */
@@ -47,7 +47,7 @@ interface RouteDefinition<
 
 /**
  * Adds a route to `router` and to the OpenAPI spec from one definition:
- * - with `auth`, only a logged-in customer gets through, and `ctx.auth` says who;
+ * - with `auth`, only a logged-in user or admin gets through, and `ctx.auth` says who;
  * - params, query and body are checked with their schemas (400 VALIDATION_FAILED if invalid);
  * - the handler's result is checked against `response`, so the API never sends a shape the
  *   website or app doesn't expect, and never leaks fields that aren't in the schema.
@@ -60,7 +60,7 @@ export function defineRoute<
   // `const` keeps literals such as "ok" or true as they are, instead of widening them to
   // string or boolean before they are checked against the response schema.
   const T extends z.input<R> = z.input<R>,
-  A extends "user" | undefined = undefined,
+  A extends AuthKind | undefined = undefined,
 >(router: Router, def: RouteDefinition<P, Q, B, R, T, A>): void {
   const status = def.status ?? 200;
   registerInSpec(def, status);
@@ -84,7 +84,7 @@ export function defineRoute<
     res.status(status).json(result.data);
   };
 
-  router[def.method](def.path, ...(def.auth ? [authenticate] : []), handle);
+  router[def.method](def.path, ...(def.auth ? [authenticate(def.auth)] : []), handle);
 }
 
 function parseInput(schema: z.ZodType | undefined, value: unknown): unknown {
@@ -105,7 +105,7 @@ function registerInSpec(
     path: string;
     summary: string;
     tags: string[];
-    auth?: "user" | undefined;
+    auth?: AuthKind | undefined;
     params?: z.ZodObject | undefined;
     query?: z.ZodObject | undefined;
     body?: z.ZodType | undefined;

@@ -1,6 +1,8 @@
-// Builders for the tests: a logged-in customer.
+// Builders for the tests: a logged-in customer or admin.
+import argon2 from "argon2";
 import request from "supertest";
 import { createApp } from "../src/app.ts";
+import { Admin } from "../src/modules/auth/admin.model.ts";
 
 const app = createApp();
 export const api = () => request(app);
@@ -16,6 +18,19 @@ export async function loginUser(phone = "+919876543210") {
     refreshToken: res.body.refreshToken as string,
     userId: res.body.user.id as string,
   };
+}
+
+const ADMIN_PASSWORD = "admin-password-123";
+
+export async function loginAdmin() {
+  if (!(await Admin.exists({ username: "admin" }))) {
+    await Admin.create({ username: "admin", passwordHash: await argon2.hash(ADMIN_PASSWORD) });
+  }
+  const res = await api()
+    .post("/admin/auth/login")
+    .send({ username: "admin", password: ADMIN_PASSWORD, client: "app" });
+  if (res.status !== 200) throw new Error(`Admin login failed: ${JSON.stringify(res.body)}`);
+  return { token: res.body.accessToken as string };
 }
 
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });

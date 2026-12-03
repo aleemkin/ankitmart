@@ -11,10 +11,12 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "gen:openapi": "node src/scripts/gen-openapi.ts"
+    "gen:openapi": "node src/scripts/gen-openapi.ts",
+    "admin:set": "node --env-file-if-exists=.env src/scripts/set-admin.ts"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "9.3.0",
+    "argon2": "0.45.3",
     "cookie-parser": "1.4.7",
     "cors": "2.8.6",
     "express": "5.3.0",

@@ -19,6 +19,12 @@ Every setting has a working default for development. To change one, copy `apps/a
 
 **Phone login in development** uses the Firebase Auth emulator, so no real SMS is sent and nothing needs setting up: run `pnpm emulators` in its own terminal. The emulator prints the 6-digit code there. (Setting a real Firebase project in `.env` turns this off.)
 
+**The admin account** is created with a command (run it again to change the password; that logs the admin out everywhere):
+
+```sh
+ADMIN_USERNAME=ankit ADMIN_PASSWORD='a long password' pnpm admin:set
+```
+
 ## Commands
 
 | Command | What it does |
@@ -29,6 +35,7 @@ Every setting has a working default for development. To change one, copy `apps/a
 | `pnpm test` | All tests (the API tests need `pnpm db:up`) |
 | `pnpm gen:openapi` | Rewrites `apps/api/openapi.json`. Run it after changing a route or schema; a test fails if you forget. |
 | `pnpm db:up` / `pnpm db:down` | Starts or stops MongoDB. Data is kept in a Docker volume. |
+| `pnpm admin:set` | Creates the admin account or changes its password (see above) |
 | `pnpm emulators` | The Firebase Auth emulator, for phone login without SMS |
 
 The OpenAPI spec of the running API is at http://localhost:4000/openapi.json (not in production).

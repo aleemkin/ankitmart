@@ -1,10 +1,12 @@
+import argon2 from "argon2";
 import type { Types } from "mongoose";
 import { Phone } from "#shared";
 import { AppError, unauthorized } from "../../lib/errors.ts";
 import { verifyFirebaseIdToken } from "../../lib/firebase.ts";
 import { isDuplicateKey } from "../../lib/mongo.ts";
 import { User, type UserDoc } from "../users/user.model.ts";
-import { Session } from "./session.model.ts";
+import { Admin, type AdminDoc } from "./admin.model.ts";
+import { type OwnerType, Session } from "./session.model.ts";
 import { hashToken, newRefreshToken, SESSION_DAYS } from "./tokens.ts";
 
 interface NewSession {
@@ -12,12 +14,16 @@ interface NewSession {
   refreshToken: string;
 }
 
-export async function createSession(ownerId: Types.ObjectId): Promise<NewSession> {
+export async function createSession(
+  ownerType: OwnerType,
+  ownerId: Types.ObjectId,
+): Promise<NewSession> {
   const refreshToken = newRefreshToken();
   const session = await Session.create({
     ownerId,
+    ownerType,
     refreshTokenHash: hashToken(refreshToken),
-    expiresAt: sessionExpiry(),
+    expiresAt: sessionExpiry(ownerType),
   });
   return { sessionId: String(session._id), refreshToken };
 }
@@ -27,12 +33,13 @@ export async function createSession(ownerId: Types.ObjectId): Promise<NewSession
  * who uses the app at least every 90 days stays logged in.
  */
 export async function refreshSession(
+  ownerType: OwnerType,
   refreshToken: string | undefined,
 ): Promise<{ sessionId: string; ownerId: Types.ObjectId }> {
   if (!refreshToken) throw unauthorized();
   const session = await Session.findOneAndUpdate(
-    { refreshTokenHash: hashToken(refreshToken), expiresAt: { $gt: new Date() } },
-    { $set: { expiresAt: sessionExpiry() } },
+    { refreshTokenHash: hashToken(refreshToken), ownerType, expiresAt: { $gt: new Date() } },
+    { $set: { expiresAt: sessionExpiry(ownerType) } },
     { returnDocument: "after", lean: true },
   );
   if (!session) throw unauthorized();
@@ -41,9 +48,12 @@ export async function refreshSession(
 }
 
 /** Deletes the session of this refresh token. */
-export async function endSession(refreshToken: string | undefined): Promise<void> {
+export async function endSession(
+  ownerType: OwnerType,
+  refreshToken: string | undefined,
+): Promise<void> {
   if (!refreshToken) return;
-  await Session.deleteOne({ refreshTokenHash: hashToken(refreshToken) });
+  await Session.deleteOne({ refreshTokenHash: hashToken(refreshToken), ownerType });
 }
 
 /** Logs a customer in with a Firebase phone-login token, creating their account if new. */
@@ -78,6 +88,20 @@ async function createUser(firebaseUid: string, phone: string): Promise<UserDoc> 
   }
 }
 
-function sessionExpiry(): Date {
-  return new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+// Checked when the username doesn't exist, so a wrong username takes as long as a wrong
+// password and doesn't reveal which one was wrong.
+let dummyHash: Promise<string> | undefined;
+
+export async function loginAdmin(username: string, password: string): Promise<AdminDoc> {
+  const admin = await Admin.findOne({ username }).lean();
+  dummyHash ??= argon2.hash("not-the-password");
+  const ok = admin
+    ? await argon2.verify(admin.passwordHash, password)
+    : await argon2.verify(await dummyHash, password).then(() => false);
+  if (!admin || !ok) throw new AppError(401, "UNAUTHORIZED", "Wrong username or password");
+  return admin;
+}
+
+function sessionExpiry(ownerType: OwnerType): Date {
+  return new Date(Date.now() + SESSION_DAYS[ownerType] * 24 * 60 * 60 * 1000);
 }

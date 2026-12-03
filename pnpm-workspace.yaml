@@ -1,9 +1,11 @@
 packages:
   - apps/api
 
-# Which packages may run install scripts. The Firebase ones only run optional helper scripts.
+# Which packages may run install scripts. argon2 ships prebuilt binaries and the Firebase ones
+# only run optional helper scripts.
 allowBuilds:
   "@firebase/util": false
+  argon2: false
   protobufjs: false
 
 # One version of each shared dependency for the whole repo. Packages use "catalog:".
