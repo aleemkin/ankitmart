@@ -10,9 +10,11 @@
     "start": "node src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "gen:openapi": "node src/scripts/gen-openapi.ts"
   },
   "dependencies": {
+    "@asteasolutions/zod-to-openapi": "9.3.0",
     "cors": "2.8.6",
     "express": "5.3.0",
     "helmet": "9.0.0",

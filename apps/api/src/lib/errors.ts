@@ -1,4 +1,4 @@
-import type { ErrorCode } from "#shared";
+import type { ErrorCode, FieldIssue } from "#shared";
 
 /**
  * An error that is safe to show to the client. Throw it anywhere in a request and the error
@@ -7,12 +7,14 @@ import type { ErrorCode } from "#shared";
 export class AppError extends Error {
   readonly status: number;
   readonly code: ErrorCode;
+  readonly issues: FieldIssue[] | undefined;
 
-  constructor(status: number, code: ErrorCode, message: string) {
+  constructor(status: number, code: ErrorCode, message: string, issues?: FieldIssue[]) {
     super(message);
     this.name = "AppError";
     this.status = status;
     this.code = code;
+    this.issues = issues;
   }
 }
 

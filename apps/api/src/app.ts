@@ -2,8 +2,9 @@ import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";
 import { pinoHttp } from "pino-http";
-import { config } from "./config.ts";
+import { config, isProduction } from "./config.ts";
 import { logger } from "./lib/logger.ts";
+import { buildOpenApiDocument } from "./lib/openapi.ts";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.ts";
 import { routes } from "./routes.ts";
 
@@ -37,6 +38,12 @@ export function createApp(): Express {
   app.use(express.json({ limit: "100kb" }));
 
   app.use(routes);
+
+  if (!isProduction) {
+    app.get("/openapi.json", (_req, res) => {
+      res.json(buildOpenApiDocument());
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

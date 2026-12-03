@@ -24,6 +24,9 @@ Every setting has a working default for development. To change one, copy `apps/a
 | `pnpm check` | Lint, format check, typecheck and all tests. Run it before every commit. |
 | `pnpm fix` | Fixes formatting and the lint issues that can be fixed automatically |
 | `pnpm test` | All tests |
+| `pnpm gen:openapi` | Rewrites `apps/api/openapi.json`. Run it after changing a route or schema; a test fails if you forget. |
+
+The OpenAPI spec of the running API is at http://localhost:4000/openapi.json (not in production).
 
 ## Code layout
 
@@ -40,3 +43,22 @@ docs/        requirements and tech stack
 - **File names:** `kebab-case.ts`.
 - **Size:** keep files to roughly 250 lines.
 - **Before committing:** `pnpm check`.
+
+## Adding an API route
+
+Every route is declared once with `defineRoute` (`apps/api/src/lib/route.ts`). That one definition validates the input, checks the response, and adds the route to the OpenAPI spec that the Flutter client is generated from.
+
+```ts
+defineRoute(router, {
+  method: "get",
+  path: "/hello/:name",
+  summary: "Say hello",
+  tags: ["Example"],
+  params: z.object({ name: z.string() }),
+  response: z.object({ message: z.string() }),
+  handler: ({ params }) => ({ message: `Hello ${params.name}` }),
+});
+```
+
+- Schemas the website or app also use go in `shared/`. Give each one a name with `.meta({ id: "ApiError" })`, so it becomes a named type in the spec.
+- Throw `AppError` (or `notFound()`) from `apps/api/src/lib/errors.ts` for errors the client should see. Anything else becomes a 500 and is logged.

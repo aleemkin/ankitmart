@@ -4,14 +4,28 @@ import { z } from "zod";
  * Every error the API returns has one of these codes, so the website and app can react to the
  * code instead of parsing messages. The message is always safe and friendly to show as it is.
  */
-export const ErrorCode = z.enum(["INVALID_JSON", "PAYLOAD_TOO_LARGE", "NOT_FOUND", "INTERNAL"]);
+export const ErrorCode = z
+  .enum(["VALIDATION_FAILED", "INVALID_JSON", "PAYLOAD_TOO_LARGE", "NOT_FOUND", "INTERNAL"])
+  .meta({ id: "ErrorCode" });
 export type ErrorCode = z.infer<typeof ErrorCode>;
 
-/** The body of every error response. */
-export const ApiError = z.object({
-  error: z.object({
-    code: ErrorCode,
+/** One problem with a request field, for showing next to the matching form input. */
+export const FieldIssue = z
+  .object({
+    path: z.string(),
     message: z.string(),
-  }),
-});
+  })
+  .meta({ id: "FieldIssue" });
+export type FieldIssue = z.infer<typeof FieldIssue>;
+
+/** The body of every error response. */
+export const ApiError = z
+  .object({
+    error: z.object({
+      code: ErrorCode,
+      message: z.string(),
+      issues: z.array(FieldIssue).optional(),
+    }),
+  })
+  .meta({ id: "ApiError" });
 export type ApiError = z.infer<typeof ApiError>;

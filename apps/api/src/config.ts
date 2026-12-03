@@ -23,3 +23,4 @@ function loadConfig(): Config {
 
 /** Settings read from environment variables once, at startup. */
 export const config = loadConfig();
+export const isProduction = config.NODE_ENV === "production";

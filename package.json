@@ -12,7 +12,8 @@
     "lint": "biome check .",
     "fix": "biome check --write .",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "gen:openapi": "pnpm --filter @ankitmart/api gen:openapi"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",

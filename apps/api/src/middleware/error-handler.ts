@@ -25,6 +25,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
     error: {
       code: appError.code,
       message: appError.message,
+      ...(appError.issues && { issues: appError.issues }),
     },
   };
   res.status(appError.status).json(body);
