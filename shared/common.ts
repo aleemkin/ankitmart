@@ -24,6 +24,12 @@ export const PersonName = z
   .max(60, "Use at most 60 letters");
 export type PersonName = z.infer<typeof PersonName>;
 
+/** A URL-safe name, such as "basmati-rice". */
+export const Slug = z
+  .string()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and dashes");
+export type Slug = z.infer<typeof Slug>;
+
 /** A point on the map. */
 export const LatLng = z
   .object({

@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { mkdir } from "node:fs/promises";
+import { access, mkdir } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
-import type { UploadKind } from "#shared";
+import type { ImageRef, UploadKind } from "#shared";
 import { config, mediaDir } from "../../config.ts";
-import { AppError } from "../../lib/errors.ts";
+import { AppError, badRequest } from "../../lib/errors.ts";
 
 interface Size {
   name: string;
@@ -45,5 +45,22 @@ export async function saveImage(kind: UploadKind, buffer: Buffer): Promise<strin
 const imageUrl = (id: string, size: string): string =>
   `${config.PUBLIC_API_URL}/media/${id}-${size}.webp`;
 
+export const singleImage = (id: string): ImageRef => ({ id, url: imageUrl(id, "md") });
+
 export const previewUrl = (kind: UploadKind, id: string): string =>
   imageUrl(id, kind === "product" ? "lg" : "md");
+
+/** Refuses image ids of the wrong kind, or of images that were never uploaded. */
+export async function assertImages(ids: string[], kind: UploadKind): Promise<void> {
+  for (const id of ids) {
+    const size = SIZES[kind][0];
+    const exists =
+      id.startsWith(`${kind}/`) &&
+      size !== undefined &&
+      (await access(path.join(mediaDir, `${id}-${size.name}.webp`)).then(
+        () => true,
+        () => false,
+      ));
+    if (!exists) throw badRequest("One of the images is missing. Please upload it again.");
+  }
+}

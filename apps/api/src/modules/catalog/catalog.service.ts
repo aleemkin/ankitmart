@@ -1,5 +1,19 @@
-import type { PincodeCheck, ServedAreaList } from "#shared";
-import { Pincode } from "./catalog.models.ts";
+import type { Category as CategoryDto, PincodeCheck, ServedAreaList } from "#shared";
+import { singleImage } from "../media/media.service.ts";
+import { Category, type CategoryDoc, Pincode } from "./catalog.models.ts";
+
+// ── What the client receives ─────────────────────────────────────────────────────────────────
+
+export const toCategory = (c: CategoryDoc): CategoryDto => ({
+  id: String(c._id),
+  name: c.name,
+  slug: c.slug,
+  image: c.imageId ? singleImage(c.imageId) : null,
+  sortOrder: c.sortOrder,
+  isActive: c.isActive,
+});
+
+// ── Pincodes ─────────────────────────────────────────────────────────────────────────────────
 
 /** Every area the shop delivers to, by name. */
 export async function servedAreas(): Promise<ServedAreaList> {
@@ -18,4 +32,10 @@ export async function servedAreas(): Promise<ServedAreaList> {
 export async function checkPincode(code: string): Promise<PincodeCheck> {
   const pincode = await Pincode.findOne({ code, isActive: true }).lean();
   return pincode ? { code, serviceable: true, area: pincode.area } : { code, serviceable: false };
+}
+
+// ── Public catalog ───────────────────────────────────────────────────────────────────────────
+
+export async function listCategories(): Promise<CategoryDoc[]> {
+  return Category.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean();
 }

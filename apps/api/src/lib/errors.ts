@@ -18,6 +18,7 @@ export class AppError extends Error {
   }
 }
 
+export const badRequest = (message: string) => new AppError(400, "BAD_REQUEST", message);
 export const unauthorized = (message = "Please log in again") =>
   new AppError(401, "UNAUTHORIZED", message);
 export const notFound = (what = "Page") => new AppError(404, "NOT_FOUND", `${what} not found`);
