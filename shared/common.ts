@@ -8,6 +8,14 @@ export type Id = z.infer<typeof Id>;
 export const IsoDateTime = z.iso.datetime();
 export type IsoDateTime = z.infer<typeof IsoDateTime>;
 
+/** Money is always whole paise (₹1 = 100 paise), never a decimal number. */
+export const Paise = z.number().int().nonnegative();
+export type Paise = z.infer<typeof Paise>;
+
+/** A count of units in stock. */
+export const Quantity = z.number().int().nonnegative();
+export type Quantity = z.infer<typeof Quantity>;
+
 /** An Indian mobile number in E.164 format, e.g. +919876543210. */
 export const Phone = z.string().regex(/^\+91[6-9]\d{9}$/, "Enter a valid Indian mobile number");
 export type Phone = z.infer<typeof Phone>;
@@ -42,3 +50,23 @@ export type LatLng = z.infer<typeof LatLng>;
 /** The response of endpoints that only confirm an action. */
 export const Ok = z.object({ ok: z.literal(true) }).meta({ id: "Ok" });
 export type Ok = z.infer<typeof Ok>;
+
+/** Lists are paged 20 items at a time. */
+export const PAGE_SIZE = 20;
+
+export const PageQuery = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+});
+export type PageQuery = z.infer<typeof PageQuery>;
+
+/** A page of `item`s, with what the client needs to show "Load more". */
+export function pageOf<T extends z.ZodType>(item: T, id: string) {
+  return z
+    .object({
+      items: z.array(item),
+      page: z.number().int(),
+      hasMore: z.boolean(),
+      total: z.number().int(),
+    })
+    .meta({ id });
+}

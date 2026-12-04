@@ -3,9 +3,56 @@ import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, test } from "vitest";
 import { mediaDir } from "../src/config.ts";
-import { api, bearer, loginAdmin, PINCODE, seedShop } from "./helpers.ts";
+import { Pincode, Product } from "../src/modules/catalog/catalog.models.ts";
+import { api, bearer, loginAdmin, OTHER_PINCODE, PINCODE, seedShop } from "./helpers.ts";
+
+const names = (body: { items: { name: string }[] }) => body.items.map((p) => p.name);
 
 describe("browsing", () => {
+  test("without a pincode, every product of an active pincode is listed", async () => {
+    await seedShop();
+    const res = await api().get("/products");
+
+    expect(res.status).toBe(200);
+    expect(names(res.body)).toEqual(["Basmati Rice", "Salt", "Sugar"]);
+  });
+
+  test("with a pincode, only the products sold there are listed", async () => {
+    await seedShop();
+
+    expect(names((await api().get(`/products?pincode=${PINCODE}`)).body)).toEqual([
+      "Basmati Rice",
+      "Salt",
+    ]);
+    expect(names((await api().get(`/products?pincode=${OTHER_PINCODE}`)).body)).toEqual([
+      "Salt",
+      "Sugar",
+    ]);
+    // A pincode the shop doesn't deliver to shows everything, as if none was set.
+    expect(names((await api().get("/products?pincode=110001")).body)).toHaveLength(3);
+  });
+
+  test("switched-off products, sizes and pincodes are hidden", async () => {
+    const shop = await seedShop();
+    await Product.updateOne({ _id: shop.salt._id }, { $set: { isActive: false } });
+    await Product.updateOne({ _id: shop.rice._id }, { $set: { "variants.1.isActive": false } });
+    await Pincode.updateOne({ code: OTHER_PINCODE }, { $set: { isActive: false } });
+
+    const res = await api().get("/products");
+
+    expect(names(res.body)).toEqual(["Basmati Rice"]);
+    expect(res.body.items[0].variants.map((v: { label: string }) => v.label)).toEqual(["1 kg"]);
+  });
+
+  test("search and category filters", async () => {
+    await seedShop();
+
+    expect(names((await api().get("/products?q=sal")).body)).toEqual(["Salt"]);
+    expect(names((await api().get("/products?q=(")).body)).toEqual([]);
+    expect((await api().get("/products?category=staples")).body.total).toBe(3);
+    expect((await api().get("/products?category=none")).body.total).toBe(0);
+  });
+
   test("pincode check", async () => {
     await seedShop();
 

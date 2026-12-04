@@ -64,15 +64,15 @@ Every route is declared once with `defineRoute` (`apps/api/src/lib/route.ts`). T
 ```ts
 defineRoute(router, {
   method: "get",
-  path: "/hello/:name",
-  summary: "Say hello",
-  tags: ["Example"],
-  params: z.object({ name: z.string() }),
-  response: z.object({ message: z.string() }),
-  handler: ({ params }) => ({ message: `Hello ${params.name}` }),
+  path: "/products/:slug",
+  summary: "Get one product",
+  tags: ["Catalog"],
+  params: z.object({ slug: z.string() }),
+  response: Product,                  // a schema from "#shared"
+  handler: ({ params }) => catalog.getProduct(params.slug),
 });
 ```
 
-- Schemas the website or app also use go in `shared/`. Give each one a name with `.meta({ id: "ApiError" })`, so it becomes a named type in the spec.
+- Schemas the website or app also use go in `shared/`. Give each one a name with `.meta({ id: "Product" })`, so it becomes a named type in the spec.
 - Throw `AppError` (or `notFound()`, `conflict()`, …) from `apps/api/src/lib/errors.ts` for errors the client should see. Anything else becomes a 500 and is logged.
 - Business rules live in the feature's service file, not in the route.

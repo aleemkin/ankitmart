@@ -22,6 +22,11 @@ export function objectId(id: string, what = "Page"): Types.ObjectId {
   return new Types.ObjectId(id);
 }
 
+/** Escapes text for use inside a regular expression, for search boxes. */
+export function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /** Makes a URL-safe slug from a name: "Basmati Rice (1 kg)" → "basmati-rice-1-kg". */
 export function slugify(name: string): string {
   const slug = name

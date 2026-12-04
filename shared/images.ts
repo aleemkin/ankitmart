@@ -12,3 +12,9 @@ export type UploadResult = z.infer<typeof UploadResult>;
 /** An image in one size. */
 export const ImageRef = z.object({ id: z.string(), url: z.url() }).meta({ id: "ImageRef" });
 export type ImageRef = z.infer<typeof ImageRef>;
+
+/** A product photo in a small size (lists) and a large one (product page). */
+export const ProductImage = z
+  .object({ id: z.string(), sm: z.url(), lg: z.url() })
+  .meta({ id: "ProductImage" });
+export type ProductImage = z.infer<typeof ProductImage>;

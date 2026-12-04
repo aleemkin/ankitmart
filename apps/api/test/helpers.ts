@@ -1,14 +1,15 @@
-// Builders for the tests: a logged-in customer or admin.
+// Builders for the tests: a logged-in customer or admin, and a small catalog.
 import argon2 from "argon2";
 import request from "supertest";
 import { createApp } from "../src/app.ts";
 import { Admin } from "../src/modules/auth/admin.model.ts";
-import { Pincode } from "../src/modules/catalog/catalog.models.ts";
+import { Category, Pincode, Product } from "../src/modules/catalog/catalog.models.ts";
 
 const app = createApp();
 export const api = () => request(app);
 
 export const PINCODE = "400001";
+export const OTHER_PINCODE = "400002";
 
 /** Logs in a customer through the (mocked) Firebase phone login. */
 export async function loginUser(phone = "+919876543210") {
@@ -38,9 +39,43 @@ export async function loginAdmin() {
 
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
-/** The shop with one pincode. */
+/** The shop with one pincode, one category, and products with stock. */
 export async function seedShop() {
-  await Pincode.create({ code: PINCODE, area: "Fort" });
+  await Pincode.create([
+    { code: PINCODE, area: "Fort" },
+    { code: OTHER_PINCODE, area: "Colaba" },
+  ]);
+  const category = await Category.create({ name: "Staples", slug: "staples" });
+
+  const rice = await Product.create({
+    name: "Basmati Rice",
+    slug: "basmati-rice",
+    categoryId: category._id,
+    pincodes: [PINCODE],
+    variants: [
+      { label: "1 kg", mrp: 15000, price: 12000, stock: 10 },
+      { label: "5 kg", mrp: 70000, price: 60000, stock: 1 },
+    ],
+  });
+  const salt = await Product.create({
+    name: "Salt",
+    slug: "salt",
+    categoryId: category._id,
+    pincodes: [PINCODE, OTHER_PINCODE],
+    variants: [{ label: "1 kg", mrp: 3000, price: 2800, stock: 5 }],
+  });
+  await Product.create({
+    name: "Sugar",
+    slug: "sugar",
+    categoryId: category._id,
+    pincodes: [OTHER_PINCODE],
+    variants: [{ label: "1 kg", mrp: 5000, price: 4500, stock: 5 }],
+  });
+
+  return {
+    rice,
+    salt,
+  };
 }
 
 export async function addAddress(token: string) {

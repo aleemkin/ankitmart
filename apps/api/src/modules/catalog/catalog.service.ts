@@ -1,6 +1,15 @@
-import type { Category as CategoryDto, PincodeCheck, ServedAreaList } from "#shared";
-import { singleImage } from "../media/media.service.ts";
-import { Category, type CategoryDoc, Pincode } from "./catalog.models.ts";
+import type { QueryFilter } from "mongoose";
+import type {
+  Category as CategoryDto,
+  PincodeCheck,
+  Product as ProductDto,
+  ServedAreaList,
+} from "#shared";
+import { notFound } from "../../lib/errors.ts";
+import { escapeRegex } from "../../lib/mongo.ts";
+import { type Paged, paged, pageWindow } from "../../lib/pagination.ts";
+import { productImage, singleImage } from "../media/media.service.ts";
+import { Category, type CategoryDoc, Pincode, Product, type ProductDoc } from "./catalog.models.ts";
 
 // ── What the client receives ─────────────────────────────────────────────────────────────────
 
@@ -13,7 +22,31 @@ export const toCategory = (c: CategoryDoc): CategoryDto => ({
   isActive: c.isActive,
 });
 
+/** A product as customers see it: only its active variants. */
+export const toProduct = (p: ProductDoc): ProductDto => ({
+  id: String(p._id),
+  name: p.name,
+  slug: p.slug,
+  description: p.description,
+  categoryId: String(p.categoryId),
+  images: p.imageIds.map(productImage),
+  variants: p.variants
+    .filter((v) => v.isActive)
+    .map((v) => ({
+      id: String(v._id),
+      label: v.label,
+      mrp: v.mrp,
+      price: v.price,
+      stock: v.stock,
+      isActive: v.isActive,
+    })),
+});
+
 // ── Pincodes ─────────────────────────────────────────────────────────────────────────────────
+
+async function isServed(code: string): Promise<boolean> {
+  return Boolean(await Pincode.exists({ code, isActive: true }));
+}
 
 /** Every area the shop delivers to, by name. */
 export async function servedAreas(): Promise<ServedAreaList> {
@@ -34,8 +67,53 @@ export async function checkPincode(code: string): Promise<PincodeCheck> {
   return pincode ? { code, serviceable: true, area: pincode.area } : { code, serviceable: false };
 }
 
+/**
+ * Which products a customer may see: those of their pincode, or with no pincode (or one the
+ * shop doesn't deliver to), every product sold in at least one active pincode.
+ */
+async function visibleIn(pincode: string | undefined): Promise<QueryFilter<ProductDoc>> {
+  const base = { isActive: true, "variants.isActive": true };
+  if (pincode && (await isServed(pincode))) return { ...base, pincodes: pincode };
+  const active = await Pincode.find({ isActive: true }, { code: 1 }).lean();
+  return { ...base, pincodes: { $in: active.map((p) => p.code) } };
+}
+
 // ── Public catalog ───────────────────────────────────────────────────────────────────────────
 
 export async function listCategories(): Promise<CategoryDoc[]> {
   return Category.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean();
+}
+
+export async function listProducts(query: {
+  page: number;
+  pincode?: string | undefined;
+  category?: string | undefined;
+  q?: string | undefined;
+}): Promise<Paged<ProductDoc>> {
+  const filter = await visibleIn(query.pincode);
+
+  if (query.category) {
+    const category = await Category.findOne({ slug: query.category, isActive: true }).lean();
+    if (!category) return paged([], query.page, 0);
+    filter.categoryId = category._id;
+  }
+  if (query.q) filter.name = { $regex: escapeRegex(query.q), $options: "i" };
+
+  const { skip, limit } = pageWindow(query.page);
+  const [items, total] = await Promise.all([
+    Product.find(filter)
+      .collation({ locale: "en" })
+      .sort({ name: 1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Product.countDocuments(filter),
+  ]);
+  return paged(items, query.page, total);
+}
+
+export async function getProduct(slug: string, pincode: string | undefined): Promise<ProductDoc> {
+  const product = await Product.findOne({ ...(await visibleIn(pincode)), slug }).lean();
+  if (!product) throw notFound("Product");
+  return product;
 }

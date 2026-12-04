@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { access, mkdir } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
-import type { ImageRef, UploadKind } from "#shared";
+import type { ImageRef, ProductImage, UploadKind } from "#shared";
 import { config, mediaDir } from "../../config.ts";
 import { AppError, badRequest } from "../../lib/errors.ts";
 
@@ -44,6 +44,12 @@ export async function saveImage(kind: UploadKind, buffer: Buffer): Promise<strin
 
 const imageUrl = (id: string, size: string): string =>
   `${config.PUBLIC_API_URL}/media/${id}-${size}.webp`;
+
+export const productImage = (id: string): ProductImage => ({
+  id,
+  sm: imageUrl(id, "sm"),
+  lg: imageUrl(id, "lg"),
+});
 
 export const singleImage = (id: string): ImageRef => ({ id, url: imageUrl(id, "md") });
 
