@@ -37,7 +37,8 @@ export function createApp(): Express {
       },
     }),
   );
-  app.use(helmet());
+  // "same-site" lets the website on ankitmart.in show images served from api.ankitmart.in.
+  app.use(helmet({ crossOriginResourcePolicy: { policy: "same-site" } }));
   app.use(cors({ origin: config.CORS_ORIGINS, credentials: true }));
   app.use(express.json({ limit: "100kb" }));
   // Only the website's refresh-token cookie is read; nothing else depends on cookies.

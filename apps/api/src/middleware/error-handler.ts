@@ -43,6 +43,17 @@ function toAppError(err: unknown): AppError | undefined {
     return new AppError(413, "PAYLOAD_TOO_LARGE", "The request is too large");
   }
 
+  // Errors from multer (image uploads)
+  if ("name" in err && err.name === "MulterError" && "code" in err) {
+    return err.code === "LIMIT_FILE_SIZE"
+      ? new AppError(
+          413,
+          "PAYLOAD_TOO_LARGE",
+          "The image is too large. Please choose a smaller one.",
+        )
+      : new AppError(400, "BAD_REQUEST", "Please upload one image");
+  }
+
   // A unique index refused a duplicate. Services should catch the cases they expect and give a
   // clearer message; this is the safety net.
   if ("code" in err && err.code === 11000) {

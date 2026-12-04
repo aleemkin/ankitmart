@@ -11,6 +11,9 @@ coverage/
 .env.*
 !.env.example
 
+# Uploaded images in development
+apps/api/data/
+
 # Logs
 *.log
 

@@ -103,6 +103,7 @@
       "ErrorCode": {
         "type": "string",
         "enum": [
+          "BAD_REQUEST",
           "VALIDATION_FAILED",
           "INVALID_JSON",
           "PAYLOAD_TOO_LARGE",
@@ -279,6 +280,29 @@
         "required": [
           "status",
           "db"
+        ]
+      },
+      "UploadResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "url"
+        ]
+      },
+      "UploadKind": {
+        "type": "string",
+        "enum": [
+          "product",
+          "category"
         ]
       },
       "UpdateMeBody": {
@@ -669,6 +693,69 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/uploads": {
+      "post": {
+        "summary": "Upload an image (JPEG, PNG or WebP, up to 10 MB). Returns its id to save in a form",
+        "tags": [
+          "Admin: catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/UploadKind"
+            },
+            "required": true,
+            "name": "kind",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResult"
                 }
               }
             }

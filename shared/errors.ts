@@ -7,6 +7,7 @@ import { z } from "zod";
 export const ErrorCode = z
   .enum([
     // Requests
+    "BAD_REQUEST",
     "VALIDATION_FAILED",
     "INVALID_JSON",
     "PAYLOAD_TOO_LARGE",

@@ -1,3 +1,5 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 const DEV_JWT_SECRET = "dev-only-secret-change-me-in-production-0123456789";
@@ -12,6 +14,10 @@ const Env = z
       .string()
       .default("http://localhost:5173")
       .transform((value) => value.split(",").map((origin) => origin.trim())),
+    /** The API's public address, used to build image URLs. */
+    PUBLIC_API_URL: z.url().default("http://localhost:4000"),
+    /** Uploaded images are stored here. By default apps/api/data. */
+    DATA_DIR: z.string().default(fileURLToPath(new URL("../data", import.meta.url))),
     /** Signs access tokens. At least 32 random characters in production. */
     JWT_SECRET: z.string().min(32).default(DEV_JWT_SECRET),
     /** The Firebase project, for phone login. */
@@ -43,3 +49,6 @@ function loadConfig(): Config {
 /** Settings read from environment variables once, at startup. */
 export const config = loadConfig();
 export const isProduction = config.NODE_ENV === "production";
+
+/** Public images, served at /media. */
+export const mediaDir = path.resolve(config.DATA_DIR, "media");

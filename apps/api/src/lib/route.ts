@@ -1,4 +1,5 @@
 import type { Request, RequestHandler, Response, Router } from "express";
+import multer from "multer";
 import { z } from "zod";
 import { ApiError, type FieldIssue } from "#shared";
 import { type AdminAuth, type AuthKind, authenticate, type UserAuth } from "../middleware/auth.ts";
@@ -9,12 +10,20 @@ type Method = "get" | "post" | "put" | "patch" | "delete";
 type Input<S> = S extends z.ZodType ? z.output<S> : undefined;
 type AuthOf<A> = A extends "user" ? UserAuth : A extends "admin" ? AdminAuth : undefined;
 
+interface UploadedFile {
+  buffer: Buffer;
+  mimetype: string;
+  size: number;
+}
+
 interface RouteContext<P, Q, B, A> {
   params: P;
   query: Q;
   body: B;
   /** Who is logged in. Set when the route has `auth`. */
   auth: AuthOf<A>;
+  /** The uploaded image. Set when the route has `upload`. */
+  file: UploadedFile | undefined;
   req: Request;
   res: Response;
 }
@@ -38,6 +47,8 @@ interface RouteDefinition<
   query?: Q;
   /** The JSON body. */
   body?: B;
+  /** Takes one image instead of a JSON body, as multipart/form-data in this form field. */
+  upload?: string;
   /** The exact JSON the client receives. Fields not in this schema are dropped. */
   response: R;
   status?: 200 | 201;
@@ -46,6 +57,9 @@ interface RouteDefinition<
   /** Returns the response body; TypeScript checks it against `response`. */
   handler: (ctx: RouteContext<Input<P>, Input<Q>, Input<B>, A>) => Promise<T> | T;
 }
+
+const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_UPLOAD_MB = 10;
 
 /**
  * Adds a route to `router` and to the OpenAPI spec from one definition:
@@ -68,11 +82,21 @@ export function defineRoute<
   registerInSpec(def, status);
 
   const handle: RequestHandler = async (req, res) => {
+    if (def.upload && !req.file) {
+      const message = "Please choose an image";
+      throw new AppError(400, "VALIDATION_FAILED", message, [{ path: def.upload, message }]);
+    }
+
     const ctx = {
       params: parseInput(def.params, req.params),
       query: parseInput(def.query, req.query),
       body: parseInput(def.body, req.body ?? {}),
       auth: res.locals.auth,
+      file: req.file && {
+        buffer: req.file.buffer,
+        mimetype: req.file.mimetype,
+        size: req.file.size,
+      },
       req,
       res,
     } as RouteContext<Input<P>, Input<Q>, Input<B>, A>;
@@ -90,8 +114,21 @@ export function defineRoute<
     def.path,
     ...(def.middleware ?? []),
     ...(def.auth ? [authenticate(def.auth)] : []),
+    ...(def.upload ? [imageUpload(def.upload)] : []),
     handle,
   );
+}
+
+function imageUpload(field: string): RequestHandler {
+  return multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024, files: 1, fields: 0 },
+    fileFilter: (_req, file, accept) => {
+      if (IMAGE_TYPES.has(file.mimetype)) return accept(null, true);
+      const message = "Please choose a JPEG, PNG or WebP image";
+      accept(new AppError(400, "VALIDATION_FAILED", message, [{ path: field, message }]));
+    },
+  }).single(field);
 }
 
 function parseInput(schema: z.ZodType | undefined, value: unknown): unknown {
@@ -116,10 +153,19 @@ function registerInSpec(
     params?: z.ZodObject | undefined;
     query?: z.ZodObject | undefined;
     body?: z.ZodType | undefined;
+    upload?: string | undefined;
     response: z.ZodType;
   },
   status: number,
 ): void {
+  let body: { content: Record<string, { schema: z.ZodType }> } | undefined;
+  if (def.upload) {
+    const form = z.object({ [def.upload]: z.string().meta({ format: "binary" }) });
+    body = { content: { "multipart/form-data": { schema: form } } };
+  } else if (def.body) {
+    body = { content: { "application/json": { schema: def.body } } };
+  }
+
   registry.registerPath({
     method: def.method,
     path: def.path.replace(/:(\w+)/g, "{$1}"),
@@ -129,7 +175,7 @@ function registerInSpec(
     request: {
       ...(def.params && { params: def.params }),
       ...(def.query && { query: def.query }),
-      ...(def.body && { body: { content: { "application/json": { schema: def.body } } } }),
+      ...(body && { body }),
     },
     responses: {
       [status]: {
