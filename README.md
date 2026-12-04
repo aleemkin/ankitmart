@@ -74,5 +74,5 @@ defineRoute(router, {
 ```
 
 - Schemas the website or app also use go in `shared/`. Give each one a name with `.meta({ id: "ApiError" })`, so it becomes a named type in the spec.
-- Throw `AppError` (or `notFound()`) from `apps/api/src/lib/errors.ts` for errors the client should see. Anything else becomes a 500 and is logged.
+- Throw `AppError` (or `notFound()`, `conflict()`, …) from `apps/api/src/lib/errors.ts` for errors the client should see. Anything else becomes a 500 and is logged.
 - Business rules live in the feature's service file, not in the route.

@@ -1,0 +1,54 @@
+import { z } from "zod";
+import { LatLng, PincodeCode } from "./common.ts";
+
+export const Pincode = z
+  .object({
+    code: PincodeCode,
+    area: z.string(),
+    isActive: z.boolean(),
+    /** Roughly the middle of the area, set by the admin on a map, for "Detect my location". */
+    pin: LatLng.nullable(),
+  })
+  .meta({ id: "Pincode" });
+export type Pincode = z.infer<typeof Pincode>;
+
+export const PincodeList = z.object({ items: z.array(Pincode) }).meta({ id: "PincodeList" });
+export type PincodeList = z.infer<typeof PincodeList>;
+
+/** An area the shop delivers to, for picking a delivery location by name or pincode. */
+export const ServedArea = z
+  .object({ code: PincodeCode, area: z.string(), pin: LatLng.nullable() })
+  .meta({ id: "ServedArea" });
+export type ServedArea = z.infer<typeof ServedArea>;
+
+export const ServedAreaList = z
+  .object({ items: z.array(ServedArea) })
+  .meta({ id: "ServedAreaList" });
+export type ServedAreaList = z.infer<typeof ServedAreaList>;
+
+export const PincodeCheck = z
+  .object({
+    code: PincodeCode,
+    serviceable: z.boolean(),
+    area: z.string().optional(),
+  })
+  .meta({ id: "PincodeCheck" });
+export type PincodeCheck = z.infer<typeof PincodeCheck>;
+
+export const CreatePincodeBody = z
+  .object({
+    code: PincodeCode,
+    area: z.string().trim().min(2, "Enter the area name").max(60),
+  })
+  .meta({ id: "CreatePincodeBody" });
+export type CreatePincodeBody = z.infer<typeof CreatePincodeBody>;
+
+export const UpdatePincodeBody = z
+  .object({
+    area: z.string().trim().min(2).max(60),
+    isActive: z.boolean(),
+    pin: LatLng.nullable(),
+  })
+  .partial()
+  .meta({ id: "UpdatePincodeBody" });
+export type UpdatePincodeBody = z.infer<typeof UpdatePincodeBody>;

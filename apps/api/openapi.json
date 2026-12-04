@@ -260,6 +260,151 @@
           "client"
         ]
       },
+      "PincodeList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pincode"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "Pincode": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[1-9]\\d{5}$"
+          },
+          "area": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "pin": {
+            "$ref": "#/components/schemas/LatLng"
+          }
+        },
+        "required": [
+          "code",
+          "area",
+          "isActive",
+          "pin"
+        ]
+      },
+      "LatLng": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "CreatePincodeBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[1-9]\\d{5}$"
+          },
+          "area": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "code",
+          "area"
+        ]
+      },
+      "UpdatePincodeBody": {
+        "type": "object",
+        "properties": {
+          "area": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "pin": {
+            "$ref": "#/components/schemas/LatLng"
+          }
+        }
+      },
+      "ServedAreaList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServedArea"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ServedArea": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[1-9]\\d{5}$"
+          },
+          "area": {
+            "type": "string"
+          },
+          "pin": {
+            "$ref": "#/components/schemas/LatLng"
+          }
+        },
+        "required": [
+          "code",
+          "area",
+          "pin"
+        ]
+      },
+      "PincodeCheck": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[1-9]\\d{5}$"
+          },
+          "serviceable": {
+            "type": "boolean"
+          },
+          "area": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "serviceable"
+        ]
+      },
       "Health": {
         "type": "object",
         "properties": {
@@ -375,25 +520,6 @@
           "pincode",
           "location",
           "isDefault"
-        ]
-      },
-      "LatLng": {
-        "type": "object",
-        "properties": {
-          "lat": {
-            "type": "number",
-            "minimum": -90,
-            "maximum": 90
-          },
-          "lng": {
-            "type": "number",
-            "minimum": -180,
-            "maximum": 180
-          }
-        },
-        "required": [
-          "lat",
-          "lng"
         ]
       },
       "AddressInput": {
@@ -663,6 +789,209 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/pincodes": {
+      "get": {
+        "summary": "All pincodes, including switched-off ones",
+        "tags": [
+          "Admin: catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PincodeList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a pincode",
+        "tags": [
+          "Admin: catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePincodeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pincode"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/pincodes/{code}": {
+      "patch": {
+        "summary": "Rename a pincode's area, switch it on or off, or pin it on the map",
+        "tags": [
+          "Admin: catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9]\\d{5}$"
+            },
+            "required": true,
+            "name": "code",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePincodeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pincode"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pincodes": {
+      "get": {
+        "summary": "The areas the shop delivers to, for picking a delivery location",
+        "tags": [
+          "Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServedAreaList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pincodes/check/{code}": {
+      "get": {
+        "summary": "Whether the shop delivers to a pincode",
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9]\\d{5}$"
+            },
+            "required": true,
+            "name": "code",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PincodeCheck"
                 }
               }
             }

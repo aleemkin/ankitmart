@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { authRouter } from "./modules/auth/auth.routes.ts";
+import { catalogAdminRouter } from "./modules/catalog/catalog.admin.routes.ts";
+import { catalogRouter } from "./modules/catalog/catalog.routes.ts";
 import { healthRouter } from "./modules/health/health.routes.ts";
 import { mediaRouter } from "./modules/media/media.routes.ts";
 import { usersRouter } from "./modules/users/users.routes.ts";
@@ -11,3 +13,5 @@ routes.use(healthRouter);
 routes.use(mediaRouter);
 routes.use(authRouter);
 routes.use(usersRouter);
+routes.use(catalogRouter);
+routes.use(catalogAdminRouter);
