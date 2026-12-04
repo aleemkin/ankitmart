@@ -12,6 +12,9 @@ import { routes } from "./routes.ts";
 export function createApp(): Express {
   const app = express();
 
+  // Requests arrive through Cloudflare Tunnel, so trust one proxy hop for the client's IP.
+  app.set("trust proxy", 1);
+
   app.use(
     pinoHttp({
       logger,

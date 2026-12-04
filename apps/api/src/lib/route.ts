@@ -41,6 +41,8 @@ interface RouteDefinition<
   /** The exact JSON the client receives. Fields not in this schema are dropped. */
   response: R;
   status?: 200 | 201;
+  /** Runs before the login check, such as a rate limit. */
+  middleware?: RequestHandler[];
   /** Returns the response body; TypeScript checks it against `response`. */
   handler: (ctx: RouteContext<Input<P>, Input<Q>, Input<B>, A>) => Promise<T> | T;
 }
@@ -84,7 +86,12 @@ export function defineRoute<
     res.status(status).json(result.data);
   };
 
-  router[def.method](def.path, ...(def.auth ? [authenticate(def.auth)] : []), handle);
+  router[def.method](
+    def.path,
+    ...(def.middleware ?? []),
+    ...(def.auth ? [authenticate(def.auth)] : []),
+    handle,
+  );
 }
 
 function parseInput(schema: z.ZodType | undefined, value: unknown): unknown {

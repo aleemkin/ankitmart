@@ -12,6 +12,7 @@ import {
 } from "#shared";
 import { isProduction } from "../../config.ts";
 import { iso } from "../../lib/mongo.ts";
+import { adminLoginLimit, loginLimit, refreshLimit } from "../../lib/rate-limit.ts";
 import { defineRoute } from "../../lib/route.ts";
 import { toMe } from "../users/users.service.ts";
 import {
@@ -70,6 +71,7 @@ defineRoute(authRouter, {
   path: "/auth/firebase",
   summary: "Log in with Firebase phone OTP (creates the account on first login)",
   tags: ["Auth"],
+  middleware: [loginLimit],
   body: FirebaseLoginBody,
   response: UserSession,
   handler: async ({ body, res }) => {
@@ -92,6 +94,7 @@ defineRoute(authRouter, {
   path: "/auth/refresh",
   summary: "Get a new access token",
   tags: ["Auth"],
+  middleware: [refreshLimit],
   body: SessionBody,
   response: AccessToken,
   handler: async ({ body, req, res }) => {
@@ -121,6 +124,7 @@ defineRoute(authRouter, {
   path: "/admin/auth/login",
   summary: "Admin login with username and password",
   tags: ["Admin: auth"],
+  middleware: [adminLoginLimit],
   body: AdminLoginBody,
   response: AdminSession,
   handler: async ({ body, res }) => {
@@ -143,6 +147,7 @@ defineRoute(authRouter, {
   path: "/admin/auth/refresh",
   summary: "Get a new admin access token",
   tags: ["Admin: auth"],
+  middleware: [refreshLimit],
   body: SessionBody,
   response: AccessToken,
   handler: async ({ body, req, res }) => {

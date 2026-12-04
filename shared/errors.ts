@@ -10,6 +10,7 @@ export const ErrorCode = z
     "VALIDATION_FAILED",
     "INVALID_JSON",
     "PAYLOAD_TOO_LARGE",
+    "RATE_LIMITED",
     "NOT_FOUND",
     "CONFLICT",
     "INTERNAL",
