@@ -3,15 +3,19 @@ import { User } from "../src/modules/users/user.model.ts";
 import { api, bearer, loginAdmin, loginUser } from "./helpers.ts";
 
 describe("customer login", () => {
-  test("the first login creates the account", async () => {
+  test("the first login creates the account and asks for a name", async () => {
     const res = await api()
       .post("/auth/firebase")
       .send({ idToken: "phone:+919876543210", client: "app" });
 
     expect(res.status).toBe(200);
-    expect(res.body.user.phone).toBe("+919876543210");
+    expect(res.body).toMatchObject({
+      user: { phone: "+919876543210", name: "" },
+      needsName: true,
+    });
     expect(res.body.refreshToken).toEqual(expect.any(String));
 
+    await api().patch("/me").set(bearer(res.body.accessToken)).send({ name: "Asha" });
     const again = await loginUser();
     expect(again.userId).toBe(res.body.user.id);
   });

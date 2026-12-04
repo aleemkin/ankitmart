@@ -85,7 +85,7 @@ defineRoute(authRouter, {
       session.sessionId,
       session.refreshToken,
     );
-    return { ...tokens, user: toMe(user) };
+    return { ...tokens, user: toMe(user), needsName: !user.name };
   },
 });
 

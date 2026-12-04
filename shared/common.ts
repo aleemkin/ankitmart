@@ -12,6 +12,27 @@ export type IsoDateTime = z.infer<typeof IsoDateTime>;
 export const Phone = z.string().regex(/^\+91[6-9]\d{9}$/, "Enter a valid Indian mobile number");
 export type Phone = z.infer<typeof Phone>;
 
+/** A 6-digit Indian pincode. */
+export const PincodeCode = z.string().regex(/^[1-9]\d{5}$/, "Enter a valid 6-digit pincode");
+export type PincodeCode = z.infer<typeof PincodeCode>;
+
+/** A person's name as typed by a customer. */
+export const PersonName = z
+  .string()
+  .trim()
+  .min(2, "Enter at least 2 letters")
+  .max(60, "Use at most 60 letters");
+export type PersonName = z.infer<typeof PersonName>;
+
+/** A point on the map. */
+export const LatLng = z
+  .object({
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+  })
+  .meta({ id: "LatLng" });
+export type LatLng = z.infer<typeof LatLng>;
+
 /** The response of endpoints that only confirm an action. */
 export const Ok = z.object({ ok: z.literal(true) }).meta({ id: "Ok" });
 export type Ok = z.infer<typeof Ok>;

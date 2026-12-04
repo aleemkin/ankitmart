@@ -49,12 +49,18 @@ export const Me = z
   .object({
     id: Id,
     phone: Phone,
+    /** Empty until the customer tells us their name after the first login. */
+    name: z.string(),
     createdAt: IsoDateTime,
   })
   .meta({ id: "Me" });
 export type Me = z.infer<typeof Me>;
 
-export const UserSession = AccessToken.extend({ user: Me }).meta({ id: "UserSession" });
+export const UserSession = AccessToken.extend({
+  user: Me,
+  /** True when the app should ask for the customer's name before going on. */
+  needsName: z.boolean(),
+}).meta({ id: "UserSession" });
 export type UserSession = z.infer<typeof UserSession>;
 
 export const AdminSession = AccessToken.extend({

@@ -1,10 +1,22 @@
 import { Router } from "express";
-import { Me } from "#shared";
+import { z } from "zod";
+import { Address, AddressInput, AddressList, Id, Me, Ok, UpdateMeBody } from "#shared";
 import { objectId } from "../../lib/mongo.ts";
 import { defineRoute } from "../../lib/route.ts";
-import { getMe, toMe } from "./users.service.ts";
+import {
+  createAddress,
+  deleteAddress,
+  getMe,
+  listAddresses,
+  toAddress,
+  toMe,
+  updateAddress,
+  updateName,
+} from "./users.service.ts";
 
 export const usersRouter = Router();
+
+const AddressParams = z.object({ id: Id });
 
 defineRoute(usersRouter, {
   method: "get",
@@ -14,4 +26,68 @@ defineRoute(usersRouter, {
   auth: "user",
   response: Me,
   handler: async ({ auth }) => toMe(await getMe(objectId(auth.userId))),
+});
+
+defineRoute(usersRouter, {
+  method: "patch",
+  path: "/me",
+  summary: "Change the customer's name",
+  tags: ["Account"],
+  auth: "user",
+  body: UpdateMeBody,
+  response: Me,
+  handler: async ({ auth, body }) => toMe(await updateName(objectId(auth.userId), body.name)),
+});
+
+// ── Addresses ────────────────────────────────────────────────────────────────────────────────
+
+defineRoute(usersRouter, {
+  method: "get",
+  path: "/addresses",
+  summary: "The customer's saved addresses, default first",
+  tags: ["Account"],
+  auth: "user",
+  response: AddressList,
+  handler: async ({ auth }) => ({
+    items: (await listAddresses(objectId(auth.userId))).map(toAddress),
+  }),
+});
+
+defineRoute(usersRouter, {
+  method: "post",
+  path: "/addresses",
+  summary: "Save a new address",
+  tags: ["Account"],
+  auth: "user",
+  body: AddressInput,
+  response: Address,
+  status: 201,
+  handler: async ({ auth, body }) => toAddress(await createAddress(objectId(auth.userId), body)),
+});
+
+defineRoute(usersRouter, {
+  method: "patch",
+  path: "/addresses/:id",
+  summary: "Change a saved address",
+  tags: ["Account"],
+  auth: "user",
+  params: AddressParams,
+  body: AddressInput.partial(),
+  response: Address,
+  handler: async ({ auth, params, body }) =>
+    toAddress(await updateAddress(objectId(auth.userId), objectId(params.id, "Address"), body)),
+});
+
+defineRoute(usersRouter, {
+  method: "delete",
+  path: "/addresses/:id",
+  summary: "Delete a saved address",
+  tags: ["Account"],
+  auth: "user",
+  params: AddressParams,
+  response: Ok,
+  handler: async ({ auth, params }) => {
+    await deleteAddress(objectId(auth.userId), objectId(params.id, "Address"));
+    return { ok: true };
+  },
 });

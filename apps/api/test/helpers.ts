@@ -34,3 +34,19 @@ export async function loginAdmin() {
 }
 
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+export async function addAddress(token: string) {
+  const res = await api()
+    .post("/addresses")
+    .set(bearer(token))
+    .send({
+      label: "Home",
+      name: "Asha Rao",
+      phone: "+919876543210",
+      line1: "12 Marine Drive, Flat 3",
+      pincode: "400001",
+      location: { lat: 18.94, lng: 72.82 },
+    });
+  if (res.status !== 201) throw new Error(`Address failed: ${JSON.stringify(res.body)}`);
+  return res.body.id as string;
+}
