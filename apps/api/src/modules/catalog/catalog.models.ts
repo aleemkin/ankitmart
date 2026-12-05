@@ -58,7 +58,7 @@ export interface VariantDoc {
   mrp: number;
   /** Paise. */
   price: number;
-  /** Units still available to order. */
+  /** Units still available to order. Changed only by adjustments. */
   stock: number;
   isActive: boolean;
 }

@@ -76,7 +76,7 @@ const VariantInput = z
     mrp: Paise,
     price: Paise,
     isActive: z.boolean().default(true),
-    /** Starting stock of a new variant. */
+    /** Starting stock of a new variant. Existing stock changes only with a stock adjustment. */
     stock: Quantity.optional(),
   })
   .refine((v) => v.price <= v.mrp, {
@@ -99,3 +99,20 @@ export const ProductInput = z
   })
   .meta({ id: "ProductInput" });
 export type ProductInput = z.input<typeof ProductInput>;
+
+export const StockAdjustBody = z
+  .object({
+    /** Units to add (positive) or remove (negative). */
+    change: z.number().int().optional(),
+    /** Removes all the stock. */
+    setToZero: z.literal(true).optional(),
+  })
+  .refine((b) => (b.change !== undefined) !== (b.setToZero !== undefined), {
+    message: "Send either change or setToZero",
+  })
+  .refine((b) => b.change !== 0, { message: "The change can't be 0", path: ["change"] })
+  .meta({ id: "StockAdjustBody" });
+export type StockAdjustBody = z.infer<typeof StockAdjustBody>;
+
+export const StockResult = z.object({ stock: Quantity }).meta({ id: "StockResult" });
+export type StockResult = z.infer<typeof StockResult>;

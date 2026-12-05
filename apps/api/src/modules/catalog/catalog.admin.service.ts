@@ -1,6 +1,12 @@
 import { type QueryFilter, Types } from "mongoose";
-import type { CategoryInput, CreatePincodeBody, ProductInput, UpdatePincodeBody } from "#shared";
-import { badRequest, conflict, notFound } from "../../lib/errors.ts";
+import type {
+  CategoryInput,
+  CreatePincodeBody,
+  ProductInput,
+  StockAdjustBody,
+  UpdatePincodeBody,
+} from "#shared";
+import { AppError, badRequest, conflict, notFound } from "../../lib/errors.ts";
 import {
   escapeRegex,
   inTransaction,
@@ -201,6 +207,44 @@ export async function updateProduct(id: Types.ObjectId, input: ProductInput): Pr
     }),
   );
   return getProductById(id);
+}
+
+/** Adds or removes stock. It never goes below 0. */
+export async function adjustStock(
+  productId: Types.ObjectId,
+  variantId: Types.ObjectId,
+  body: StockAdjustBody,
+): Promise<number> {
+  const updated = body.setToZero
+    ? await Product.findOneAndUpdate(
+        { _id: productId, "variants._id": variantId },
+        { $set: { "variants.$[v].stock": 0 } },
+        { arrayFilters: [{ "v._id": variantId }], returnDocument: "after", lean: true },
+      )
+    : await Product.findOneAndUpdate(
+        {
+          _id: productId,
+          // Only where the result stays at 0 or more.
+          variants: {
+            $elemMatch: { _id: variantId, stock: { $gte: Math.max(0, -(body.change ?? 0)) } },
+          },
+        },
+        { $inc: { "variants.$[v].stock": body.change ?? 0 } },
+        { arrayFilters: [{ "v._id": variantId }], returnDocument: "after", lean: true },
+      );
+
+  if (!updated) {
+    const product = await Product.findOne({ _id: productId, "variants._id": variantId }).lean();
+    if (!product) throw notFound("Product");
+    const stock = product.variants.find((v) => v._id.equals(variantId))?.stock ?? 0;
+    throw new AppError(
+      409,
+      "INVALID_STATE",
+      `Only ${stock} in stock, so you can't remove that many`,
+    );
+  }
+  const variant = updated.variants.find((v) => v._id.equals(variantId));
+  return variant?.stock ?? 0;
 }
 
 const productSlugTaken = async (slug: string) => Boolean(await Product.exists({ slug }));

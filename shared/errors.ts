@@ -18,6 +18,8 @@ export const ErrorCode = z
     // Login
     "UNAUTHORIZED",
     "FORBIDDEN",
+    // In the wrong state for the action
+    "INVALID_STATE",
   ])
   .meta({ id: "ErrorCode" });
 export type ErrorCode = z.infer<typeof ErrorCode>;

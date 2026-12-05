@@ -70,6 +70,25 @@ describe("browsing", () => {
 });
 
 describe("stock", () => {
+  test("the admin adds and removes stock, never below zero", async () => {
+    const shop = await seedShop();
+    const admin = await loginAdmin();
+    const variantId = String(shop.rice.variants[0]?._id);
+    const adjust = (body: object) =>
+      api()
+        .post(`/admin/products/${shop.rice._id}/variants/${variantId}/stock`)
+        .set(bearer(admin.token))
+        .send(body);
+
+    expect((await adjust({ change: 5 })).body).toEqual({ stock: 15 });
+    expect((await adjust({ change: -3 })).body).toEqual({ stock: 12 });
+    const tooMany = await adjust({ change: -13 });
+    expect(tooMany.status).toBe(409);
+    expect(tooMany.body.error.message).toBe("Only 12 in stock, so you can't remove that many");
+    expect((await adjust({ setToZero: true })).body).toEqual({ stock: 0 });
+    expect((await adjust({})).status).toBe(400);
+  });
+
   test("saving the product form never changes stock", async () => {
     const shop = await seedShop();
     const admin = await loginAdmin();

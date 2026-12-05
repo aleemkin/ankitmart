@@ -13,11 +13,14 @@ import {
   PincodeCode,
   PincodeList,
   ProductInput,
+  StockAdjustBody,
+  StockResult,
   UpdatePincodeBody,
 } from "#shared";
 import { objectId } from "../../lib/mongo.ts";
 import { defineRoute } from "../../lib/route.ts";
 import {
+  adjustStock,
   createCategory,
   createPincode,
   createProduct,
@@ -158,7 +161,7 @@ defineRoute(catalogAdminRouter, {
 defineRoute(catalogAdminRouter, {
   method: "put",
   path: "/admin/products/:id",
-  summary: "Save a product",
+  summary: "Save a product. Stock is changed only with the stock route",
   tags: ["Admin: catalog"],
   auth: "admin",
   params: ById,
@@ -166,4 +169,22 @@ defineRoute(catalogAdminRouter, {
   response: AdminProduct,
   handler: async ({ params, body }) =>
     toAdminProduct(await updateProduct(objectId(params.id, "Product"), body)),
+});
+
+defineRoute(catalogAdminRouter, {
+  method: "post",
+  path: "/admin/products/:id/variants/:variantId/stock",
+  summary: "Add or remove stock, or set it to 0",
+  tags: ["Admin: catalog"],
+  auth: "admin",
+  params: z.object({ id: Id, variantId: Id }),
+  body: StockAdjustBody,
+  response: StockResult,
+  handler: async ({ params, body }) => ({
+    stock: await adjustStock(
+      objectId(params.id, "Product"),
+      objectId(params.variantId, "Product"),
+      body,
+    ),
+  }),
 });
