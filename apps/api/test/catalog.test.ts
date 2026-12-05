@@ -238,4 +238,17 @@ describe("admin catalog", () => {
     expect(res.status).toBe(400);
     expect(res.body.error.message).toBe("Please choose a JPEG, PNG or WebP image");
   });
+
+  test("UPI can't be turned on without the shop's UPI ID", async () => {
+    await seedShop({ upiVpa: "", upiEnabled: false });
+    const admin = await loginAdmin();
+
+    const res = await api()
+      .patch("/admin/settings")
+      .set(bearer(admin.token))
+      .send({ upiEnabled: true });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.issues[0].path).toBe("upiVpa");
+  });
 });

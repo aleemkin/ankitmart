@@ -4,6 +4,7 @@ import request from "supertest";
 import { createApp } from "../src/app.ts";
 import { Admin } from "../src/modules/auth/admin.model.ts";
 import { Category, Pincode, Product } from "../src/modules/catalog/catalog.models.ts";
+import { DEFAULT_SETTINGS, SettingsModel } from "../src/modules/settings/settings.model.ts";
 
 const app = createApp();
 export const api = () => request(app);
@@ -40,7 +41,12 @@ export async function loginAdmin() {
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 /** The shop with one pincode, one category, and products with stock. */
-export async function seedShop() {
+export async function seedShop(settings: Partial<typeof DEFAULT_SETTINGS> = {}) {
+  await SettingsModel.create({
+    key: "main",
+    ...DEFAULT_SETTINGS,
+    ...settings,
+  });
   await Pincode.create([
     { code: PINCODE, area: "Fort" },
     { code: OTHER_PINCODE, area: "Colaba" },

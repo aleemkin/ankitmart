@@ -86,10 +86,14 @@ describe("admin login", () => {
     expect(res.body.error.message).toBe("Wrong username or password");
   });
 
-  test("an admin token doesn't open customer routes", async () => {
+  test("customer and admin tokens only open their own routes", async () => {
+    const user = await loginUser();
     const admin = await loginAdmin();
 
+    expect((await api().get("/admin/settings").set(bearer(user.token))).status).toBe(401);
     expect((await api().get("/me").set(bearer(admin.token))).status).toBe(401);
+    expect((await api().get("/admin/settings").set(bearer(admin.token))).status).toBe(200);
+    expect((await api().get("/admin/settings")).status).toBe(401);
   });
 
   test("the admin's website cookie is separate from the customer's", async () => {

@@ -4,6 +4,7 @@ import { catalogAdminRouter } from "./modules/catalog/catalog.admin.routes.ts";
 import { catalogRouter } from "./modules/catalog/catalog.routes.ts";
 import { healthRouter } from "./modules/health/health.routes.ts";
 import { mediaRouter } from "./modules/media/media.routes.ts";
+import { settingsRouter } from "./modules/settings/settings.routes.ts";
 import { usersRouter } from "./modules/users/users.routes.ts";
 
 /** All API routes. Each feature module exports a router that is mounted here. */
@@ -14,4 +15,5 @@ routes.use(mediaRouter);
 routes.use(authRouter);
 routes.use(usersRouter);
 routes.use(catalogRouter);
+routes.use(settingsRouter);
 routes.use(catalogAdminRouter);

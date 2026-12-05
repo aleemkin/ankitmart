@@ -8,3 +8,4 @@ export * from "./images.ts";
 export * from "./money.ts";
 export * from "./pincodes.ts";
 export * from "./products.ts";
+export * from "./settings.ts";

@@ -1017,6 +1017,97 @@
           "banner_desktop"
         ]
       },
+      "Settings": {
+        "type": "object",
+        "properties": {
+          "shopName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "upiVpa": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9.\\-_]{2,256}@[a-zA-Z]{2,64}$"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  ""
+                ]
+              }
+            ]
+          },
+          "codEnabled": {
+            "type": "boolean"
+          },
+          "upiEnabled": {
+            "type": "boolean"
+          },
+          "minOrderValue": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deliveryFee": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "storeOpen": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "shopName",
+          "upiVpa",
+          "codEnabled",
+          "upiEnabled",
+          "minOrderValue",
+          "deliveryFee",
+          "storeOpen"
+        ]
+      },
+      "UpdateSettingsBody": {
+        "type": "object",
+        "properties": {
+          "shopName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "upiVpa": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9.\\-_]{2,256}@[a-zA-Z]{2,64}$"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  ""
+                ]
+              }
+            ]
+          },
+          "codEnabled": {
+            "type": "boolean"
+          },
+          "upiEnabled": {
+            "type": "boolean"
+          },
+          "minOrderValue": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deliveryFee": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "storeOpen": {
+            "type": "boolean"
+          }
+        }
+      },
       "UpdateMeBody": {
         "type": "object",
         "properties": {
@@ -2365,6 +2456,113 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UploadResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/public": {
+      "get": {
+        "summary": "Fees, minimum order, payment methods and whether the shop is open",
+        "tags": [
+          "Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/settings": {
+      "get": {
+        "summary": "The shop's settings",
+        "tags": [
+          "Admin: settings"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Change some of the shop's settings",
+        "tags": [
+          "Admin: settings"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSettingsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
                 }
               }
             }
