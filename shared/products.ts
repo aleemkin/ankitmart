@@ -1,6 +1,15 @@
 import { z } from "zod";
-import { Id, PageQuery, Paise, PincodeCode, pageOf, Quantity, Slug } from "./common.ts";
-import { ProductImage } from "./images.ts";
+import {
+  Id,
+  IsoDateTime,
+  PageQuery,
+  Paise,
+  PincodeCode,
+  pageOf,
+  Quantity,
+  Slug,
+} from "./common.ts";
+import { ImageId, ProductImage } from "./images.ts";
 
 export const Variant = z
   .object({
@@ -41,3 +50,52 @@ export const ProductQuery = PageQuery.extend({
   q: z.string().trim().max(60).optional(),
 });
 export type ProductQuery = z.infer<typeof ProductQuery>;
+
+export const AdminProduct = Product.extend({
+  pincodes: z.array(PincodeCode),
+  isActive: z.boolean(),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+}).meta({ id: "AdminProduct" });
+export type AdminProduct = z.infer<typeof AdminProduct>;
+
+export const AdminProductPage = pageOf(AdminProduct, "AdminProductPage");
+export type AdminProductPage = z.infer<typeof AdminProductPage>;
+
+export const AdminProductQuery = PageQuery.extend({
+  q: z.string().trim().max(60).optional(),
+  categoryId: Id.optional(),
+});
+export type AdminProductQuery = z.infer<typeof AdminProductQuery>;
+
+const VariantInput = z
+  .object({
+    /** Set for an existing variant, left out for a new one. */
+    id: Id.optional(),
+    label: z.string().trim().min(1, "Enter a size, such as 500 g").max(30),
+    mrp: Paise,
+    price: Paise,
+    isActive: z.boolean().default(true),
+    /** Starting stock of a new variant. */
+    stock: Quantity.optional(),
+  })
+  .refine((v) => v.price <= v.mrp, {
+    message: "The price can't be more than the MRP",
+    path: ["price"],
+  })
+  .meta({ id: "VariantInput" });
+
+export const ProductInput = z
+  .object({
+    name: z.string().trim().min(2, "Enter a name").max(100),
+    slug: Slug.optional(),
+    description: z.string().trim().max(2000).default(""),
+    categoryId: Id,
+    imageIds: z.array(ImageId).max(8).default([]),
+    pincodes: z.array(PincodeCode).min(1, "Choose at least one pincode"),
+    isActive: z.boolean().default(true),
+    /** Variants are never deleted, only switched off. */
+    variants: z.array(VariantInput).min(1, "Add at least one size").max(20),
+  })
+  .meta({ id: "ProductInput" });
+export type ProductInput = z.input<typeof ProductInput>;

@@ -39,6 +39,8 @@ export const CreatePincodeBody = z
   .object({
     code: PincodeCode,
     area: z.string().trim().min(2, "Enter the area name").max(60),
+    /** Add the new pincode to every existing product, or to none. */
+    addToAllProducts: z.boolean(),
   })
   .meta({ id: "CreatePincodeBody" });
 export type CreatePincodeBody = z.infer<typeof CreatePincodeBody>;

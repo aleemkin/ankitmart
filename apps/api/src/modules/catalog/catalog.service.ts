@@ -1,12 +1,13 @@
 import type { QueryFilter } from "mongoose";
 import type {
+  AdminProduct,
   Category as CategoryDto,
   PincodeCheck,
   Product as ProductDto,
   ServedAreaList,
 } from "#shared";
 import { notFound } from "../../lib/errors.ts";
-import { escapeRegex } from "../../lib/mongo.ts";
+import { escapeRegex, iso } from "../../lib/mongo.ts";
 import { type Paged, paged, pageWindow } from "../../lib/pagination.ts";
 import { productImage, singleImage } from "../media/media.service.ts";
 import { Category, type CategoryDoc, Pincode, Product, type ProductDoc } from "./catalog.models.ts";
@@ -40,6 +41,22 @@ export const toProduct = (p: ProductDoc): ProductDto => ({
       stock: v.stock,
       isActive: v.isActive,
     })),
+});
+
+export const toAdminProduct = (p: ProductDoc): AdminProduct => ({
+  ...toProduct(p),
+  variants: p.variants.map((v) => ({
+    id: String(v._id),
+    label: v.label,
+    mrp: v.mrp,
+    price: v.price,
+    stock: v.stock,
+    isActive: v.isActive,
+  })),
+  pincodes: p.pincodes,
+  isActive: p.isActive,
+  createdAt: iso(p.createdAt),
+  updatedAt: iso(p.updatedAt),
 });
 
 // ── Pincodes ─────────────────────────────────────────────────────────────────────────────────

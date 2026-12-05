@@ -1,9 +1,23 @@
-import type { Types } from "mongoose";
-import type { CategoryInput, CreatePincodeBody, UpdatePincodeBody } from "#shared";
-import { conflict, notFound } from "../../lib/errors.ts";
-import { isDuplicateKey, slugify, uniqueSlug } from "../../lib/mongo.ts";
+import { type QueryFilter, Types } from "mongoose";
+import type { CategoryInput, CreatePincodeBody, ProductInput, UpdatePincodeBody } from "#shared";
+import { badRequest, conflict, notFound } from "../../lib/errors.ts";
+import {
+  escapeRegex,
+  inTransaction,
+  isDuplicateKey,
+  slugify,
+  uniqueSlug,
+} from "../../lib/mongo.ts";
+import { type Paged, paged, pageWindow } from "../../lib/pagination.ts";
 import { assertImages } from "../media/media.service.ts";
-import { Category, type CategoryDoc, Pincode, type PincodeDoc } from "./catalog.models.ts";
+import {
+  Category,
+  type CategoryDoc,
+  Pincode,
+  type PincodeDoc,
+  Product,
+  type ProductDoc,
+} from "./catalog.models.ts";
 
 // ── Pincodes ─────────────────────────────────────────────────────────────────────────────────
 
@@ -13,7 +27,14 @@ export async function listPincodes(): Promise<PincodeDoc[]> {
 
 export async function createPincode(input: CreatePincodeBody): Promise<PincodeDoc> {
   try {
-    return (await Pincode.create(input)).toObject();
+    return await inTransaction(async (session) => {
+      const [pincode] = await Pincode.create([{ code: input.code, area: input.area }], { session });
+      if (!pincode) throw new Error("Pincode wasn't created");
+      if (input.addToAllProducts) {
+        await Product.updateMany({}, { $addToSet: { pincodes: input.code } }, { session });
+      }
+      return pincode.toObject();
+    });
   } catch (err) {
     if (isDuplicateKey(err)) throw conflict(`Pincode ${input.code} is already in the list`);
     throw err;
@@ -57,6 +78,132 @@ export async function updateCategory(
 }
 
 const categorySlugTaken = async (slug: string) => Boolean(await Category.exists({ slug }));
+
+// ── Products ─────────────────────────────────────────────────────────────────────────────────
+
+export async function listAllProducts(query: {
+  page: number;
+  q?: string | undefined;
+  categoryId?: string | undefined;
+}): Promise<Paged<ProductDoc>> {
+  const filter: QueryFilter<ProductDoc> = {};
+  if (query.q) filter.name = { $regex: escapeRegex(query.q), $options: "i" };
+  if (query.categoryId) filter.categoryId = new Types.ObjectId(query.categoryId);
+  const { skip, limit } = pageWindow(query.page);
+  const [items, total] = await Promise.all([
+    Product.find(filter)
+      .collation({ locale: "en" })
+      .sort({ name: 1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Product.countDocuments(filter),
+  ]);
+  return paged(items, query.page, total);
+}
+
+export async function getProductById(id: Types.ObjectId): Promise<ProductDoc> {
+  const product = await Product.findById(id).lean();
+  if (!product) throw notFound("Product");
+  return product;
+}
+
+async function checkProductInput(input: ProductInput): Promise<void> {
+  if (!(await Category.exists({ _id: input.categoryId }))) {
+    throw badRequest("Choose a category that exists");
+  }
+  if (input.imageIds?.length) await assertImages(input.imageIds, "product");
+  const known = await Pincode.countDocuments({ code: { $in: input.pincodes } });
+  if (known !== new Set(input.pincodes).size)
+    throw badRequest("One of the pincodes isn't in the list");
+}
+
+export async function createProduct(input: ProductInput): Promise<ProductDoc> {
+  await checkProductInput(input);
+  const slug = input.slug ?? (await uniqueSlug(slugify(input.name), productSlugTaken));
+  return saveUnique("This link name is already used by another product", async () =>
+    (
+      await Product.create({
+        name: input.name,
+        slug,
+        description: input.description ?? "",
+        categoryId: input.categoryId,
+        imageIds: input.imageIds ?? [],
+        pincodes: [...new Set(input.pincodes)],
+        isActive: input.isActive ?? true,
+        variants: input.variants.map((v) => ({
+          label: v.label,
+          mrp: v.mrp,
+          price: v.price,
+          isActive: v.isActive ?? true,
+          stock: v.stock ?? 0,
+        })),
+      })
+    ).toObject(),
+  );
+}
+
+/**
+ * Saves the edit form. Stock is never written here: existing variants get only their label,
+ * prices and on/off switch updated, field by field. Variants are never deleted, only switched
+ * off.
+ */
+export async function updateProduct(id: Types.ObjectId, input: ProductInput): Promise<ProductDoc> {
+  await checkProductInput(input);
+
+  await saveUnique("This link name is already used by another product", () =>
+    inTransaction(async (session) => {
+      const product = await Product.findById(id, { variants: 1 }).session(session).lean();
+      if (!product) throw notFound("Product");
+      const existingIds = new Set(product.variants.map((v) => String(v._id)));
+
+      const set: Record<string, unknown> = {
+        name: input.name,
+        description: input.description ?? "",
+        categoryId: input.categoryId,
+        imageIds: input.imageIds ?? [],
+        pincodes: [...new Set(input.pincodes)],
+        isActive: input.isActive ?? true,
+        ...(input.slug && { slug: input.slug }),
+      };
+      const arrayFilters: Record<string, Types.ObjectId>[] = [];
+      const added: Omit<ProductDoc["variants"][number], "_id">[] = [];
+
+      input.variants.forEach((v, i) => {
+        if (!v.id) {
+          added.push({
+            label: v.label,
+            mrp: v.mrp,
+            price: v.price,
+            isActive: v.isActive ?? true,
+            stock: v.stock ?? 0,
+          });
+          return;
+        }
+        if (!existingIds.has(v.id))
+          throw badRequest("One of the sizes doesn't belong to this product");
+        const at = `variants.$[v${i}]`;
+        set[`${at}.label`] = v.label;
+        set[`${at}.mrp`] = v.mrp;
+        set[`${at}.price`] = v.price;
+        set[`${at}.isActive`] = v.isActive ?? true;
+        arrayFilters.push({ [`v${i}._id`]: new Types.ObjectId(v.id) });
+      });
+
+      await Product.updateOne({ _id: id }, { $set: set }, { arrayFilters, session });
+      if (added.length) {
+        await Product.updateOne(
+          { _id: id },
+          { $push: { variants: { $each: added } } },
+          { session },
+        );
+      }
+    }),
+  );
+  return getProductById(id);
+}
+
+const productSlugTaken = async (slug: string) => Boolean(await Product.exists({ slug }));
 
 /** Runs `save`, turning a duplicate slug into a clear message. */
 async function saveUnique<T>(message: string, save: () => Promise<T>): Promise<T> {

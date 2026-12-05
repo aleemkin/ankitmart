@@ -69,20 +69,79 @@ describe("browsing", () => {
   });
 });
 
+describe("stock", () => {
+  test("saving the product form never changes stock", async () => {
+    const shop = await seedShop();
+    const admin = await loginAdmin();
+    const [oneKg, fiveKg] = shop.rice.variants;
+
+    const res = await api()
+      .put(`/admin/products/${shop.rice._id}`)
+      .set(bearer(admin.token))
+      .send({
+        name: "Basmati Rice Premium",
+        categoryId: String(shop.category._id),
+        pincodes: [PINCODE],
+        variants: [
+          { id: String(oneKg?._id), label: "1 kg", mrp: 16000, price: 13000, stock: 999 },
+          { id: String(fiveKg?._id), label: "5 kg", mrp: 70000, price: 60000, isActive: false },
+          { label: "10 kg", mrp: 130000, price: 115000, stock: 3 },
+        ],
+      });
+
+    expect(res.status).toBe(200);
+    expect(
+      res.body.variants.map((v: { label: string; price: number; stock: number }) => [
+        v.label,
+        v.price,
+        v.stock,
+      ]),
+    ).toEqual([
+      ["1 kg", 13000, 10],
+      ["5 kg", 60000, 1],
+      ["10 kg", 115000, 3],
+    ]);
+    expect(res.body.variants[1].isActive).toBe(false);
+    expect(res.body.slug).toBe("basmati-rice");
+  });
+
+  test("a price above the MRP is refused", async () => {
+    const shop = await seedShop();
+    const admin = await loginAdmin();
+
+    const res = await api()
+      .post("/admin/products")
+      .set(bearer(admin.token))
+      .send({
+        name: "Tea",
+        categoryId: String(shop.category._id),
+        pincodes: [PINCODE],
+        variants: [{ label: "250 g", mrp: 10000, price: 12000 }],
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.issues).toEqual([
+      { path: "variants.0.price", message: "The price can't be more than the MRP" },
+    ]);
+  });
+});
+
 describe("admin catalog", () => {
-  test("a pincode can be added once", async () => {
+  test("a new pincode can be added to every product", async () => {
+    await seedShop();
     const admin = await loginAdmin();
 
     const res = await api()
       .post("/admin/pincodes")
       .set(bearer(admin.token))
-      .send({ code: "400005", area: "Nariman Point" });
+      .send({ code: "400005", area: "Nariman Point", addToAllProducts: true });
     const duplicate = await api()
       .post("/admin/pincodes")
       .set(bearer(admin.token))
-      .send({ code: "400005", area: "Again" });
+      .send({ code: "400005", area: "Again", addToAllProducts: false });
 
     expect(res.status).toBe(201);
+    expect(await Product.countDocuments({ pincodes: "400005" })).toBe(3);
     expect(duplicate.status).toBe(409);
   });
 
@@ -105,6 +164,24 @@ describe("admin catalog", () => {
     expect(res.body.pin).toEqual(pin);
     expect(bad.status).toBe(400);
     expect(areas.find((a) => a.code === PINCODE)?.pin).toEqual(pin);
+  });
+
+  test("new products get a unique link name", async () => {
+    const shop = await seedShop();
+    const admin = await loginAdmin();
+    const create = () =>
+      api()
+        .post("/admin/products")
+        .set(bearer(admin.token))
+        .send({
+          name: "Salt",
+          categoryId: String(shop.category._id),
+          pincodes: [PINCODE],
+          variants: [{ label: "500 g", mrp: 2000, price: 1800, stock: 4 }],
+        });
+
+    expect((await create()).body.slug).toBe("salt-2");
+    expect((await create()).body.slug).toBe("salt-3");
   });
 
   test("uploaded images are resized, saved as WebP and served with long caching", async () => {

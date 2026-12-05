@@ -73,6 +73,7 @@ export async function seedShop() {
   });
 
   return {
+    category,
     rice,
     salt,
   };

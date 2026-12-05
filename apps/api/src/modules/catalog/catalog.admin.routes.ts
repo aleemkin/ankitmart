@@ -1,6 +1,9 @@
 import { Router } from "express";
 import { z } from "zod";
 import {
+  AdminProduct,
+  AdminProductPage,
+  AdminProductQuery,
   Category,
   CategoryInput,
   CategoryList,
@@ -9,6 +12,7 @@ import {
   Pincode,
   PincodeCode,
   PincodeList,
+  ProductInput,
   UpdatePincodeBody,
 } from "#shared";
 import { objectId } from "../../lib/mongo.ts";
@@ -16,13 +20,17 @@ import { defineRoute } from "../../lib/route.ts";
 import {
   createCategory,
   createPincode,
+  createProduct,
+  getProductById,
   listAllCategories,
+  listAllProducts,
   listPincodes,
   updateCategory,
   updatePincode,
+  updateProduct,
 } from "./catalog.admin.service.ts";
 import type { PincodeDoc } from "./catalog.models.ts";
-import { toCategory } from "./catalog.service.ts";
+import { toAdminProduct, toCategory } from "./catalog.service.ts";
 
 export const catalogAdminRouter = Router();
 
@@ -49,7 +57,7 @@ defineRoute(catalogAdminRouter, {
 defineRoute(catalogAdminRouter, {
   method: "post",
   path: "/admin/pincodes",
-  summary: "Add a pincode",
+  summary: "Add a pincode, optionally to every product",
   tags: ["Admin: catalog"],
   auth: "admin",
   body: CreatePincodeBody,
@@ -105,4 +113,57 @@ defineRoute(catalogAdminRouter, {
   response: Category,
   handler: async ({ params, body }) =>
     toCategory(await updateCategory(objectId(params.id, "Category"), body)),
+});
+
+// ── Products ─────────────────────────────────────────────────────────────────────────────────
+
+defineRoute(catalogAdminRouter, {
+  method: "get",
+  path: "/admin/products",
+  summary: "All products, 20 per page",
+  tags: ["Admin: catalog"],
+  auth: "admin",
+  query: AdminProductQuery,
+  response: AdminProductPage,
+  handler: async ({ query }) => {
+    const page = await listAllProducts(query);
+    return { ...page, items: page.items.map(toAdminProduct) };
+  },
+});
+
+defineRoute(catalogAdminRouter, {
+  method: "get",
+  path: "/admin/products/:id",
+  summary: "One product, with switched-off sizes",
+  tags: ["Admin: catalog"],
+  auth: "admin",
+  params: ById,
+  response: AdminProduct,
+  handler: async ({ params }) =>
+    toAdminProduct(await getProductById(objectId(params.id, "Product"))),
+});
+
+defineRoute(catalogAdminRouter, {
+  method: "post",
+  path: "/admin/products",
+  summary: "Add a product",
+  tags: ["Admin: catalog"],
+  auth: "admin",
+  body: ProductInput,
+  response: AdminProduct,
+  status: 201,
+  handler: async ({ body }) => toAdminProduct(await createProduct(body)),
+});
+
+defineRoute(catalogAdminRouter, {
+  method: "put",
+  path: "/admin/products/:id",
+  summary: "Save a product",
+  tags: ["Admin: catalog"],
+  auth: "admin",
+  params: ById,
+  body: ProductInput,
+  response: AdminProduct,
+  handler: async ({ params, body }) =>
+    toAdminProduct(await updateProduct(objectId(params.id, "Product"), body)),
 });
