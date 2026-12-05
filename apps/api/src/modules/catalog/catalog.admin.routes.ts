@@ -4,6 +4,9 @@ import {
   AdminProduct,
   AdminProductPage,
   AdminProductQuery,
+  Banner,
+  BannerInput,
+  BannerList,
   Category,
   CategoryInput,
   CategoryList,
@@ -21,19 +24,22 @@ import { objectId } from "../../lib/mongo.ts";
 import { defineRoute } from "../../lib/route.ts";
 import {
   adjustStock,
+  createBanner,
   createCategory,
   createPincode,
   createProduct,
   getProductById,
+  listAllBanners,
   listAllCategories,
   listAllProducts,
   listPincodes,
+  updateBanner,
   updateCategory,
   updatePincode,
   updateProduct,
 } from "./catalog.admin.service.ts";
 import type { PincodeDoc } from "./catalog.models.ts";
-import { toAdminProduct, toCategory } from "./catalog.service.ts";
+import { toAdminProduct, toBanner, toCategory } from "./catalog.service.ts";
 
 export const catalogAdminRouter = Router();
 
@@ -187,4 +193,41 @@ defineRoute(catalogAdminRouter, {
       body,
     ),
   }),
+});
+
+// ── Banners ──────────────────────────────────────────────────────────────────────────────────
+
+defineRoute(catalogAdminRouter, {
+  method: "get",
+  path: "/admin/banners",
+  summary: "All banners, including switched-off and expired ones",
+  tags: ["Admin: catalog"],
+  auth: "admin",
+  response: BannerList,
+  handler: async () => ({ items: (await listAllBanners()).map(toBanner) }),
+});
+
+defineRoute(catalogAdminRouter, {
+  method: "post",
+  path: "/admin/banners",
+  summary: "Add a banner",
+  tags: ["Admin: catalog"],
+  auth: "admin",
+  body: BannerInput,
+  response: Banner,
+  status: 201,
+  handler: async ({ body }) => toBanner(await createBanner(body)),
+});
+
+defineRoute(catalogAdminRouter, {
+  method: "put",
+  path: "/admin/banners/:id",
+  summary: "Save a banner",
+  tags: ["Admin: catalog"],
+  auth: "admin",
+  params: ById,
+  body: BannerInput,
+  response: Banner,
+  handler: async ({ params, body }) =>
+    toBanner(await updateBanner(objectId(params.id, "Banner"), body)),
 });

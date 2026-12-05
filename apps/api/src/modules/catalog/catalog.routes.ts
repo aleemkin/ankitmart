@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import {
+  BannerList,
   CategoryList,
   PincodeCheck,
   PincodeCode,
@@ -14,9 +15,11 @@ import { defineRoute } from "../../lib/route.ts";
 import {
   checkPincode,
   getProduct,
+  listBanners,
   listCategories,
   listProducts,
   servedAreas,
+  toBanner,
   toCategory,
   toProduct,
 } from "./catalog.service.ts";
@@ -41,6 +44,15 @@ defineRoute(catalogRouter, {
   params: z.object({ code: PincodeCode }),
   response: PincodeCheck,
   handler: ({ params }) => checkPincode(params.code),
+});
+
+defineRoute(catalogRouter, {
+  method: "get",
+  path: "/banners",
+  summary: "Banners to show on the home page now",
+  tags: ["Catalog"],
+  response: BannerList,
+  handler: async () => ({ items: (await listBanners()).map(toBanner) }),
 });
 
 defineRoute(catalogRouter, {

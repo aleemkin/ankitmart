@@ -436,7 +436,7 @@
           "imageId": {
             "type": "string",
             "nullable": true,
-            "pattern": "^(product|category)\\/[0-9a-f-]{36}$"
+            "pattern": "^(product|category|banner_mobile|banner_desktop)\\/[0-9a-f-]{36}$"
           },
           "sortOrder": {
             "type": "integer",
@@ -624,7 +624,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^(product|category)\\/[0-9a-f-]{36}$"
+              "pattern": "^(product|category|banner_mobile|banner_desktop)\\/[0-9a-f-]{36}$"
             },
             "maxItems": 8,
             "default": []
@@ -717,6 +717,135 @@
             ]
           }
         }
+      },
+      "BannerList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Banner"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "Banner": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "image": {
+            "type": "object",
+            "properties": {
+              "mobile": {
+                "$ref": "#/components/schemas/ImageRef"
+              },
+              "desktop": {
+                "$ref": "#/components/schemas/ImageRef"
+              }
+            },
+            "required": [
+              "mobile",
+              "desktop"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "link": {
+            "$ref": "#/components/schemas/BannerLink"
+          },
+          "sortOrder": {
+            "type": "integer"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "image",
+          "link",
+          "sortOrder",
+          "isActive"
+        ]
+      },
+      "BannerLink": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/BannerLinkType"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "BannerLinkType": {
+        "type": "string",
+        "enum": [
+          "none",
+          "category",
+          "product",
+          "url"
+        ]
+      },
+      "BannerInput": {
+        "type": "object",
+        "properties": {
+          "mobileImageId": {
+            "type": "string",
+            "pattern": "^(product|category|banner_mobile|banner_desktop)\\/[0-9a-f-]{36}$"
+          },
+          "desktopImageId": {
+            "type": "string",
+            "pattern": "^(product|category|banner_mobile|banner_desktop)\\/[0-9a-f-]{36}$"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "link": {
+            "$ref": "#/components/schemas/BannerLink"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "default": 0
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "mobileImageId",
+          "desktopImageId"
+        ]
       },
       "ServedAreaList": {
         "type": "object",
@@ -883,7 +1012,9 @@
         "type": "string",
         "enum": [
           "product",
-          "category"
+          "category",
+          "banner_mobile",
+          "banner_desktop"
         ]
       },
       "UpdateMeBody": {
@@ -1776,6 +1907,138 @@
         }
       }
     },
+    "/admin/banners": {
+      "get": {
+        "summary": "All banners, including switched-off and expired ones",
+        "tags": [
+          "Admin: catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BannerList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a banner",
+        "tags": [
+          "Admin: catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BannerInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Banner"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/banners/{id}": {
+      "put": {
+        "summary": "Save a banner",
+        "tags": [
+          "Admin: catalog"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BannerInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Banner"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/pincodes": {
       "get": {
         "summary": "The areas the shop delivers to, for picking a delivery location",
@@ -1830,6 +2093,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PincodeCheck"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/banners": {
+      "get": {
+        "summary": "Banners to show on the home page now",
+        "tags": [
+          "Catalog"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BannerList"
                 }
               }
             }

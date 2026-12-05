@@ -1,6 +1,7 @@
 import type { QueryFilter } from "mongoose";
 import type {
   AdminProduct,
+  Banner as BannerDto,
   Category as CategoryDto,
   PincodeCheck,
   Product as ProductDto,
@@ -10,7 +11,15 @@ import { notFound } from "../../lib/errors.ts";
 import { escapeRegex, iso } from "../../lib/mongo.ts";
 import { type Paged, paged, pageWindow } from "../../lib/pagination.ts";
 import { productImage, singleImage } from "../media/media.service.ts";
-import { Category, type CategoryDoc, Pincode, Product, type ProductDoc } from "./catalog.models.ts";
+import {
+  Banner,
+  type BannerDoc,
+  Category,
+  type CategoryDoc,
+  Pincode,
+  Product,
+  type ProductDoc,
+} from "./catalog.models.ts";
 
 // ── What the client receives ─────────────────────────────────────────────────────────────────
 
@@ -57,6 +66,17 @@ export const toAdminProduct = (p: ProductDoc): AdminProduct => ({
   isActive: p.isActive,
   createdAt: iso(p.createdAt),
   updatedAt: iso(p.updatedAt),
+});
+
+export const toBanner = (b: BannerDoc): BannerDto => ({
+  id: String(b._id),
+  image: { mobile: singleImage(b.mobileImageId), desktop: singleImage(b.desktopImageId) },
+  ...(b.title && { title: b.title }),
+  link: { type: b.link.type, ...(b.link.value && { value: b.link.value }) },
+  sortOrder: b.sortOrder,
+  isActive: b.isActive,
+  ...(b.startsAt && { startsAt: iso(b.startsAt) }),
+  ...(b.endsAt && { endsAt: iso(b.endsAt) }),
 });
 
 // ── Pincodes ─────────────────────────────────────────────────────────────────────────────────
@@ -133,4 +153,18 @@ export async function getProduct(slug: string, pincode: string | undefined): Pro
   const product = await Product.findOne({ ...(await visibleIn(pincode)), slug }).lean();
   if (!product) throw notFound("Product");
   return product;
+}
+
+/** Active banners whose dates (if any) include now, in their order. */
+export async function listBanners(): Promise<BannerDoc[]> {
+  const now = new Date();
+  return Banner.find({
+    isActive: true,
+    $and: [
+      { $or: [{ startsAt: { $exists: false } }, { startsAt: null }, { startsAt: { $lte: now } }] },
+      { $or: [{ endsAt: { $exists: false } }, { endsAt: null }, { endsAt: { $gt: now } }] },
+    ],
+  })
+    .sort({ sortOrder: 1 })
+    .lean();
 }

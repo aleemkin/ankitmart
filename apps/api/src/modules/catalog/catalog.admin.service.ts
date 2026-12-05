@@ -1,5 +1,6 @@
 import { type QueryFilter, Types } from "mongoose";
 import type {
+  BannerInput,
   CategoryInput,
   CreatePincodeBody,
   ProductInput,
@@ -17,6 +18,8 @@ import {
 import { type Paged, paged, pageWindow } from "../../lib/pagination.ts";
 import { assertImages } from "../media/media.service.ts";
 import {
+  Banner,
+  type BannerDoc,
   Category,
   type CategoryDoc,
   Pincode,
@@ -248,6 +251,44 @@ export async function adjustStock(
 }
 
 const productSlugTaken = async (slug: string) => Boolean(await Product.exists({ slug }));
+
+// ── Banners ──────────────────────────────────────────────────────────────────────────────────
+
+export async function listAllBanners(): Promise<BannerDoc[]> {
+  return Banner.find().sort({ sortOrder: 1 }).lean();
+}
+
+export async function createBanner(input: BannerInput): Promise<BannerDoc> {
+  await assertImages([input.mobileImageId], "banner_mobile");
+  await assertImages([input.desktopImageId], "banner_desktop");
+  return (await Banner.create(input)).toObject();
+}
+
+export async function updateBanner(id: Types.ObjectId, input: BannerInput): Promise<BannerDoc> {
+  await assertImages([input.mobileImageId], "banner_mobile");
+  await assertImages([input.desktopImageId], "banner_desktop");
+  const { startsAt, endsAt, title, ...rest } = input;
+  const banner = await Banner.findByIdAndUpdate(
+    id,
+    {
+      $set: {
+        ...rest,
+        ...(title && { title }),
+        ...(startsAt && { startsAt }),
+        ...(endsAt && { endsAt }),
+      },
+      // Clearing a field in the form removes it.
+      $unset: {
+        ...(!title && { title: "" }),
+        ...(!startsAt && { startsAt: "" }),
+        ...(!endsAt && { endsAt: "" }),
+      },
+    },
+    { returnDocument: "after", lean: true },
+  );
+  if (!banner) throw notFound("Banner");
+  return banner;
+}
 
 /** Runs `save`, turning a duplicate slug into a clear message. */
 async function saveUnique<T>(message: string, save: () => Promise<T>): Promise<T> {

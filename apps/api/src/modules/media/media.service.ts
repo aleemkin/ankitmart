@@ -10,15 +10,20 @@ interface Size {
   name: string;
   width: number;
   height: number;
+  /** "contain" keeps the whole product photo; "cover" fills the frame, for banners. */
+  fit: "contain" | "cover";
 }
 
 /** Every upload is resized to fixed sizes and saved as WebP, so pages load fast on phones. */
 const SIZES: Record<UploadKind, Size[]> = {
   product: [
-    { name: "sm", width: 320, height: 320 },
-    { name: "lg", width: 960, height: 960 },
+    { name: "sm", width: 320, height: 320, fit: "contain" },
+    { name: "lg", width: 960, height: 960, fit: "contain" },
   ],
-  category: [{ name: "md", width: 256, height: 256 }],
+  category: [{ name: "md", width: 256, height: 256, fit: "contain" }],
+  // Banners have a fixed aspect ratio: 2:1 on phones, 4:1 on desktops.
+  banner_mobile: [{ name: "md", width: 1200, height: 600, fit: "cover" }],
+  banner_desktop: [{ name: "md", width: 2400, height: 600, fit: "cover" }],
 };
 
 const TRANSPARENT = { r: 255, g: 255, b: 255, alpha: 0 };
@@ -31,7 +36,7 @@ export async function saveImage(kind: UploadKind, buffer: Buffer): Promise<strin
     for (const size of SIZES[kind]) {
       await sharp(buffer)
         .rotate() // respect the phone camera's orientation
-        .resize(size.width, size.height, { fit: "contain", background: TRANSPARENT })
+        .resize(size.width, size.height, { fit: size.fit, background: TRANSPARENT })
         .webp({ quality: 82 })
         .toFile(path.join(mediaDir, `${id}-${size.name}.webp`));
     }
