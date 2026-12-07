@@ -27,3 +27,5 @@ export type CollectedVia = z.infer<typeof CollectedVia>;
 
 export const DeliveryType = z.enum(["slot", "express"]).meta({ id: "DeliveryType" });
 export type DeliveryType = z.infer<typeof DeliveryType>;
+
+export const RefundStatus = z.enum(["pending", "done"]).meta({ id: "RefundStatus" });

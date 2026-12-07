@@ -74,8 +74,8 @@ export async function submitUpiPayment(
 const NOT_FINAL: OrderStatus[] = ["placed", "confirmed", "packed", "out_for_delivery"];
 
 /**
- * Cancels the order once, in one transaction, and puts its items back in stock. A second
- * cancel finds nothing to change.
+ * Cancels the order once, in one transaction: puts its items back in stock and, if the
+ * customer sent a UPI payment, marks a refund as due. A second cancel finds nothing to change.
  */
 export async function cancelOrder(
   filter: { _id: Types.ObjectId; userId?: Types.ObjectId },
@@ -109,7 +109,14 @@ export async function cancelOrder(
         { arrayFilters: [{ "v._id": item.variantId }], session },
       );
     }
-    return order;
+
+    const paidByUpi = order.payment.status === "submitted" || order.payment.status === "verified";
+    if (!paidByUpi) return order;
+    return Order.findByIdAndUpdate(
+      order._id,
+      { $set: { "payment.refund": { status: "pending" } } },
+      { returnDocument: "after", lean: true, session },
+    );
   });
 
   if (!cancelled) {

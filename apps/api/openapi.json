@@ -1433,6 +1433,9 @@
           },
           "collectedVia": {
             "$ref": "#/components/schemas/CollectedVia"
+          },
+          "refund": {
+            "$ref": "#/components/schemas/Refund"
           }
         },
         "required": [
@@ -1462,6 +1465,31 @@
         "enum": [
           "cash",
           "upi"
+        ]
+      },
+      "Refund": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/RefundStatus"
+          },
+          "doneAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "RefundStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "done"
         ]
       },
       "StatusChange": {
@@ -1523,6 +1551,15 @@
         "properties": {
           "collectedVia": {
             "$ref": "#/components/schemas/CollectedVia"
+          }
+        }
+      },
+      "RefundDoneBody": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 200
           }
         }
       },
@@ -3597,6 +3634,41 @@
         }
       }
     },
+    "/admin/refunds": {
+      "get": {
+        "summary": "Cancelled orders whose UPI payment has to be sent back",
+        "tags": [
+          "Admin: orders"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/orders/{id}": {
       "get": {
         "summary": "One order",
@@ -3821,6 +3893,61 @@
             "in": "path"
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrder"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/orders/{id}/refund": {
+      "post": {
+        "summary": "The refund was sent to the customer",
+        "tags": [
+          "Admin: orders"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundDoneBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success",

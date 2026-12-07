@@ -8,6 +8,7 @@ import {
   AdminStatusBody,
   DeliverBody,
   Id,
+  RefundDoneBody,
 } from "#shared";
 import { objectId } from "../../lib/mongo.ts";
 import { defineRoute } from "../../lib/route.ts";
@@ -16,7 +17,9 @@ import {
   changeStatus,
   getOrder,
   listOrders,
+  listPendingRefunds,
   markDelivered,
+  markRefundDone,
   rejectPayment,
   todaysDeliveries,
   verifyPayment,
@@ -50,6 +53,16 @@ defineRoute(ordersAdminRouter, {
   auth: "admin",
   response: AdminOrderList,
   handler: async () => ({ items: await toAdminOrders(await todaysDeliveries()) }),
+});
+
+defineRoute(ordersAdminRouter, {
+  method: "get",
+  path: "/admin/refunds",
+  summary: "Cancelled orders whose UPI payment has to be sent back",
+  tags,
+  auth: "admin",
+  response: AdminOrderList,
+  handler: async () => ({ items: await toAdminOrders(await listPendingRefunds()) }),
 });
 
 defineRoute(ordersAdminRouter, {
@@ -108,4 +121,17 @@ defineRoute(ordersAdminRouter, {
   params: ById,
   response: AdminOrder,
   handler: async ({ params }) => toAdminOrder(await rejectPayment(orderId(params.id))),
+});
+
+defineRoute(ordersAdminRouter, {
+  method: "post",
+  path: "/admin/orders/:id/refund",
+  summary: "The refund was sent to the customer",
+  tags,
+  auth: "admin",
+  params: ById,
+  body: RefundDoneBody,
+  response: AdminOrder,
+  handler: async ({ params, body }) =>
+    toAdminOrder(await markRefundDone(orderId(params.id), body.note)),
 });

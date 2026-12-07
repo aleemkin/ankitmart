@@ -16,6 +16,7 @@ import {
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
+  RefundStatus,
 } from "./order-states.ts";
 
 export const DeliveryChoice = z
@@ -84,12 +85,21 @@ const OrderAmounts = z
   })
   .meta({ id: "OrderAmounts" });
 
+const Refund = z
+  .object({
+    status: RefundStatus,
+    doneAt: IsoDateTime.optional(),
+    note: z.string().optional(),
+  })
+  .meta({ id: "Refund" });
+
 const OrderPayment = z
   .object({
     method: PaymentMethod,
     status: PaymentStatus,
     utr: z.string().optional(),
     collectedVia: CollectedVia.optional(),
+    refund: Refund.optional(),
   })
   .meta({ id: "OrderPayment" });
 

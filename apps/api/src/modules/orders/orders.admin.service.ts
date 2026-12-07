@@ -107,7 +107,7 @@ export async function markDelivered(
   return order;
 }
 
-// ── UPI payments ─────────────────────────────────────────────────────────────────────────────
+// ── UPI payments and refunds ─────────────────────────────────────────────────────────────────
 
 async function updatePayment(
   id: Types.ObjectId,
@@ -135,11 +135,33 @@ export const verifyPayment = (id: Types.ObjectId) =>
     "There's no UPI payment waiting to be checked on this order.",
   );
 
-/** The admin didn't find the money. */
+/**
+ * The admin didn't find the money. If the order was already cancelled, no refund is due, so
+ * the pending refund is dropped.
+ */
 export const rejectPayment = (id: Types.ObjectId) =>
   updatePayment(
     id,
     { "payment.method": "upi", "payment.status": "submitted" },
-    { $set: { "payment.status": "rejected" } },
+    { $set: { "payment.status": "rejected" }, $unset: { "payment.refund": "" } },
     "There's no UPI payment waiting to be checked on this order.",
+  );
+
+/** Cancelled orders whose UPI payment the admin still has to send back. */
+export async function listPendingRefunds(): Promise<OrderDoc[]> {
+  return Order.find({ "payment.refund.status": "pending" }).sort({ updatedAt: 1 }).lean();
+}
+
+export const markRefundDone = (id: Types.ObjectId, note: string | undefined) =>
+  updatePayment(
+    id,
+    { "payment.refund.status": "pending" },
+    {
+      $set: {
+        "payment.refund.status": "done",
+        "payment.refund.doneAt": new Date(),
+        ...(note && { "payment.refund.note": note }),
+      },
+    },
+    "No refund is due on this order.",
   );

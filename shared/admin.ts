@@ -47,3 +47,8 @@ export const DeliverBody = z
   })
   .meta({ id: "DeliverBody" });
 export type DeliverBody = z.infer<typeof DeliverBody>;
+
+export const RefundDoneBody = z
+  .object({ note: z.string().trim().max(200).optional() })
+  .meta({ id: "RefundDoneBody" });
+export type RefundDoneBody = z.infer<typeof RefundDoneBody>;

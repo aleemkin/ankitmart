@@ -297,6 +297,47 @@ describe("UPI payments", () => {
     expect(res.status).toBe(400);
     expect(res.body.error.issues[0].path).toBe("utr");
   });
+
+  test("cancelling after paying marks a refund; rejecting the payment drops it", async () => {
+    const { pay, order, user } = await upiOrder();
+    const admin = await loginAdmin();
+    await pay("111122223333");
+
+    const cancelled = await api()
+      .post(`/orders/${order.body.id}/cancel`)
+      .set(bearer(user.token))
+      .send({ reason: "Ordered by mistake" });
+    expect(cancelled.body.payment.refund).toEqual({ status: "pending" });
+
+    const refunds = await api().get("/admin/refunds").set(bearer(admin.token));
+    expect(refunds.body.items.map((o: { id: string }) => o.id)).toEqual([order.body.id]);
+
+    const rejected = await api()
+      .post(`/admin/orders/${order.body.id}/payment/reject`)
+      .set(bearer(admin.token));
+    expect(rejected.body.payment.status).toBe("rejected");
+    expect(rejected.body.payment.refund).toBeUndefined();
+  });
+
+  test("the admin marks a refund as sent", async () => {
+    const { pay, order, user } = await upiOrder();
+    const admin = await loginAdmin();
+    await pay("111122224444");
+    await api().post(`/admin/orders/${order.body.id}/payment/verify`).set(bearer(admin.token));
+    await api().post(`/orders/${order.body.id}/cancel`).set(bearer(user.token)).send({});
+
+    const done = await api()
+      .post(`/admin/orders/${order.body.id}/refund`)
+      .set(bearer(admin.token))
+      .send({ note: "Sent by PhonePe" });
+    const again = await api()
+      .post(`/admin/orders/${order.body.id}/refund`)
+      .set(bearer(admin.token))
+      .send({});
+
+    expect(done.body.payment.refund).toMatchObject({ status: "done", note: "Sent by PhonePe" });
+    expect(again.status).toBe(409);
+  });
 });
 
 describe("admin order flow", () => {

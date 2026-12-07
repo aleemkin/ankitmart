@@ -73,6 +73,13 @@ function toOrder(o: OrderDoc, shop: ShopUpi): OrderDto {
       status: payment.status,
       ...(payment.utr && { utr: payment.utr }),
       ...(payment.collectedVia && { collectedVia: payment.collectedVia }),
+      ...(payment.refund?.status && {
+        refund: {
+          status: payment.refund.status,
+          ...(payment.refund.doneAt && { doneAt: iso(payment.refund.doneAt) }),
+          ...(payment.refund.note && { note: payment.refund.note }),
+        },
+      }),
     },
     statusHistory: o.statusHistory.map((change) => ({
       status: change.status,

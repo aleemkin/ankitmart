@@ -55,6 +55,7 @@ export interface OrderDoc {
     status: PaymentStatus;
     utr?: string;
     collectedVia?: CollectedVia;
+    refund?: { status: "pending" | "done"; doneAt?: Date; note?: string };
   };
   status: OrderStatus;
   statusHistory: StatusChangeDoc[];
@@ -110,6 +111,13 @@ const orderSchema = new Schema<OrderDoc>(
       },
       utr: { type: String },
       collectedVia: { type: String, enum: ["cash", "upi"] },
+      refund: {
+        type: new Schema(
+          { status: { type: String, enum: ["pending", "done"] }, doneAt: Date, note: String },
+          { _id: false },
+        ),
+        default: undefined,
+      },
     },
     status: {
       type: String,
@@ -137,5 +145,6 @@ orderSchema.index(
 );
 orderSchema.index({ userId: 1, createdAt: -1 });
 orderSchema.index({ status: 1, deliveryDate: 1 });
+orderSchema.index({ "payment.refund.status": 1 });
 
 export const Order = model<OrderDoc>("Order", orderSchema);
