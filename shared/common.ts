@@ -16,7 +16,7 @@ export type DateOnly = z.infer<typeof DateOnly>;
 export const Paise = z.number().int().nonnegative();
 export type Paise = z.infer<typeof Paise>;
 
-/** A count of units in stock. */
+/** A count of units in stock or in a cart. */
 export const Quantity = z.number().int().nonnegative();
 export type Quantity = z.infer<typeof Quantity>;
 

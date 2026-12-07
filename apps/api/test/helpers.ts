@@ -1,4 +1,4 @@
-// Builders for the tests: a logged-in customer or admin, and a small catalog.
+// Builders for the tests: a logged-in customer or admin, and a small catalog to order from.
 import argon2 from "argon2";
 import request from "supertest";
 import { createApp } from "../src/app.ts";
@@ -45,6 +45,7 @@ export async function seedShop(settings: Partial<typeof DEFAULT_SETTINGS> = {}) 
   await SettingsModel.create({
     key: "main",
     ...DEFAULT_SETTINGS,
+    deliveryFee: 2000,
     ...settings,
   });
   await Pincode.create([
@@ -70,7 +71,7 @@ export async function seedShop(settings: Partial<typeof DEFAULT_SETTINGS> = {}) 
     pincodes: [PINCODE, OTHER_PINCODE],
     variants: [{ label: "1 kg", mrp: 3000, price: 2800, stock: 5 }],
   });
-  await Product.create({
+  const colabaOnly = await Product.create({
     name: "Sugar",
     slug: "sugar",
     categoryId: category._id,
@@ -78,10 +79,21 @@ export async function seedShop(settings: Partial<typeof DEFAULT_SETTINGS> = {}) 
     variants: [{ label: "1 kg", mrp: 5000, price: 4500, stock: 5 }],
   });
 
+  const item = (product: typeof rice, index = 0, qty = 1) => {
+    const variant = product.variants[index];
+    if (!variant) throw new Error("No such variant");
+    return { productId: String(product._id), variantId: String(variant._id), qty };
+  };
+
   return {
     category,
     rice,
     salt,
+    colabaOnly,
+    rice1kg: (qty = 1) => item(rice, 0, qty),
+    rice5kg: (qty = 1) => item(rice, 1, qty),
+    salt1kg: (qty = 1) => item(salt, 0, qty),
+    sugar1kg: (qty = 1) => item(colabaOnly, 0, qty),
   };
 }
 

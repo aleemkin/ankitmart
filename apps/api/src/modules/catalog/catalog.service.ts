@@ -94,7 +94,7 @@ export const toSlot = (s: SlotDoc): SlotDto => ({
 
 // ── Pincodes ─────────────────────────────────────────────────────────────────────────────────
 
-async function isServed(code: string): Promise<boolean> {
+export async function isServed(code: string): Promise<boolean> {
   return Boolean(await Pincode.exists({ code, isActive: true }));
 }
 
