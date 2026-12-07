@@ -13,6 +13,7 @@ import type {
 } from "#shared";
 import { AppError, notFound } from "../../lib/errors.ts";
 import { inTransaction, isDuplicateKey } from "../../lib/mongo.ts";
+import { istDate } from "../../lib/time.ts";
 import { Product, type ProductDoc } from "../catalog/catalog.models.ts";
 import { findBookableSlot, isServed } from "../catalog/catalog.service.ts";
 import { productImage } from "../media/media.service.ts";
@@ -131,7 +132,7 @@ function checkPaymentMethod(settings: Settings, method: PlaceOrderBody["paymentM
 async function resolveDelivery(
   choice: DeliveryChoice,
   settings: Settings,
-): Promise<OrderDoc["delivery"]> {
+): Promise<Pick<OrderDoc, "delivery" | "deliveryDate">> {
   if (choice.type === "express") {
     if (!settings.expressEnabled) {
       throw refused(
@@ -139,7 +140,7 @@ async function resolveDelivery(
         "Express delivery isn't available right now. Please choose a delivery slot.",
       );
     }
-    return { type: "express" };
+    return { delivery: { type: "express" }, deliveryDate: istDate() };
   }
 
   const slot =
@@ -151,8 +152,11 @@ async function resolveDelivery(
     );
   }
   return {
-    type: "slot",
-    slot: { date: choice.date, label: slot.label, startTime: slot.startTime },
+    delivery: {
+      type: "slot",
+      slot: { date: choice.date, label: slot.label, startTime: slot.startTime },
+    },
+    deliveryDate: choice.date,
   };
 }
 
@@ -210,7 +214,7 @@ export async function placeOrder(
   if (!(await isServed(address.pincode))) {
     throw refused("PINCODE_NOT_SERVED", "We don't deliver to this address yet.");
   }
-  const delivery = await resolveDelivery(body.delivery, settings);
+  const { delivery, deliveryDate } = await resolveDelivery(body.delivery, settings);
   const items = mergeItems(body.items);
 
   for (let attempt = 1; ; attempt++) {
@@ -257,6 +261,7 @@ export async function placeOrder(
           throw refused("BELOW_MIN_ORDER", "Add a few more items to reach the minimum order.");
         }
         const expressFee = delivery.type === "express" ? settings.expressFee : 0;
+        const now = new Date();
 
         const [created] = await Order.create(
           [
@@ -274,6 +279,7 @@ export async function placeOrder(
                 location: address.location,
               },
               pincode: address.pincode,
+              deliveryDate,
               delivery,
               amounts: {
                 subtotal,
@@ -281,7 +287,9 @@ export async function placeOrder(
                 expressFee,
                 total: subtotal + settings.deliveryFee + expressFee,
               },
-              payment: { method: body.paymentMethod },
+              payment: { method: body.paymentMethod, status: "pending" },
+              status: "placed",
+              statusHistory: [{ status: "placed", at: now, by: "customer" }],
             },
           ],
           { session },

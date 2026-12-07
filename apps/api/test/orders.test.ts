@@ -5,6 +5,7 @@ import {
   addAddress,
   api,
   bearer,
+  loginAdmin,
   loginUser,
   OTHER_PINCODE,
   orderBody,
@@ -70,6 +71,7 @@ describe("POST /orders", () => {
 
     expect(res.status).toBe(201);
     expect(res.body.orderNo).toMatch(/^AM-[2-9A-HJ-NP-Z]{6}$/);
+    expect(res.body.status).toBe("placed");
     expect(res.body.amounts).toEqual({
       subtotal: 36000,
       deliveryFee: 2000,
@@ -192,6 +194,50 @@ describe("POST /orders", () => {
 
     expect(res.status).toBe(201);
     expect(res.body.amounts).toMatchObject({ deliveryFee: 2000, expressFee: 3000, total: 7800 });
+  });
+});
+
+describe("admin order flow", () => {
+  test("moves forward only, and delivery needs the money accounted for", async () => {
+    const { shop, addressId, place } = await customer();
+    const admin = await loginAdmin();
+    const order = await place(orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]));
+    const setStatus = (status: string) =>
+      api()
+        .patch(`/admin/orders/${order.body.id}/status`)
+        .set(bearer(admin.token))
+        .send({ status });
+    const deliver = (body: object) =>
+      api().post(`/admin/orders/${order.body.id}/deliver`).set(bearer(admin.token)).send(body);
+
+    expect((await setStatus("out_for_delivery")).body.status).toBe("out_for_delivery");
+    expect((await setStatus("confirmed")).status).toBe(409);
+    expect((await deliver({})).status).toBe(400);
+
+    const delivered = await deliver({ collectedVia: "cash" });
+    expect(delivered.body.status).toBe("delivered");
+    expect(delivered.body.payment).toMatchObject({ status: "collected", collectedVia: "cash" });
+    expect(delivered.body.customer.phone).toBe("+919876543210");
+  });
+
+  test("today's deliveries list Express first", async () => {
+    const { shop, addressId, place } = await customer();
+    const admin = await loginAdmin();
+    const slotOrder = await place(orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]));
+    // Make the slot order due today, as if it was placed yesterday for today.
+    await Order.updateOne({ _id: slotOrder.body.id }, { $set: { deliveryDate: "2000-01-01" } });
+    const express = await place(
+      orderBody(addressId, String(shop.slot._id), [shop.salt1kg()], {
+        delivery: { type: "express" },
+      }),
+    );
+
+    const res = await api().get("/admin/deliveries/today").set(bearer(admin.token));
+
+    expect(res.body.items.map((o: { id: string }) => o.id)).toEqual([
+      express.body.id,
+      slotOrder.body.id,
+    ]);
   });
 });
 

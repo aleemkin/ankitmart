@@ -1,5 +1,11 @@
 import { model, Schema, type Types } from "mongoose";
-import type { DeliveryType, PaymentMethod } from "#shared";
+import type {
+  CollectedVia,
+  DeliveryType,
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+} from "#shared";
 import { type GeoPoint, geoPointSchema } from "../users/address.model.ts";
 
 export interface OrderItemDoc {
@@ -12,6 +18,12 @@ export interface OrderItemDoc {
   price: number;
   mrp: number;
   qty: number;
+}
+
+interface StatusChangeDoc {
+  status: OrderStatus;
+  at: Date;
+  by: "customer" | "admin" | "system";
 }
 
 export interface OrderDoc {
@@ -30,12 +42,20 @@ export interface OrderDoc {
     location: GeoPoint;
   };
   pincode: string;
+  /** India date the order is due: the slot's date, or the day an Express order was placed. */
+  deliveryDate: string;
   delivery: {
     type: DeliveryType;
     slot?: { date: string; label: string; startTime: string };
   };
   amounts: { subtotal: number; deliveryFee: number; expressFee: number; total: number };
-  payment: { method: PaymentMethod };
+  payment: {
+    method: PaymentMethod;
+    status: PaymentStatus;
+    collectedVia?: CollectedVia;
+  };
+  status: OrderStatus;
+  statusHistory: StatusChangeDoc[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -69,6 +89,7 @@ const orderSchema = new Schema<OrderDoc>(
       location: { type: geoPointSchema, required: true },
     },
     pincode: { type: String, required: true },
+    deliveryDate: { type: String, required: true },
     delivery: {
       type: { type: String, enum: ["slot", "express"], required: true },
       slot: {
@@ -77,11 +98,33 @@ const orderSchema = new Schema<OrderDoc>(
       },
     },
     amounts: { subtotal: money, deliveryFee: money, expressFee: money, total: money },
-    payment: { method: { type: String, enum: ["cod", "upi"], required: true } },
+    payment: {
+      method: { type: String, enum: ["cod", "upi"], required: true },
+      status: {
+        type: String,
+        enum: ["pending", "collected"],
+        required: true,
+      },
+      collectedVia: { type: String, enum: ["cash", "upi"] },
+    },
+    status: {
+      type: String,
+      enum: ["placed", "confirmed", "packed", "out_for_delivery", "delivered"],
+      required: true,
+    },
+    statusHistory: [
+      {
+        _id: false,
+        status: { type: String, required: true },
+        at: { type: Date, required: true },
+        by: { type: String, enum: ["customer", "admin", "system"], required: true },
+      },
+    ],
   },
   { timestamps: true },
 );
 
 orderSchema.index({ userId: 1, createdAt: -1 });
+orderSchema.index({ status: 1, deliveryDate: 1 });
 
 export const Order = model<OrderDoc>("Order", orderSchema);

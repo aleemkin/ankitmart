@@ -10,7 +10,13 @@ import {
   pageOf,
   Quantity,
 } from "./common.ts";
-import { DeliveryType, PaymentMethod } from "./order-states.ts";
+import {
+  CollectedVia,
+  DeliveryType,
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+} from "./order-states.ts";
 
 export const DeliveryChoice = z
   .object({
@@ -78,17 +84,32 @@ const OrderAmounts = z
   })
   .meta({ id: "OrderAmounts" });
 
-const OrderPayment = z.object({ method: PaymentMethod }).meta({ id: "OrderPayment" });
+const OrderPayment = z
+  .object({
+    method: PaymentMethod,
+    status: PaymentStatus,
+    collectedVia: CollectedVia.optional(),
+  })
+  .meta({ id: "OrderPayment" });
+
+const StatusChange = z
+  .object({
+    status: OrderStatus,
+    at: IsoDateTime,
+  })
+  .meta({ id: "StatusChange" });
 
 export const Order = z
   .object({
     id: Id,
     orderNo: z.string(),
+    status: OrderStatus,
     items: z.array(OrderItem),
     address: OrderAddress,
     delivery: OrderDelivery,
     amounts: OrderAmounts,
     payment: OrderPayment,
+    statusHistory: z.array(StatusChange),
     createdAt: IsoDateTime,
   })
   .meta({ id: "Order" });

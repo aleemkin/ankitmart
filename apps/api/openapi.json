@@ -1153,6 +1153,356 @@
           "banner_desktop"
         ]
       },
+      "AdminOrderPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminOrder"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "hasMore",
+          "total"
+        ]
+      },
+      "AdminOrder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "orderNo": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItem"
+            }
+          },
+          "address": {
+            "$ref": "#/components/schemas/OrderAddress"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/OrderDelivery"
+          },
+          "amounts": {
+            "$ref": "#/components/schemas/OrderAmounts"
+          },
+          "payment": {
+            "$ref": "#/components/schemas/OrderPayment"
+          },
+          "statusHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusChange"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "phone"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "orderNo",
+          "status",
+          "items",
+          "address",
+          "delivery",
+          "amounts",
+          "payment",
+          "statusHistory",
+          "createdAt",
+          "customer"
+        ]
+      },
+      "OrderStatus": {
+        "type": "string",
+        "enum": [
+          "placed",
+          "confirmed",
+          "packed",
+          "out_for_delivery",
+          "delivered"
+        ]
+      },
+      "OrderItem": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "variantId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "variantLabel": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mrp": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "qty": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "productId",
+          "variantId",
+          "name",
+          "variantLabel",
+          "image",
+          "price",
+          "mrp",
+          "qty"
+        ]
+      },
+      "OrderAddress": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "line1": {
+            "type": "string"
+          },
+          "landmark": {
+            "type": "string"
+          },
+          "pincode": {
+            "type": "string",
+            "pattern": "^[1-9]\\d{5}$"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LatLng"
+          }
+        },
+        "required": [
+          "name",
+          "phone",
+          "line1",
+          "pincode",
+          "location"
+        ]
+      },
+      "OrderDelivery": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/DeliveryType"
+          },
+          "slot": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "format": "date"
+              },
+              "label": {
+                "type": "string"
+              },
+              "startTime": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "label",
+              "startTime"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "DeliveryType": {
+        "type": "string",
+        "enum": [
+          "slot",
+          "express"
+        ]
+      },
+      "OrderAmounts": {
+        "type": "object",
+        "properties": {
+          "subtotal": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deliveryFee": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expressFee": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "subtotal",
+          "deliveryFee",
+          "expressFee",
+          "total"
+        ]
+      },
+      "OrderPayment": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PaymentStatus"
+          },
+          "collectedVia": {
+            "$ref": "#/components/schemas/CollectedVia"
+          }
+        },
+        "required": [
+          "method",
+          "status"
+        ]
+      },
+      "PaymentMethod": {
+        "type": "string",
+        "enum": [
+          "cod",
+          "upi"
+        ]
+      },
+      "PaymentStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "collected"
+        ]
+      },
+      "CollectedVia": {
+        "type": "string",
+        "enum": [
+          "cash",
+          "upi"
+        ]
+      },
+      "StatusChange": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "status",
+          "at"
+        ]
+      },
+      "AdminOrderList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminOrder"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "AdminStatusBody": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "packed",
+              "out_for_delivery"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "DeliverBody": {
+        "type": "object",
+        "properties": {
+          "collectedVia": {
+            "$ref": "#/components/schemas/CollectedVia"
+          }
+        },
+        "required": [
+          "collectedVia"
+        ]
+      },
       "CartQuote": {
         "type": "object",
         "properties": {
@@ -1326,14 +1676,6 @@
           "qty"
         ]
       },
-      "DeliveryType": {
-        "type": "string",
-        "enum": [
-          "slot",
-          "express"
-        ],
-        "default": "slot"
-      },
       "Order": {
         "type": "object",
         "properties": {
@@ -1343,6 +1685,9 @@
           },
           "orderNo": {
             "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
           },
           "items": {
             "type": "array",
@@ -1362,6 +1707,12 @@
           "payment": {
             "$ref": "#/components/schemas/OrderPayment"
           },
+          "statusHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusChange"
+            }
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1370,165 +1721,14 @@
         "required": [
           "id",
           "orderNo",
+          "status",
           "items",
           "address",
           "delivery",
           "amounts",
           "payment",
+          "statusHistory",
           "createdAt"
-        ]
-      },
-      "OrderItem": {
-        "type": "object",
-        "properties": {
-          "productId": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{24}$"
-          },
-          "variantId": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{24}$"
-          },
-          "name": {
-            "type": "string"
-          },
-          "variantLabel": {
-            "type": "string"
-          },
-          "image": {
-            "type": "string",
-            "nullable": true,
-            "format": "uri"
-          },
-          "price": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "mrp": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "qty": {
-            "type": "integer",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "productId",
-          "variantId",
-          "name",
-          "variantLabel",
-          "image",
-          "price",
-          "mrp",
-          "qty"
-        ]
-      },
-      "OrderAddress": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "phone": {
-            "type": "string"
-          },
-          "line1": {
-            "type": "string"
-          },
-          "landmark": {
-            "type": "string"
-          },
-          "pincode": {
-            "type": "string",
-            "pattern": "^[1-9]\\d{5}$"
-          },
-          "location": {
-            "$ref": "#/components/schemas/LatLng"
-          }
-        },
-        "required": [
-          "name",
-          "phone",
-          "line1",
-          "pincode",
-          "location"
-        ]
-      },
-      "OrderDelivery": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "$ref": "#/components/schemas/DeliveryType"
-          },
-          "slot": {
-            "type": "object",
-            "properties": {
-              "date": {
-                "type": "string",
-                "format": "date"
-              },
-              "label": {
-                "type": "string"
-              },
-              "startTime": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "date",
-              "label",
-              "startTime"
-            ]
-          }
-        },
-        "required": [
-          "type"
-        ]
-      },
-      "OrderAmounts": {
-        "type": "object",
-        "properties": {
-          "subtotal": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "deliveryFee": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "expressFee": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "total": {
-            "type": "integer",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "subtotal",
-          "deliveryFee",
-          "expressFee",
-          "total"
-        ]
-      },
-      "OrderPayment": {
-        "type": "object",
-        "properties": {
-          "method": {
-            "$ref": "#/components/schemas/PaymentMethod"
-          }
-        },
-        "required": [
-          "method"
-        ]
-      },
-      "PaymentMethod": {
-        "type": "string",
-        "enum": [
-          "cod",
-          "upi"
         ]
       },
       "PlaceOrderBody": {
@@ -3227,6 +3427,261 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UploadResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/orders": {
+      "get": {
+        "summary": "All orders, newest first, by status or delivery date",
+        "tags": [
+          "Admin: orders"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/OrderStatus"
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": false,
+            "name": "date",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/deliveries/today": {
+      "get": {
+        "summary": "Open orders due today or earlier: Express first, then by slot",
+        "tags": [
+          "Admin: orders"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/orders/{id}": {
+      "get": {
+        "summary": "One order",
+        "tags": [
+          "Admin: orders"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrder"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/orders/{id}/status": {
+      "patch": {
+        "summary": "Move the order forward",
+        "tags": [
+          "Admin: orders"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminStatusBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrder"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/orders/{id}/deliver": {
+      "post": {
+        "summary": "Mark the order delivered, with how the money was collected",
+        "tags": [
+          "Admin: orders"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliverBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrder"
                 }
               }
             }

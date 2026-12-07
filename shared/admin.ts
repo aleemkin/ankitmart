@@ -1,0 +1,41 @@
+import { z } from "zod";
+import { DateOnly, Id, PageQuery, pageOf } from "./common.ts";
+import { CollectedVia, OrderStatus } from "./order-states.ts";
+import { Order } from "./orders.ts";
+
+export const AdminOrder = Order.extend({
+  customer: z.object({
+    id: Id,
+    name: z.string(),
+    phone: z.string(),
+  }),
+}).meta({ id: "AdminOrder" });
+export type AdminOrder = z.infer<typeof AdminOrder>;
+
+export const AdminOrderPage = pageOf(AdminOrder, "AdminOrderPage");
+export type AdminOrderPage = z.infer<typeof AdminOrderPage>;
+
+export const AdminOrderList = z
+  .object({ items: z.array(AdminOrder) })
+  .meta({ id: "AdminOrderList" });
+export type AdminOrderList = z.infer<typeof AdminOrderList>;
+
+export const AdminOrderQuery = PageQuery.extend({
+  status: OrderStatus.optional(),
+  /** Delivery date, in India time. */
+  date: DateOnly.optional(),
+});
+export type AdminOrderQuery = z.infer<typeof AdminOrderQuery>;
+
+export const AdminStatusBody = z
+  .object({ status: z.enum(["confirmed", "packed", "out_for_delivery"]) })
+  .meta({ id: "AdminStatusBody" });
+export type AdminStatusBody = z.infer<typeof AdminStatusBody>;
+
+export const DeliverBody = z
+  .object({
+    /** How the money was collected at the door. */
+    collectedVia: CollectedVia,
+  })
+  .meta({ id: "DeliverBody" });
+export type DeliverBody = z.infer<typeof DeliverBody>;
