@@ -9,8 +9,10 @@ function toSettings(doc: Settings): Settings {
     upiVpa: doc.upiVpa,
     codEnabled: doc.codEnabled,
     upiEnabled: doc.upiEnabled,
+    expressEnabled: doc.expressEnabled,
     minOrderValue: doc.minOrderValue,
     deliveryFee: doc.deliveryFee,
+    expressFee: doc.expressFee,
     storeOpen: doc.storeOpen,
   };
 }

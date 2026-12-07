@@ -12,8 +12,10 @@ export const DEFAULT_SETTINGS: SettingsDto = {
   codEnabled: true,
   // Turned on by the admin after adding the shop's UPI ID.
   upiEnabled: false,
+  expressEnabled: false,
   minOrderValue: 0,
   deliveryFee: 0,
+  expressFee: 0,
   storeOpen: true,
 };
 
@@ -25,8 +27,10 @@ export const SettingsModel = model<SettingsDoc>(
     upiVpa: { type: String, default: "" },
     codEnabled: { type: Boolean, required: true },
     upiEnabled: { type: Boolean, required: true },
+    expressEnabled: { type: Boolean, required: true },
     minOrderValue: { type: Number, required: true, min: 0 },
     deliveryFee: { type: Number, required: true, min: 0 },
+    expressFee: { type: Number, required: true, min: 0 },
     storeOpen: { type: Boolean, required: true },
   }),
   "settings",

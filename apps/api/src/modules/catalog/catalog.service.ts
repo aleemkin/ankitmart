@@ -3,14 +3,18 @@ import type {
   AdminProduct,
   Banner as BannerDto,
   Category as CategoryDto,
+  DeliveryOptions,
   PincodeCheck,
   Product as ProductDto,
   ServedAreaList,
+  Slot as SlotDto,
 } from "#shared";
 import { notFound } from "../../lib/errors.ts";
 import { escapeRegex, iso } from "../../lib/mongo.ts";
 import { type Paged, paged, pageWindow } from "../../lib/pagination.ts";
+import { addDays, istDate, istTime } from "../../lib/time.ts";
 import { productImage, singleImage } from "../media/media.service.ts";
+import { getSettings } from "../settings/settings.service.ts";
 import {
   Banner,
   type BannerDoc,
@@ -19,6 +23,8 @@ import {
   Pincode,
   Product,
   type ProductDoc,
+  Slot,
+  type SlotDoc,
 } from "./catalog.models.ts";
 
 // ── What the client receives ─────────────────────────────────────────────────────────────────
@@ -77,6 +83,13 @@ export const toBanner = (b: BannerDoc): BannerDto => ({
   isActive: b.isActive,
   ...(b.startsAt && { startsAt: iso(b.startsAt) }),
   ...(b.endsAt && { endsAt: iso(b.endsAt) }),
+});
+
+export const toSlot = (s: SlotDoc): SlotDto => ({
+  id: String(s._id),
+  label: s.label,
+  startTime: s.startTime,
+  isActive: s.isActive,
 });
 
 // ── Pincodes ─────────────────────────────────────────────────────────────────────────────────
@@ -167,4 +180,23 @@ export async function listBanners(): Promise<BannerDoc[]> {
   })
     .sort({ sortOrder: 1 })
     .lean();
+}
+
+/** Today's slots that haven't started yet, tomorrow's slots, and whether Express is on. */
+export async function deliveryOptions(now: Date = new Date()): Promise<DeliveryOptions> {
+  const [slots, settings] = await Promise.all([
+    Slot.find({ isActive: true }).sort({ startTime: 1 }).lean(),
+    getSettings(),
+  ]);
+  const today = istDate(now);
+  const time = istTime(now);
+  const pick = (list: SlotDoc[]) => list.map((s) => ({ id: String(s._id), label: s.label }));
+
+  return {
+    days: [
+      { date: today, label: "Today", slots: pick(slots.filter((s) => s.startTime > time)) },
+      { date: addDays(today, 1), label: "Tomorrow", slots: pick(slots) },
+    ],
+    express: { enabled: settings.expressEnabled, fee: settings.expressFee },
+  };
 }

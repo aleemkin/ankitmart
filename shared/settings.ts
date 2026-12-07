@@ -12,8 +12,10 @@ export const Settings = z
     upiVpa: UpiVpa.or(z.literal("")),
     codEnabled: z.boolean(),
     upiEnabled: z.boolean(),
+    expressEnabled: z.boolean(),
     minOrderValue: Paise,
     deliveryFee: Paise,
+    expressFee: Paise,
     /** Off pauses all orders, such as on a holiday. */
     storeOpen: z.boolean(),
   })

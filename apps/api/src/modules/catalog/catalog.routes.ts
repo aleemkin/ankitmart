@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   BannerList,
   CategoryList,
+  DeliveryOptions,
   PincodeCheck,
   PincodeCode,
   Product,
@@ -14,6 +15,7 @@ import {
 import { defineRoute } from "../../lib/route.ts";
 import {
   checkPincode,
+  deliveryOptions,
   getProduct,
   listBanners,
   listCategories,
@@ -86,4 +88,13 @@ defineRoute(catalogRouter, {
   query: z.object({ pincode: PincodeCode.optional() }),
   response: Product,
   handler: async ({ params, query }) => toProduct(await getProduct(params.slug, query.pincode)),
+});
+
+defineRoute(catalogRouter, {
+  method: "get",
+  path: "/slots",
+  summary: "Delivery slots that can be chosen now, and whether Express is on",
+  tags: ["Catalog"],
+  response: DeliveryOptions,
+  handler: () => deliveryOptions(),
 });

@@ -16,6 +16,9 @@ import {
   PincodeCode,
   PincodeList,
   ProductInput,
+  Slot,
+  SlotInput,
+  SlotList,
   StockAdjustBody,
   StockResult,
   UpdatePincodeBody,
@@ -28,18 +31,21 @@ import {
   createCategory,
   createPincode,
   createProduct,
+  createSlot,
   getProductById,
   listAllBanners,
   listAllCategories,
   listAllProducts,
+  listAllSlots,
   listPincodes,
   updateBanner,
   updateCategory,
   updatePincode,
   updateProduct,
+  updateSlot,
 } from "./catalog.admin.service.ts";
 import type { PincodeDoc } from "./catalog.models.ts";
-import { toAdminProduct, toBanner, toCategory } from "./catalog.service.ts";
+import { toAdminProduct, toBanner, toCategory, toSlot } from "./catalog.service.ts";
 
 export const catalogAdminRouter = Router();
 
@@ -230,4 +236,40 @@ defineRoute(catalogAdminRouter, {
   response: Banner,
   handler: async ({ params, body }) =>
     toBanner(await updateBanner(objectId(params.id, "Banner"), body)),
+});
+
+// ── Slots ────────────────────────────────────────────────────────────────────────────────────
+
+defineRoute(catalogAdminRouter, {
+  method: "get",
+  path: "/admin/slots",
+  summary: "All delivery slots, including switched-off ones",
+  tags: ["Admin: catalog"],
+  auth: "admin",
+  response: SlotList,
+  handler: async () => ({ items: (await listAllSlots()).map(toSlot) }),
+});
+
+defineRoute(catalogAdminRouter, {
+  method: "post",
+  path: "/admin/slots",
+  summary: "Add a delivery slot",
+  tags: ["Admin: catalog"],
+  auth: "admin",
+  body: SlotInput,
+  response: Slot,
+  status: 201,
+  handler: async ({ body }) => toSlot(await createSlot(body)),
+});
+
+defineRoute(catalogAdminRouter, {
+  method: "put",
+  path: "/admin/slots/:id",
+  summary: "Save a delivery slot",
+  tags: ["Admin: catalog"],
+  auth: "admin",
+  params: ById,
+  body: SlotInput,
+  response: Slot,
+  handler: async ({ params, body }) => toSlot(await updateSlot(objectId(params.id, "Slot"), body)),
 });

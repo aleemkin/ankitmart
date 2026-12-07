@@ -8,6 +8,10 @@ export type Id = z.infer<typeof Id>;
 export const IsoDateTime = z.iso.datetime();
 export type IsoDateTime = z.infer<typeof IsoDateTime>;
 
+/** A calendar date in India time, such as 2026-12-19. */
+export const DateOnly = z.iso.date();
+export type DateOnly = z.infer<typeof DateOnly>;
+
 /** Money is always whole paise (₹1 = 100 paise), never a decimal number. */
 export const Paise = z.number().int().nonnegative();
 export type Paise = z.infer<typeof Paise>;

@@ -9,3 +9,4 @@ export * from "./money.ts";
 export * from "./pincodes.ts";
 export * from "./products.ts";
 export * from "./settings.ts";
+export * from "./slots.ts";

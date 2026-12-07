@@ -4,6 +4,7 @@ import type {
   CategoryInput,
   CreatePincodeBody,
   ProductInput,
+  SlotInput,
   StockAdjustBody,
   UpdatePincodeBody,
 } from "#shared";
@@ -26,6 +27,8 @@ import {
   type PincodeDoc,
   Product,
   type ProductDoc,
+  Slot,
+  type SlotDoc,
 } from "./catalog.models.ts";
 
 // ── Pincodes ─────────────────────────────────────────────────────────────────────────────────
@@ -288,6 +291,26 @@ export async function updateBanner(id: Types.ObjectId, input: BannerInput): Prom
   );
   if (!banner) throw notFound("Banner");
   return banner;
+}
+
+// ── Slots ────────────────────────────────────────────────────────────────────────────────────
+
+export async function listAllSlots(): Promise<SlotDoc[]> {
+  return Slot.find().sort({ startTime: 1 }).lean();
+}
+
+export async function createSlot(input: SlotInput): Promise<SlotDoc> {
+  return (await Slot.create(input)).toObject();
+}
+
+export async function updateSlot(id: Types.ObjectId, input: Partial<SlotInput>): Promise<SlotDoc> {
+  const slot = await Slot.findByIdAndUpdate(
+    id,
+    { $set: input },
+    { returnDocument: "after", lean: true },
+  );
+  if (!slot) throw notFound("Slot");
+  return slot;
 }
 
 /** Runs `save`, turning a duplicate slug into a clear message. */
