@@ -1216,6 +1216,12 @@
               "$ref": "#/components/schemas/StatusChange"
             }
           },
+          "cancelReason": {
+            "type": "string"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1251,6 +1257,7 @@
           "amounts",
           "payment",
           "statusHistory",
+          "canCancel",
           "createdAt",
           "customer"
         ]
@@ -1262,7 +1269,8 @@
           "confirmed",
           "packed",
           "out_for_delivery",
-          "delivered"
+          "delivered",
+          "cancelled"
         ]
       },
       "OrderItem": {
@@ -1455,6 +1463,9 @@
           "at": {
             "type": "string",
             "format": "date-time"
+          },
+          "note": {
+            "type": "string"
           }
         },
         "required": [
@@ -1484,8 +1495,13 @@
             "enum": [
               "confirmed",
               "packed",
-              "out_for_delivery"
+              "out_for_delivery",
+              "cancelled"
             ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200
           }
         },
         "required": [
@@ -1713,6 +1729,12 @@
               "$ref": "#/components/schemas/StatusChange"
             }
           },
+          "cancelReason": {
+            "type": "string"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1728,6 +1750,7 @@
           "amounts",
           "payment",
           "statusHistory",
+          "canCancel",
           "createdAt"
         ]
       },
@@ -1809,6 +1832,15 @@
           "hasMore",
           "total"
         ]
+      },
+      "CancelOrderBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
       },
       "Settings": {
         "type": "object",
@@ -3591,7 +3623,7 @@
     },
     "/admin/orders/{id}/status": {
       "patch": {
-        "summary": "Move the order forward",
+        "summary": "Move the order forward, or cancel it with a reason",
         "tags": [
           "Admin: orders"
         ],
@@ -3849,6 +3881,61 @@
             "in": "path"
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/cancel": {
+      "post": {
+        "summary": "Cancel an order that isn't packed yet",
+        "tags": [
+          "Orders"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelOrderBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success",

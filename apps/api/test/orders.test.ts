@@ -197,6 +197,53 @@ describe("POST /orders", () => {
   });
 });
 
+describe("cancelling", () => {
+  test("puts the stock back, once", async () => {
+    const { shop, user, addressId, place } = await customer();
+    const order = await place(orderBody(addressId, String(shop.slot._id), [shop.rice1kg(4)]));
+    const cancel = () =>
+      api().post(`/orders/${order.body.id}/cancel`).set(bearer(user.token)).send({});
+
+    const [first, second] = await Promise.all([cancel(), cancel()]);
+
+    expect([first.status, second.status].sort()).toEqual([200, 409]);
+    expect(await stockOf(shop.rice._id)).toBe(10);
+  });
+
+  test("customers can't cancel once the order is packed", async () => {
+    const { shop, user, addressId, place } = await customer();
+    const admin = await loginAdmin();
+    const order = await place(orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]));
+    await api()
+      .patch(`/admin/orders/${order.body.id}/status`)
+      .set(bearer(admin.token))
+      .send({ status: "packed" });
+
+    const res = await api()
+      .post(`/orders/${order.body.id}/cancel`)
+      .set(bearer(user.token))
+      .send({});
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe("INVALID_STATE");
+  });
+
+  test("customers can't see or cancel someone else's order", async () => {
+    const { shop, addressId, place } = await customer();
+    const order = await place(orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]));
+    const other = await loginUser("+919811111111");
+
+    const get = await api().get(`/orders/${order.body.id}`).set(bearer(other.token));
+    const cancel = await api()
+      .post(`/orders/${order.body.id}/cancel`)
+      .set(bearer(other.token))
+      .send({});
+
+    expect(get.status).toBe(404);
+    expect(cancel.status).toBe(404);
+  });
+});
+
 describe("admin order flow", () => {
   test("moves forward only, and delivery needs the money accounted for", async () => {
     const { shop, addressId, place } = await customer();
@@ -218,6 +265,22 @@ describe("admin order flow", () => {
     expect(delivered.body.status).toBe("delivered");
     expect(delivered.body.payment).toMatchObject({ status: "collected", collectedVia: "cash" });
     expect(delivered.body.customer.phone).toBe("+919876543210");
+    expect((await setStatus("cancelled")).status).toBe(400); // no reason given
+  });
+
+  test("an admin cancel puts stock back", async () => {
+    const { shop, addressId, place } = await customer();
+    const admin = await loginAdmin();
+    const order = await place(orderBody(addressId, String(shop.slot._id), [shop.rice1kg(5)]));
+
+    const res = await api()
+      .patch(`/admin/orders/${order.body.id}/status`)
+      .set(bearer(admin.token))
+      .send({ status: "cancelled", reason: "Customer asked by phone" });
+
+    expect(res.body.status).toBe("cancelled");
+    expect(res.body.cancelReason).toBe("Customer asked by phone");
+    expect(await stockOf(shop.rice._id)).toBe(10);
   });
 
   test("today's deliveries list Express first", async () => {

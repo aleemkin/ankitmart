@@ -20,10 +20,11 @@ export interface OrderItemDoc {
   qty: number;
 }
 
-interface StatusChangeDoc {
+export interface StatusChangeDoc {
   status: OrderStatus;
   at: Date;
   by: "customer" | "admin" | "system";
+  note?: string;
 }
 
 export interface OrderDoc {
@@ -56,6 +57,7 @@ export interface OrderDoc {
   };
   status: OrderStatus;
   statusHistory: StatusChangeDoc[];
+  cancelReason?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -109,7 +111,7 @@ const orderSchema = new Schema<OrderDoc>(
     },
     status: {
       type: String,
-      enum: ["placed", "confirmed", "packed", "out_for_delivery", "delivered"],
+      enum: ["placed", "confirmed", "packed", "out_for_delivery", "delivered", "cancelled"],
       required: true,
     },
     statusHistory: [
@@ -118,8 +120,10 @@ const orderSchema = new Schema<OrderDoc>(
         status: { type: String, required: true },
         at: { type: Date, required: true },
         by: { type: String, enum: ["customer", "admin", "system"], required: true },
+        note: { type: String },
       },
     ],
+    cancelReason: { type: String },
   },
   { timestamps: true },
 );

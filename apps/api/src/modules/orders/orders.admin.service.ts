@@ -4,6 +4,7 @@ import { AppError, notFound } from "../../lib/errors.ts";
 import { type Paged, paged, pageWindow } from "../../lib/pagination.ts";
 import { istDate } from "../../lib/time.ts";
 import { Order, type OrderDoc } from "./order.model.ts";
+import { cancelOrder } from "./orders.service.ts";
 
 const invalid = (message: string) => new AppError(409, "INVALID_STATE", message);
 const OPEN: OrderStatus[] = ["placed", "confirmed", "packed", "out_for_delivery"];
@@ -52,6 +53,8 @@ const REACHABLE_FROM: Record<"confirmed" | "packed" | "out_for_delivery", OrderS
 };
 
 export async function changeStatus(id: Types.ObjectId, body: AdminStatusBody): Promise<OrderDoc> {
+  if (body.status === "cancelled") return cancelOrder({ _id: id }, "admin", body.reason);
+
   const next = body.status;
   const order = await Order.findOneAndUpdate(
     { _id: id, status: { $in: REACHABLE_FROM[next] } },

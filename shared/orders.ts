@@ -96,6 +96,7 @@ const StatusChange = z
   .object({
     status: OrderStatus,
     at: IsoDateTime,
+    note: z.string().optional(),
   })
   .meta({ id: "StatusChange" });
 
@@ -110,6 +111,9 @@ export const Order = z
     amounts: OrderAmounts,
     payment: OrderPayment,
     statusHistory: z.array(StatusChange),
+    cancelReason: z.string().optional(),
+    /** True while the customer can still cancel. */
+    canCancel: z.boolean(),
     createdAt: IsoDateTime,
   })
   .meta({ id: "Order" });
@@ -117,3 +121,8 @@ export type Order = z.infer<typeof Order>;
 
 export const OrderPage = pageOf(Order, "OrderPage");
 export type OrderPage = z.infer<typeof OrderPage>;
+
+export const CancelOrderBody = z
+  .object({ reason: z.string().trim().max(200).optional() })
+  .meta({ id: "CancelOrderBody" });
+export type CancelOrderBody = z.infer<typeof CancelOrderBody>;

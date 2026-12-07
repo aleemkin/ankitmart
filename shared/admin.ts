@@ -28,7 +28,15 @@ export const AdminOrderQuery = PageQuery.extend({
 export type AdminOrderQuery = z.infer<typeof AdminOrderQuery>;
 
 export const AdminStatusBody = z
-  .object({ status: z.enum(["confirmed", "packed", "out_for_delivery"]) })
+  .object({
+    status: z.enum(["confirmed", "packed", "out_for_delivery", "cancelled"]),
+    /** Required when cancelling. */
+    reason: z.string().trim().max(200).optional(),
+  })
+  .refine((b) => b.status !== "cancelled" || Boolean(b.reason), {
+    message: "Give a reason for cancelling",
+    path: ["reason"],
+  })
   .meta({ id: "AdminStatusBody" });
 export type AdminStatusBody = z.infer<typeof AdminStatusBody>;
 

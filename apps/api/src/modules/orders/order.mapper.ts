@@ -1,4 +1,4 @@
-import type { AdminOrder, Order as OrderDto } from "#shared";
+import { type AdminOrder, CUSTOMER_CANCELLABLE, type Order as OrderDto } from "#shared";
 import { iso } from "../../lib/mongo.ts";
 import { productImage } from "../media/media.service.ts";
 import { fromGeoPoint } from "../users/address.model.ts";
@@ -54,7 +54,10 @@ export function toOrder(o: OrderDoc): OrderDto {
     statusHistory: o.statusHistory.map((change) => ({
       status: change.status,
       at: iso(change.at),
+      ...(change.note && { note: change.note }),
     })),
+    ...(o.cancelReason && { cancelReason: o.cancelReason }),
+    canCancel: CUSTOMER_CANCELLABLE.includes(o.status),
     createdAt: iso(o.createdAt),
   };
 }

@@ -6,9 +6,13 @@ export const ORDER_STATUSES = [
   "packed",
   "out_for_delivery",
   "delivered",
+  "cancelled",
 ] as const;
 export const OrderStatus = z.enum(ORDER_STATUSES).meta({ id: "OrderStatus" });
 export type OrderStatus = z.infer<typeof OrderStatus>;
+
+/** Customers can cancel only before the order is packed. */
+export const CUSTOMER_CANCELLABLE: readonly OrderStatus[] = ["placed", "confirmed"];
 
 export const PaymentMethod = z.enum(["cod", "upi"]).meta({ id: "PaymentMethod" });
 export type PaymentMethod = z.infer<typeof PaymentMethod>;

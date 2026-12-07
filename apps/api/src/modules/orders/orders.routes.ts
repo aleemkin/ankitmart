@@ -1,12 +1,21 @@
 import { Router } from "express";
 import { z } from "zod";
-import { CartQuote, CartQuoteBody, Id, Order, OrderPage, PageQuery, PlaceOrderBody } from "#shared";
+import {
+  CancelOrderBody,
+  CartQuote,
+  CartQuoteBody,
+  Id,
+  Order,
+  OrderPage,
+  PageQuery,
+  PlaceOrderBody,
+} from "#shared";
 import { objectId } from "../../lib/mongo.ts";
 import { orderLimit } from "../../lib/rate-limit.ts";
 import { defineRoute } from "../../lib/route.ts";
 import { placeOrder, quoteCart } from "./checkout.service.ts";
 import { toOrder } from "./order.mapper.ts";
-import { getMyOrder, listMyOrders } from "./orders.service.ts";
+import { cancelMyOrder, getMyOrder, listMyOrders } from "./orders.service.ts";
 
 export const ordersRouter = Router();
 
@@ -59,4 +68,17 @@ defineRoute(ordersRouter, {
   response: Order,
   handler: async ({ auth, params }) =>
     toOrder(await getMyOrder(objectId(auth.userId), objectId(params.id, "Order"))),
+});
+
+defineRoute(ordersRouter, {
+  method: "post",
+  path: "/orders/:id/cancel",
+  summary: "Cancel an order that isn't packed yet",
+  tags: ["Orders"],
+  auth: "user",
+  params: ById,
+  body: CancelOrderBody,
+  response: Order,
+  handler: async ({ auth, params, body }) =>
+    toOrder(await cancelMyOrder(objectId(auth.userId), objectId(params.id, "Order"), body.reason)),
 });

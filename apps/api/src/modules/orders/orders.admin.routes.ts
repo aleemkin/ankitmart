@@ -64,7 +64,7 @@ defineRoute(ordersAdminRouter, {
 defineRoute(ordersAdminRouter, {
   method: "patch",
   path: "/admin/orders/:id/status",
-  summary: "Move the order forward",
+  summary: "Move the order forward, or cancel it with a reason",
   tags,
   auth: "admin",
   params: ById,
