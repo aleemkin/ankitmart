@@ -88,6 +88,7 @@ const OrderPayment = z
   .object({
     method: PaymentMethod,
     status: PaymentStatus,
+    utr: z.string().optional(),
     collectedVia: CollectedVia.optional(),
   })
   .meta({ id: "OrderPayment" });
@@ -114,6 +115,8 @@ export const Order = z
     cancelReason: z.string().optional(),
     /** True while the customer can still cancel. */
     canCancel: z.boolean(),
+    /** For an unpaid UPI order: the link to open in a UPI app, or to show as a QR code. */
+    upiLink: z.string().optional(),
     createdAt: IsoDateTime,
   })
   .meta({ id: "Order" });
@@ -121,6 +124,13 @@ export type Order = z.infer<typeof Order>;
 
 export const OrderPage = pageOf(Order, "OrderPage");
 export type OrderPage = z.infer<typeof OrderPage>;
+
+/** The UPI transaction reference the customer copies from their UPI app. */
+export const Utr = z.string().regex(/^\d{12}$/, "The UTR is the 12-digit number in your UPI app");
+export type Utr = z.infer<typeof Utr>;
+
+export const SubmitPaymentBody = z.object({ utr: Utr }).meta({ id: "SubmitPaymentBody" });
+export type SubmitPaymentBody = z.infer<typeof SubmitPaymentBody>;
 
 export const CancelOrderBody = z
   .object({ reason: z.string().trim().max(200).optional() })

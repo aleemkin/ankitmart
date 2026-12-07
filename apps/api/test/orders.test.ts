@@ -244,6 +244,61 @@ describe("cancelling", () => {
   });
 });
 
+describe("UPI payments", () => {
+  async function upiOrder() {
+    const ctx = await customer();
+    const order = await ctx.place(
+      orderBody(ctx.addressId, String(ctx.shop.slot._id), [ctx.shop.salt1kg()], {
+        paymentMethod: "upi",
+      }),
+    );
+    const pay = (utr: string, orderId = order.body.id as string) =>
+      api().post(`/orders/${orderId}/payment`).set(bearer(ctx.user.token)).send({ utr });
+    return { ...ctx, order, pay };
+  }
+
+  test("an unpaid UPI order has a payment link with the amount", async () => {
+    const { order } = await upiOrder();
+
+    expect(order.body.upiLink).toBe(
+      `upi://pay?pa=ankitmart%40okaxis&pn=AnkitMart&am=48.00&cu=INR&tn=Order+${order.body.orderNo}`,
+    );
+  });
+
+  test("the UTR can be sent once", async () => {
+    const { pay } = await upiOrder();
+
+    const first = await pay("123456789012");
+    const second = await pay("123456789013");
+
+    expect(first.status).toBe(200);
+    expect(first.body.payment).toMatchObject({ status: "submitted", utr: "123456789012" });
+    expect(first.body.upiLink).toBeUndefined();
+    expect(second.status).toBe(409);
+  });
+
+  test("one UTR can't pay for two orders", async () => {
+    const { pay, shop, addressId, place } = await upiOrder();
+    const another = await place(
+      orderBody(addressId, String(shop.slot._id), [shop.salt1kg()], { paymentMethod: "upi" }),
+    );
+
+    expect((await pay("555555555555")).status).toBe(200);
+    const reused = await pay("555555555555", another.body.id);
+
+    expect(reused.status).toBe(409);
+    expect(reused.body.error.code).toBe("UTR_ALREADY_USED");
+  });
+
+  test("a wrong UTR format is refused", async () => {
+    const { pay } = await upiOrder();
+    const res = await pay("12345");
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.issues[0].path).toBe("utr");
+  });
+});
+
 describe("admin order flow", () => {
   test("moves forward only, and delivery needs the money accounted for", async () => {
     const { shop, addressId, place } = await customer();

@@ -27,8 +27,9 @@ export const ErrorCode = z
     "SLOT_UNAVAILABLE",
     "EXPRESS_UNAVAILABLE",
     "PAYMENT_METHOD_UNAVAILABLE",
-    // In the wrong state for the action
+    // Orders and payments that are in the wrong state for the action
     "INVALID_STATE",
+    "UTR_ALREADY_USED",
   ])
   .meta({ id: "ErrorCode" });
 export type ErrorCode = z.infer<typeof ErrorCode>;

@@ -75,19 +75,29 @@ export async function changeStatus(id: Types.ObjectId, body: AdminStatusBody): P
   return order;
 }
 
-/** Marks the order delivered, with how the money was collected at the door. */
+/**
+ * Marks the order delivered. The money must be accounted for: a UPI payment already sent, or
+ * how it was collected at the door (cash, or UPI scanned at the door).
+ */
 export async function markDelivered(
   id: Types.ObjectId,
-  collectedVia: CollectedVia,
+  collectedVia: CollectedVia | undefined,
 ): Promise<OrderDoc> {
   const current = await getOrder(id);
+  const paidOnline =
+    current.payment.status === "verified" || current.payment.status === "submitted";
+  if (!paidOnline && !collectedVia) {
+    throw new AppError(400, "VALIDATION_FAILED", "Choose how the money was collected", [
+      { path: "collectedVia", message: "Choose how the money was collected" },
+    ]);
+  }
+
   const order = await Order.findOneAndUpdate(
     { _id: id, status: { $in: OPEN } },
     {
       $set: {
         status: "delivered",
-        "payment.status": "collected",
-        "payment.collectedVia": collectedVia,
+        ...(!paidOnline && { "payment.status": "collected", "payment.collectedVia": collectedVia }),
       },
       $push: { statusHistory: { status: "delivered", at: new Date(), by: "admin" } },
     },
@@ -96,3 +106,40 @@ export async function markDelivered(
   if (!order) throw invalid(`The order is already ${current.status}.`);
   return order;
 }
+
+// ── UPI payments ─────────────────────────────────────────────────────────────────────────────
+
+async function updatePayment(
+  id: Types.ObjectId,
+  filter: QueryFilter<OrderDoc>,
+  update: Record<string, unknown>,
+  notPossible: string,
+): Promise<OrderDoc> {
+  const order = await Order.findOneAndUpdate({ _id: id, ...filter }, update, {
+    returnDocument: "after",
+    lean: true,
+  });
+  if (!order) {
+    await getOrder(id); // 404 if it doesn't exist
+    throw invalid(notPossible);
+  }
+  return order;
+}
+
+/** The admin found the money in the shop's account. */
+export const verifyPayment = (id: Types.ObjectId) =>
+  updatePayment(
+    id,
+    { "payment.method": "upi", "payment.status": "submitted" },
+    { $set: { "payment.status": "verified" } },
+    "There's no UPI payment waiting to be checked on this order.",
+  );
+
+/** The admin didn't find the money. */
+export const rejectPayment = (id: Types.ObjectId) =>
+  updatePayment(
+    id,
+    { "payment.method": "upi", "payment.status": "submitted" },
+    { $set: { "payment.status": "rejected" } },
+    "There's no UPI payment waiting to be checked on this order.",
+  );

@@ -17,7 +17,9 @@ export const CUSTOMER_CANCELLABLE: readonly OrderStatus[] = ["placed", "confirme
 export const PaymentMethod = z.enum(["cod", "upi"]).meta({ id: "PaymentMethod" });
 export type PaymentMethod = z.infer<typeof PaymentMethod>;
 
-export const PaymentStatus = z.enum(["pending", "collected"]).meta({ id: "PaymentStatus" });
+export const PaymentStatus = z
+  .enum(["pending", "submitted", "verified", "rejected", "collected"])
+  .meta({ id: "PaymentStatus" });
 export type PaymentStatus = z.infer<typeof PaymentStatus>;
 
 export const CollectedVia = z.enum(["cash", "upi"]).meta({ id: "CollectedVia" });

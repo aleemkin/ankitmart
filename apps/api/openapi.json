@@ -121,7 +121,8 @@
           "SLOT_UNAVAILABLE",
           "EXPRESS_UNAVAILABLE",
           "PAYMENT_METHOD_UNAVAILABLE",
-          "INVALID_STATE"
+          "INVALID_STATE",
+          "UTR_ALREADY_USED"
         ]
       },
       "FieldIssue": {
@@ -1222,6 +1223,9 @@
           "canCancel": {
             "type": "boolean"
           },
+          "upiLink": {
+            "type": "string"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1424,6 +1428,9 @@
           "status": {
             "$ref": "#/components/schemas/PaymentStatus"
           },
+          "utr": {
+            "type": "string"
+          },
           "collectedVia": {
             "$ref": "#/components/schemas/CollectedVia"
           }
@@ -1444,6 +1451,9 @@
         "type": "string",
         "enum": [
           "pending",
+          "submitted",
+          "verified",
+          "rejected",
           "collected"
         ]
       },
@@ -1514,10 +1524,7 @@
           "collectedVia": {
             "$ref": "#/components/schemas/CollectedVia"
           }
-        },
-        "required": [
-          "collectedVia"
-        ]
+        }
       },
       "CartQuote": {
         "type": "object",
@@ -1735,6 +1742,9 @@
           "canCancel": {
             "type": "boolean"
           },
+          "upiLink": {
+            "type": "string"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1831,6 +1841,18 @@
           "page",
           "hasMore",
           "total"
+        ]
+      },
+      "SubmitPaymentBody": {
+        "type": "object",
+        "properties": {
+          "utr": {
+            "type": "string",
+            "pattern": "^\\d{12}$"
+          }
+        },
+        "required": [
+          "utr"
         ]
       },
       "CancelOrderBody": {
@@ -3731,6 +3753,98 @@
         }
       }
     },
+    "/admin/orders/{id}/payment/verify": {
+      "post": {
+        "summary": "The UPI payment arrived",
+        "tags": [
+          "Admin: orders"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrder"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/orders/{id}/payment/reject": {
+      "post": {
+        "summary": "The UPI payment didn't arrive",
+        "tags": [
+          "Admin: orders"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrder"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cart/quote": {
       "post": {
         "summary": "Real prices, stock and availability of a cart, and whether it can be ordered",
@@ -3881,6 +3995,61 @@
             "in": "path"
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/payment": {
+      "post": {
+        "summary": "Send the UPI reference (UTR). Once per order",
+        "tags": [
+          "Orders"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitPaymentBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success",

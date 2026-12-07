@@ -1,7 +1,7 @@
 import type { Types } from "mongoose";
 import { CUSTOMER_CANCELLABLE, type ErrorCode, type OrderStatus } from "#shared";
 import { AppError, notFound } from "../../lib/errors.ts";
-import { inTransaction } from "../../lib/mongo.ts";
+import { inTransaction, isDuplicateKey } from "../../lib/mongo.ts";
 import { type Paged, paged, pageWindow } from "../../lib/pagination.ts";
 import { Product } from "../catalog/catalog.models.ts";
 import { Order, type OrderDoc, type StatusChangeDoc } from "./order.model.ts";
@@ -26,6 +26,47 @@ export async function getMyOrder(
   const order = await Order.findOne({ _id: orderId, userId }).lean();
   if (!order) throw notFound("Order");
   return order;
+}
+
+/**
+ * Saves the UPI reference (UTR) the customer submits. Only once per order, while the payment
+ * is still pending. One UTR can pay for only one order.
+ */
+export async function submitUpiPayment(
+  userId: Types.ObjectId,
+  orderId: Types.ObjectId,
+  utr: string,
+): Promise<OrderDoc> {
+  const order = await getMyOrder(userId, orderId);
+  if (order.payment.method !== "upi") {
+    throw refused("INVALID_STATE", "This order is paid on delivery.");
+  }
+  if (order.payment.status !== "pending" || order.status === "cancelled") {
+    throw refused("INVALID_STATE", "The payment for this order was already sent.");
+  }
+
+  let updated: OrderDoc | null;
+  try {
+    updated = await Order.findOneAndUpdate(
+      {
+        _id: orderId,
+        userId,
+        "payment.method": "upi",
+        "payment.status": "pending",
+        status: { $ne: "cancelled" },
+      },
+      { $set: { "payment.status": "submitted", "payment.utr": utr } },
+      { returnDocument: "after", lean: true },
+    );
+  } catch (err) {
+    if (isDuplicateKey(err, "payment.utr")) {
+      throw refused("UTR_ALREADY_USED", "This UTR was already used for another order.");
+    }
+    throw err;
+  }
+  if (!updated) throw refused("INVALID_STATE", "The payment for this order was already sent.");
+
+  return updated;
 }
 
 // ── Cancelling ───────────────────────────────────────────────────────────────────────────────

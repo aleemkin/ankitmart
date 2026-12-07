@@ -53,6 +53,7 @@ export interface OrderDoc {
   payment: {
     method: PaymentMethod;
     status: PaymentStatus;
+    utr?: string;
     collectedVia?: CollectedVia;
   };
   status: OrderStatus;
@@ -104,9 +105,10 @@ const orderSchema = new Schema<OrderDoc>(
       method: { type: String, enum: ["cod", "upi"], required: true },
       status: {
         type: String,
-        enum: ["pending", "collected"],
+        enum: ["pending", "submitted", "verified", "rejected", "collected"],
         required: true,
       },
+      utr: { type: String },
       collectedVia: { type: String, enum: ["cash", "upi"] },
     },
     status: {
@@ -128,6 +130,11 @@ const orderSchema = new Schema<OrderDoc>(
   { timestamps: true },
 );
 
+// One UTR can only ever pay for one order.
+orderSchema.index(
+  { "payment.utr": 1 },
+  { unique: true, partialFilterExpression: { "payment.utr": { $type: "string" } } },
+);
 orderSchema.index({ userId: 1, createdAt: -1 });
 orderSchema.index({ status: 1, deliveryDate: 1 });
 

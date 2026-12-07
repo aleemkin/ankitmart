@@ -1,12 +1,34 @@
-import { type AdminOrder, CUSTOMER_CANCELLABLE, type Order as OrderDto } from "#shared";
+import {
+  type AdminOrder,
+  CUSTOMER_CANCELLABLE,
+  type Order as OrderDto,
+  type Settings,
+} from "#shared";
 import { iso } from "../../lib/mongo.ts";
 import { productImage } from "../media/media.service.ts";
+import { getSettings } from "../settings/settings.service.ts";
 import { fromGeoPoint } from "../users/address.model.ts";
 import { User } from "../users/user.model.ts";
 import type { OrderDoc } from "./order.model.ts";
 
-export function toOrder(o: OrderDoc): OrderDto {
+type ShopUpi = Pick<Settings, "shopName" | "upiVpa">;
+
+/** The link a UPI app opens to pay this order, with the amount and order number filled in. */
+function upiLink(shop: ShopUpi, orderNo: string, total: number): string {
+  const params = new URLSearchParams({
+    pa: shop.upiVpa,
+    pn: shop.shopName,
+    am: (total / 100).toFixed(2),
+    cu: "INR",
+    tn: `Order ${orderNo}`,
+  });
+  return `upi://pay?${params.toString()}`;
+}
+
+function toOrder(o: OrderDoc, shop: ShopUpi): OrderDto {
   const payment = o.payment;
+  const awaitingUpi =
+    payment.method === "upi" && payment.status === "pending" && o.status !== "cancelled";
 
   return {
     id: String(o._id),
@@ -49,6 +71,7 @@ export function toOrder(o: OrderDoc): OrderDto {
     payment: {
       method: payment.method,
       status: payment.status,
+      ...(payment.utr && { utr: payment.utr }),
       ...(payment.collectedVia && { collectedVia: payment.collectedVia }),
     },
     statusHistory: o.statusHistory.map((change) => ({
@@ -58,12 +81,19 @@ export function toOrder(o: OrderDoc): OrderDto {
     })),
     ...(o.cancelReason && { cancelReason: o.cancelReason }),
     canCancel: CUSTOMER_CANCELLABLE.includes(o.status),
+    ...(awaitingUpi && shop.upiVpa && { upiLink: upiLink(shop, o.orderNo, o.amounts.total) }),
     createdAt: iso(o.createdAt),
   };
 }
 
+export async function toOrders(orders: OrderDoc[]): Promise<OrderDto[]> {
+  const shop = await getSettings();
+  return orders.map((o) => toOrder(o, shop));
+}
+
 /** Orders with who placed them, for the admin. Looks up all their customers at once. */
 export async function toAdminOrders(orders: OrderDoc[]): Promise<AdminOrder[]> {
+  const shop = await getSettings();
   const userIds = [...new Set(orders.map((o) => String(o.userId)))];
   const users = await User.find({ _id: { $in: userIds } }, { name: 1, phone: 1 }).lean();
   const byId = new Map(users.map((u) => [String(u._id), u]));
@@ -71,7 +101,7 @@ export async function toAdminOrders(orders: OrderDoc[]): Promise<AdminOrder[]> {
   return orders.map((o) => {
     const user = byId.get(String(o.userId));
     return {
-      ...toOrder(o),
+      ...toOrder(o, shop),
       customer: {
         id: String(o.userId),
         name: user?.name || o.address.name,

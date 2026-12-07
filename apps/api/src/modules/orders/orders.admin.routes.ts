@@ -17,7 +17,9 @@ import {
   getOrder,
   listOrders,
   markDelivered,
+  rejectPayment,
   todaysDeliveries,
+  verifyPayment,
 } from "./orders.admin.service.ts";
 
 export const ordersAdminRouter = Router();
@@ -84,4 +86,26 @@ defineRoute(ordersAdminRouter, {
   response: AdminOrder,
   handler: async ({ params, body }) =>
     toAdminOrder(await markDelivered(orderId(params.id), body.collectedVia)),
+});
+
+defineRoute(ordersAdminRouter, {
+  method: "post",
+  path: "/admin/orders/:id/payment/verify",
+  summary: "The UPI payment arrived",
+  tags,
+  auth: "admin",
+  params: ById,
+  response: AdminOrder,
+  handler: async ({ params }) => toAdminOrder(await verifyPayment(orderId(params.id))),
+});
+
+defineRoute(ordersAdminRouter, {
+  method: "post",
+  path: "/admin/orders/:id/payment/reject",
+  summary: "The UPI payment didn't arrive",
+  tags,
+  auth: "admin",
+  params: ById,
+  response: AdminOrder,
+  handler: async ({ params }) => toAdminOrder(await rejectPayment(orderId(params.id))),
 });

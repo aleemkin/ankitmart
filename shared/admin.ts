@@ -42,8 +42,8 @@ export type AdminStatusBody = z.infer<typeof AdminStatusBody>;
 
 export const DeliverBody = z
   .object({
-    /** How the money was collected at the door. */
-    collectedVia: CollectedVia,
+    /** How the money was collected at the door. Required for pay on delivery. */
+    collectedVia: CollectedVia.optional(),
   })
   .meta({ id: "DeliverBody" });
 export type DeliverBody = z.infer<typeof DeliverBody>;

@@ -33,5 +33,5 @@ export const loginLimit = limiter(15, 30);
 export const refreshLimit = limiter(15, 600);
 /** Admin password login: few tries, to stop password guessing. */
 export const adminLoginLimit = limiter(15, 10);
-/** Placing orders. */
+/** Placing orders and submitting payments. */
 export const orderLimit = limiter(1, 10);

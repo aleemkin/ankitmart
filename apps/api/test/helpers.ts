@@ -48,6 +48,8 @@ export async function seedShop(settings: Partial<typeof DEFAULT_SETTINGS> = {}) 
   await SettingsModel.create({
     key: "main",
     ...DEFAULT_SETTINGS,
+    upiEnabled: true,
+    upiVpa: "ankitmart@okaxis",
     deliveryFee: 2000,
     expressFee: 3000,
     expressEnabled: true,
