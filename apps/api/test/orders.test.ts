@@ -1,5 +1,27 @@
 import { describe, expect, test } from "vitest";
-import { api, PINCODE, seedShop } from "./helpers.ts";
+import { Order } from "../src/modules/orders/order.model.ts";
+import { SettingsModel } from "../src/modules/settings/settings.model.ts";
+import {
+  addAddress,
+  api,
+  bearer,
+  loginUser,
+  OTHER_PINCODE,
+  orderBody,
+  PINCODE,
+  seedShop,
+  stockOf,
+} from "./helpers.ts";
+
+/** A customer with an address, in a seeded shop. */
+async function customer() {
+  const shop = await seedShop();
+  const user = await loginUser();
+  const addressId = await addAddress(user.token);
+  const place = (body: ReturnType<typeof orderBody>) =>
+    api().post("/orders").set(bearer(user.token)).send(body);
+  return { shop, user, addressId, place };
+}
 
 describe("POST /cart/quote", () => {
   test("marks lines that can't be ordered as they are", async () => {
@@ -39,4 +61,153 @@ describe("POST /cart/quote", () => {
     expect(res.body.canOrder).toBe(false);
     expect(res.body.blockers).toEqual(["store_closed", "pincode_not_served"]);
   });
+});
+
+describe("POST /orders", () => {
+  test("places the order with prices from the database and takes the stock", async () => {
+    const { shop, addressId, place } = await customer();
+    const res = await place(orderBody(addressId, String(shop.slot._id), [shop.rice1kg(3)]));
+
+    expect(res.status).toBe(201);
+    expect(res.body.orderNo).toMatch(/^AM-[2-9A-HJ-NP-Z]{6}$/);
+    expect(res.body.amounts).toEqual({
+      subtotal: 36000,
+      deliveryFee: 2000,
+      expressFee: 0,
+      total: 38000,
+    });
+    expect(res.body.delivery.slot.label).toBe("5–7 PM");
+    expect(await stockOf(shop.rice._id)).toBe(7);
+  });
+
+  test("the same idempotency key returns the same order and takes the stock once", async () => {
+    const { shop, addressId, place } = await customer();
+    const body = orderBody(addressId, String(shop.slot._id), [shop.rice1kg(2)]);
+
+    const [first, second] = await Promise.all([place(body), place(body)]);
+    const third = await place(body);
+
+    expect(first.status).toBe(201);
+    expect(second.body.id).toBe(first.body.id);
+    expect(third.body.id).toBe(first.body.id);
+    expect(await Order.countDocuments()).toBe(1);
+    expect(await stockOf(shop.rice._id)).toBe(8);
+  });
+
+  test("two customers can't both buy the last unit", async () => {
+    const shop = await seedShop();
+    const a = await loginUser("+919800000001");
+    const b = await loginUser("+919800000002");
+    const [addrA, addrB] = [await addAddress(a.token), await addAddress(b.token)];
+    const slotId = String(shop.slot._id);
+
+    const results = await Promise.all([
+      api()
+        .post("/orders")
+        .set(bearer(a.token))
+        .send(orderBody(addrA, slotId, [shop.rice5kg()])),
+      api()
+        .post("/orders")
+        .set(bearer(b.token))
+        .send(orderBody(addrB, slotId, [shop.rice5kg()])),
+    ]);
+
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(results.find((r) => r.status === 409)?.body.error.code).toBe("OUT_OF_STOCK");
+    expect(await stockOf(shop.rice._id, 1)).toBe(0);
+  });
+
+  test("an order with one missing item takes no stock at all", async () => {
+    const { shop, addressId, place } = await customer();
+    const res = await place(
+      orderBody(addressId, String(shop.slot._id), [shop.rice1kg(2), shop.rice5kg(2)]),
+    );
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatchObject({
+      code: "OUT_OF_STOCK",
+      message: "Only 1 of Basmati Rice (5 kg) left. Please reduce the quantity.",
+    });
+    expect(await stockOf(shop.rice._id)).toBe(10);
+    expect(await Order.countDocuments()).toBe(0);
+  });
+
+  test("refuses items not sold in the address's pincode", async () => {
+    const { shop, addressId, place } = await customer();
+    const res = await place(orderBody(addressId, String(shop.slot._id), [shop.sugar1kg()]));
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe("ITEM_UNAVAILABLE");
+  });
+
+  test("checks the shop's switches when the order is placed", async () => {
+    const { shop, addressId, place } = await customer();
+    const slotId = String(shop.slot._id);
+
+    await SettingsModel.updateOne({}, { $set: { expressEnabled: false } });
+    const express = await place(
+      orderBody(addressId, slotId, [shop.salt1kg()], { delivery: { type: "express" } }),
+    );
+    expect(express.body.error.code).toBe("EXPRESS_UNAVAILABLE");
+
+    await SettingsModel.updateOne({}, { $set: { minOrderValue: 100000 } });
+    const small = await place(orderBody(addressId, slotId, [shop.salt1kg()]));
+    expect(small.body.error.code).toBe("BELOW_MIN_ORDER");
+    expect(await stockOf(shop.salt._id)).toBe(5);
+
+    await SettingsModel.updateOne({}, { $set: { storeOpen: false } });
+    const closed = await place(orderBody(addressId, slotId, [shop.salt1kg()]));
+    expect(closed.body.error.code).toBe("STORE_CLOSED");
+  });
+
+  test("refuses a slot date other than today or tomorrow", async () => {
+    const { shop, addressId, place } = await customer();
+    const res = await place(
+      orderBody(addressId, String(shop.slot._id), [shop.salt1kg()], {
+        delivery: { type: "slot", slotId: String(shop.slot._id), date: "2020-01-01" },
+      }),
+    );
+
+    expect(res.body.error.code).toBe("SLOT_UNAVAILABLE");
+  });
+
+  test("refuses an address in a pincode the shop doesn't deliver to", async () => {
+    const { shop, user } = await customer();
+    const addressId = await addAddress(user.token, "110001");
+    const res = await api()
+      .post("/orders")
+      .set(bearer(user.token))
+      .send(orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]));
+
+    expect(res.body.error.code).toBe("PINCODE_NOT_SERVED");
+  });
+
+  test("Express adds its fee", async () => {
+    const { shop, addressId, place } = await customer();
+    const res = await place(
+      orderBody(addressId, String(shop.slot._id), [shop.salt1kg()], {
+        delivery: { type: "express" },
+      }),
+    );
+
+    expect(res.status).toBe(201);
+    expect(res.body.amounts).toMatchObject({ deliveryFee: 2000, expressFee: 3000, total: 7800 });
+  });
+});
+
+test("an order in another pincode is listed for that customer only", async () => {
+  const shop = await seedShop();
+  const user = await loginUser();
+  const addressId = await addAddress(user.token, OTHER_PINCODE);
+  await api()
+    .post("/orders")
+    .set(bearer(user.token))
+    .send(orderBody(addressId, String(shop.slot._id), [shop.sugar1kg()]));
+  const other = await loginUser("+919822222222");
+
+  const mine = await api().get("/orders").set(bearer(user.token));
+  const theirs = await api().get("/orders").set(bearer(other.token));
+
+  expect(mine.body).toMatchObject({ total: 1, hasMore: false });
+  expect(theirs.body).toMatchObject({ total: 0, items: [] });
 });

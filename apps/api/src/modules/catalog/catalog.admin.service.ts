@@ -157,8 +157,8 @@ export async function createProduct(input: ProductInput): Promise<ProductDoc> {
 
 /**
  * Saves the edit form. Stock is never written here: existing variants get only their label,
- * prices and on/off switch updated, field by field. Variants are never deleted, only switched
- * off.
+ * prices and on/off switch updated, field by field, so an order placed while the admin was
+ * editing keeps its stock change. Variants are never deleted, only switched off.
  */
 export async function updateProduct(id: Types.ObjectId, input: ProductInput): Promise<ProductDoc> {
   await checkProductInput(input);
@@ -215,7 +215,10 @@ export async function updateProduct(id: Types.ObjectId, input: ProductInput): Pr
   return getProductById(id);
 }
 
-/** Adds or removes stock. It never goes below 0. */
+/**
+ * Adds or removes stock that isn't in any order. Units already ordered were taken out of
+ * `stock` when the order was placed, so they can never be removed here.
+ */
 export async function adjustStock(
   productId: Types.ObjectId,
   variantId: Types.ObjectId,

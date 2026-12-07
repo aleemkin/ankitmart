@@ -18,6 +18,15 @@ export const ErrorCode = z
     // Login
     "UNAUTHORIZED",
     "FORBIDDEN",
+    // Ordering
+    "STORE_CLOSED",
+    "PINCODE_NOT_SERVED",
+    "ITEM_UNAVAILABLE",
+    "OUT_OF_STOCK",
+    "BELOW_MIN_ORDER",
+    "SLOT_UNAVAILABLE",
+    "EXPRESS_UNAVAILABLE",
+    "PAYMENT_METHOD_UNAVAILABLE",
     // In the wrong state for the action
     "INVALID_STATE",
   ])

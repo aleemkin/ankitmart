@@ -4,7 +4,18 @@ import sharp from "sharp";
 import { describe, expect, test } from "vitest";
 import { mediaDir } from "../src/config.ts";
 import { Pincode, Product } from "../src/modules/catalog/catalog.models.ts";
-import { api, bearer, loginAdmin, OTHER_PINCODE, PINCODE, seedShop } from "./helpers.ts";
+import {
+  addAddress,
+  api,
+  bearer,
+  loginAdmin,
+  loginUser,
+  OTHER_PINCODE,
+  orderBody,
+  PINCODE,
+  seedShop,
+  stockOf,
+} from "./helpers.ts";
 
 const names = (body: { items: { name: string }[] }) => body.items.map((p) => p.name);
 
@@ -87,6 +98,25 @@ describe("stock", () => {
     expect(tooMany.body.error.message).toBe("Only 12 in stock, so you can't remove that many");
     expect((await adjust({ setToZero: true })).body).toEqual({ stock: 0 });
     expect((await adjust({})).status).toBe(400);
+  });
+
+  test("ordered units are already out of stock, so they can't be removed", async () => {
+    const shop = await seedShop();
+    const admin = await loginAdmin();
+    const user = await loginUser();
+    const addressId = await addAddress(user.token);
+    await api()
+      .post("/orders")
+      .set(bearer(user.token))
+      .send(orderBody(addressId, String(shop.slot._id), [shop.rice1kg(4)]));
+
+    const res = await api()
+      .post(`/admin/products/${shop.rice._id}/variants/${shop.rice.variants[0]?._id}/stock`)
+      .set(bearer(admin.token))
+      .send({ change: -10 });
+
+    expect(res.status).toBe(409);
+    expect(await stockOf(shop.rice._id)).toBe(6);
   });
 
   test("saving the product form never changes stock", async () => {

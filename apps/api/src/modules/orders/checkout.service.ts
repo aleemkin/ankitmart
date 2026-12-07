@@ -1,15 +1,25 @@
+import { randomInt } from "node:crypto";
+import { type ClientSession, Types } from "mongoose";
 import type {
   CartItemInput,
   CartLine,
   CartLineProblem,
   CartQuote,
+  DeliveryChoice,
   DeliveryType,
+  PlaceOrderBody,
   QuoteBlocker,
+  Settings,
 } from "#shared";
-import { Product } from "../catalog/catalog.models.ts";
-import { isServed } from "../catalog/catalog.service.ts";
+import { AppError, notFound } from "../../lib/errors.ts";
+import { inTransaction, isDuplicateKey } from "../../lib/mongo.ts";
+import { Product, type ProductDoc } from "../catalog/catalog.models.ts";
+import { findBookableSlot, isServed } from "../catalog/catalog.service.ts";
 import { productImage } from "../media/media.service.ts";
 import { getSettings } from "../settings/settings.service.ts";
+import { Address } from "../users/address.model.ts";
+import { Order, type OrderDoc, type OrderItemDoc } from "./order.model.ts";
+import { refused } from "./orders.service.ts";
 
 /** The same product size added twice counts as one line with both quantities. */
 function mergeItems(items: CartItemInput[]): CartItemInput[] {
@@ -22,6 +32,7 @@ function mergeItems(items: CartItemInput[]): CartItemInput[] {
   return [...merged.values()];
 }
 
+// ── Cart ─────────────────────────────────────────────────────────────────────────────────────
 /**
  * Real prices, stock and availability for a cart kept on the phone or in the browser, and
  * whether it can be ordered as it is. Called whenever the cart or checkout opens.
@@ -95,4 +106,211 @@ export async function quoteCart(body: {
     canOrder: blockers.length === 0,
     blockers,
   };
+}
+
+// ── Placing an order ─────────────────────────────────────────────────────────────────────────
+const ORDER_NO_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // no 0/O or 1/I, easy to read out
+const newOrderNo = () =>
+  `AM-${Array.from({ length: 6 }, () => ORDER_NO_CHARS[randomInt(ORDER_NO_CHARS.length)]).join("")}`;
+
+function checkPaymentMethod(settings: Settings, method: PlaceOrderBody["paymentMethod"]): void {
+  if (method === "upi" && (!settings.upiEnabled || !settings.upiVpa)) {
+    throw refused(
+      "PAYMENT_METHOD_UNAVAILABLE",
+      "UPI payment isn't available right now. Please choose pay on delivery.",
+    );
+  }
+  if (method === "cod" && !settings.codEnabled) {
+    throw refused(
+      "PAYMENT_METHOD_UNAVAILABLE",
+      "Pay on delivery isn't available right now. Please pay by UPI.",
+    );
+  }
+}
+
+async function resolveDelivery(
+  choice: DeliveryChoice,
+  settings: Settings,
+): Promise<OrderDoc["delivery"]> {
+  if (choice.type === "express") {
+    if (!settings.expressEnabled) {
+      throw refused(
+        "EXPRESS_UNAVAILABLE",
+        "Express delivery isn't available right now. Please choose a delivery slot.",
+      );
+    }
+    return { type: "express" };
+  }
+
+  const slot =
+    choice.slotId && choice.date ? await findBookableSlot(choice.slotId, choice.date) : null;
+  if (!slot || !choice.date) {
+    throw refused(
+      "SLOT_UNAVAILABLE",
+      "This delivery slot can't be chosen any more. Please choose another one.",
+    );
+  }
+  return {
+    type: "slot",
+    slot: { date: choice.date, label: slot.label, startTime: slot.startTime },
+  };
+}
+
+/** Explains why an item couldn't be taken from stock. */
+async function whyNotOrderable(
+  item: CartItemInput,
+  pincode: string,
+  session: ClientSession,
+): Promise<AppError> {
+  const product: ProductDoc | null = await Product.findById(item.productId).session(session).lean();
+  const variant = product?.variants.find((v) => String(v._id) === item.variantId);
+  const name = product && variant ? `${product.name} (${variant.label})` : "An item in your cart";
+
+  if (!product || !variant || !product.isActive || !variant.isActive) {
+    return refused(
+      "ITEM_UNAVAILABLE",
+      `${name} is no longer sold. Please remove it from your cart.`,
+    );
+  }
+  if (!product.pincodes.includes(pincode)) {
+    return refused(
+      "ITEM_UNAVAILABLE",
+      `${name} isn't delivered to this address. Please remove it.`,
+    );
+  }
+  return refused(
+    "OUT_OF_STOCK",
+    variant.stock === 0
+      ? `${name} is out of stock. Please remove it from your cart.`
+      : `Only ${variant.stock} of ${name} left. Please reduce the quantity.`,
+  );
+}
+
+/**
+ * Places the order. All or nothing, in one transaction: every item's stock is taken only if
+ * there is enough, prices come from the database (never from the client), and the order is
+ * saved. If anything fails, no stock is taken. The same idempotency key returns the same order,
+ * so a double tap or a retry after a network error never orders twice.
+ */
+export async function placeOrder(
+  userId: Types.ObjectId,
+  body: PlaceOrderBody,
+): Promise<{ order: OrderDoc; created: boolean }> {
+  const existing = await findByIdempotencyKey(body.idempotencyKey, userId);
+  if (existing) return { order: existing, created: false };
+
+  const settings = await getSettings();
+  if (!settings.storeOpen) {
+    throw refused("STORE_CLOSED", "The shop is closed right now. Please try again later.");
+  }
+  checkPaymentMethod(settings, body.paymentMethod);
+
+  const address = await Address.findOne({ _id: body.addressId, userId }).lean();
+  if (!address) throw notFound("Address");
+  if (!(await isServed(address.pincode))) {
+    throw refused("PINCODE_NOT_SERVED", "We don't deliver to this address yet.");
+  }
+  const delivery = await resolveDelivery(body.delivery, settings);
+  const items = mergeItems(body.items);
+
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const order = await inTransaction(async (session) => {
+        const orderItems: OrderItemDoc[] = [];
+        for (const item of items) {
+          // Takes the stock only if the item can be ordered and there is enough of it.
+          // `$[v]` names the variant; a plain `$` could point at the matched pincode instead.
+          const product = await Product.findOneAndUpdate(
+            {
+              _id: item.productId,
+              isActive: true,
+              pincodes: address.pincode,
+              variants: {
+                $elemMatch: { _id: item.variantId, isActive: true, stock: { $gte: item.qty } },
+              },
+            },
+            { $inc: { "variants.$[v].stock": -item.qty } },
+            {
+              arrayFilters: [{ "v._id": new Types.ObjectId(item.variantId) }],
+              returnDocument: "after",
+              lean: true,
+              session,
+            },
+          );
+          const variant = product?.variants.find((v) => String(v._id) === item.variantId);
+          if (!product || !variant) throw await whyNotOrderable(item, address.pincode, session);
+
+          orderItems.push({
+            productId: product._id,
+            variantId: variant._id,
+            name: product.name,
+            variantLabel: variant.label,
+            imageId: product.imageIds[0] ?? null,
+            price: variant.price,
+            mrp: variant.mrp,
+            qty: item.qty,
+          });
+        }
+
+        const subtotal = orderItems.reduce((sum, i) => sum + i.price * i.qty, 0);
+        if (subtotal < settings.minOrderValue) {
+          throw refused("BELOW_MIN_ORDER", "Add a few more items to reach the minimum order.");
+        }
+        const expressFee = delivery.type === "express" ? settings.expressFee : 0;
+
+        const [created] = await Order.create(
+          [
+            {
+              orderNo: newOrderNo(),
+              idempotencyKey: body.idempotencyKey,
+              userId,
+              items: orderItems,
+              address: {
+                name: address.name,
+                phone: address.phone,
+                line1: address.line1,
+                ...(address.landmark && { landmark: address.landmark }),
+                pincode: address.pincode,
+                location: address.location,
+              },
+              pincode: address.pincode,
+              delivery,
+              amounts: {
+                subtotal,
+                deliveryFee: settings.deliveryFee,
+                expressFee,
+                total: subtotal + settings.deliveryFee + expressFee,
+              },
+              payment: { method: body.paymentMethod },
+            },
+          ],
+          { session },
+        );
+        if (!created) throw new Error("Order wasn't created");
+        return created.toObject();
+      });
+
+      return { order, created: true };
+    } catch (err) {
+      // The same checkout was sent twice at the same moment: return the order that won.
+      if (isDuplicateKey(err, "idempotencyKey")) {
+        const winner = await findByIdempotencyKey(body.idempotencyKey, userId);
+        if (winner) return { order: winner, created: false };
+      }
+      // Two orders drew the same order number (very rare): draw again.
+      if (isDuplicateKey(err, "orderNo") && attempt < 5) continue;
+      throw err;
+    }
+  }
+}
+
+async function findByIdempotencyKey(
+  idempotencyKey: string,
+  userId: Types.ObjectId,
+): Promise<OrderDoc | null> {
+  const order = await Order.findOne({ idempotencyKey }).lean();
+  if (order && !order.userId.equals(userId)) {
+    throw new AppError(409, "CONFLICT", "Please start checkout again");
+  }
+  return order;
 }

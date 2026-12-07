@@ -8,6 +8,7 @@ export * from "./errors.ts";
 export * from "./images.ts";
 export * from "./money.ts";
 export * from "./order-states.ts";
+export * from "./orders.ts";
 export * from "./pincodes.ts";
 export * from "./products.ts";
 export * from "./settings.ts";

@@ -54,7 +54,7 @@ docs/        requirements and tech stack
 
 - **File names:** `kebab-case.ts`.
 - **Size:** keep files to roughly 250 lines.
-- **API:** `*.routes.ts` only handles HTTP, `*.service.ts` holds the logic, `*.model.ts` the database.
+- **API:** `*.routes.ts` only handles HTTP, `*.service.ts` holds the logic, `*.model.ts` the database. Business rules that refuse a request throw `refused(...)` with a message the customer can read.
 - **Before committing:** `pnpm check`.
 
 ## Adding an API route

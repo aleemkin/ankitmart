@@ -1,12 +1,12 @@
 import { model, Schema, type Types } from "mongoose";
 
-interface GeoPoint {
+export interface GeoPoint {
   type: "Point";
   /** GeoJSON order: [longitude, latitude]. */
   coordinates: [number, number];
 }
 
-const geoPointSchema = new Schema<GeoPoint>(
+export const geoPointSchema = new Schema<GeoPoint>(
   {
     type: { type: String, enum: ["Point"], required: true, default: "Point" },
     coordinates: { type: [Number], required: true },

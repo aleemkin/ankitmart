@@ -1,9 +1,12 @@
 // Builders for the tests: a logged-in customer or admin, and a small catalog to order from.
+import { randomUUID } from "node:crypto";
 import argon2 from "argon2";
 import request from "supertest";
+import type { PlaceOrderBody } from "#shared";
 import { createApp } from "../src/app.ts";
+import { addDays, istDate } from "../src/lib/time.ts";
 import { Admin } from "../src/modules/auth/admin.model.ts";
-import { Category, Pincode, Product } from "../src/modules/catalog/catalog.models.ts";
+import { Category, Pincode, Product, Slot } from "../src/modules/catalog/catalog.models.ts";
 import { DEFAULT_SETTINGS, SettingsModel } from "../src/modules/settings/settings.model.ts";
 
 const app = createApp();
@@ -40,12 +43,14 @@ export async function loginAdmin() {
 
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
-/** The shop with one pincode, one category, and products with stock. */
+/** The shop with one pincode, one category, a slot, and products with stock. */
 export async function seedShop(settings: Partial<typeof DEFAULT_SETTINGS> = {}) {
   await SettingsModel.create({
     key: "main",
     ...DEFAULT_SETTINGS,
     deliveryFee: 2000,
+    expressFee: 3000,
+    expressEnabled: true,
     ...settings,
   });
   await Pincode.create([
@@ -53,6 +58,7 @@ export async function seedShop(settings: Partial<typeof DEFAULT_SETTINGS> = {}) 
     { code: OTHER_PINCODE, area: "Colaba" },
   ]);
   const category = await Category.create({ name: "Staples", slug: "staples" });
+  const slot = await Slot.create({ label: "5–7 PM", startTime: "17:00" });
 
   const rice = await Product.create({
     name: "Basmati Rice",
@@ -87,6 +93,7 @@ export async function seedShop(settings: Partial<typeof DEFAULT_SETTINGS> = {}) 
 
   return {
     category,
+    slot,
     rice,
     salt,
     colabaOnly,
@@ -97,7 +104,7 @@ export async function seedShop(settings: Partial<typeof DEFAULT_SETTINGS> = {}) 
   };
 }
 
-export async function addAddress(token: string) {
+export async function addAddress(token: string, pincode = PINCODE) {
   const res = await api()
     .post("/addresses")
     .set(bearer(token))
@@ -106,9 +113,31 @@ export async function addAddress(token: string) {
       name: "Asha Rao",
       phone: "+919876543210",
       line1: "12 Marine Drive, Flat 3",
-      pincode: PINCODE,
+      pincode,
       location: { lat: 18.94, lng: 72.82 },
     });
   if (res.status !== 201) throw new Error(`Address failed: ${JSON.stringify(res.body)}`);
   return res.body.id as string;
+}
+
+/** A checkout body for tomorrow's slot, paid on delivery, unless changed. */
+export function orderBody(
+  addressId: string,
+  slotId: string,
+  items: PlaceOrderBody["items"],
+  extra: Partial<PlaceOrderBody> = {},
+): PlaceOrderBody {
+  return {
+    idempotencyKey: randomUUID(),
+    addressId,
+    items,
+    delivery: { type: "slot", slotId, date: addDays(istDate(), 1) },
+    paymentMethod: "cod",
+    ...extra,
+  };
+}
+
+export async function stockOf(productId: unknown, variantIndex = 0): Promise<number> {
+  const product = await Product.findById(productId).lean();
+  return product?.variants[variantIndex]?.stock ?? -1;
 }

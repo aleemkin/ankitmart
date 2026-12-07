@@ -37,7 +37,7 @@ interface RouteDefinition<
   A extends AuthKind | undefined,
 > {
   method: Method;
-  /** Express-style path. */
+  /** Express-style path, such as `/orders/:id`. */
   path: string;
   summary: string;
   tags: string[];

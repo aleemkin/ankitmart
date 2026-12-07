@@ -94,7 +94,7 @@ export const ProductInput = z
     imageIds: z.array(ImageId).max(8).default([]),
     pincodes: z.array(PincodeCode).min(1, "Choose at least one pincode"),
     isActive: z.boolean().default(true),
-    /** Variants are never deleted, only switched off. */
+    /** Variants are never deleted, only switched off, so past orders always make sense. */
     variants: z.array(VariantInput).min(1, "Add at least one size").max(20),
   })
   .meta({ id: "ProductInput" });
@@ -104,7 +104,7 @@ export const StockAdjustBody = z
   .object({
     /** Units to add (positive) or remove (negative). */
     change: z.number().int().optional(),
-    /** Removes all the stock. */
+    /** Removes all the stock that isn't in an order. */
     setToZero: z.literal(true).optional(),
   })
   .refine((b) => (b.change !== undefined) !== (b.setToZero !== undefined), {

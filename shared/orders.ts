@@ -1,0 +1,98 @@
+import { z } from "zod";
+import { CartItemInput } from "./cart.ts";
+import {
+  DateOnly,
+  Id,
+  IsoDateTime,
+  LatLng,
+  Paise,
+  PincodeCode,
+  pageOf,
+  Quantity,
+} from "./common.ts";
+import { DeliveryType, PaymentMethod } from "./order-states.ts";
+
+export const DeliveryChoice = z
+  .object({
+    type: DeliveryType,
+    /** For a slot delivery: which slot, on which day. */
+    slotId: Id.optional(),
+    date: DateOnly.optional(),
+  })
+  .refine((d) => d.type === "express" || (d.slotId && d.date), {
+    message: "Choose a delivery slot",
+    path: ["slotId"],
+  })
+  .meta({ id: "DeliveryChoice" });
+export type DeliveryChoice = z.infer<typeof DeliveryChoice>;
+
+export const PlaceOrderBody = z
+  .object({
+    /** A UUID made when checkout opens. Sending the same one again returns the same order. */
+    idempotencyKey: z.uuid(),
+    addressId: Id,
+    items: z.array(CartItemInput).min(1).max(100),
+    delivery: DeliveryChoice,
+    paymentMethod: PaymentMethod,
+  })
+  .meta({ id: "PlaceOrderBody" });
+export type PlaceOrderBody = z.infer<typeof PlaceOrderBody>;
+
+const OrderItem = z
+  .object({
+    productId: Id,
+    variantId: Id,
+    name: z.string(),
+    variantLabel: z.string(),
+    image: z.url().nullable(),
+    price: Paise,
+    mrp: Paise,
+    qty: Quantity,
+  })
+  .meta({ id: "OrderItem" });
+
+const OrderAddress = z
+  .object({
+    name: z.string(),
+    phone: z.string(),
+    line1: z.string(),
+    landmark: z.string().optional(),
+    pincode: PincodeCode,
+    location: LatLng,
+  })
+  .meta({ id: "OrderAddress" });
+
+const OrderDelivery = z
+  .object({
+    type: DeliveryType,
+    slot: z.object({ date: DateOnly, label: z.string(), startTime: z.string() }).optional(),
+  })
+  .meta({ id: "OrderDelivery" });
+
+const OrderAmounts = z
+  .object({
+    subtotal: Paise,
+    deliveryFee: Paise,
+    expressFee: Paise,
+    total: Paise,
+  })
+  .meta({ id: "OrderAmounts" });
+
+const OrderPayment = z.object({ method: PaymentMethod }).meta({ id: "OrderPayment" });
+
+export const Order = z
+  .object({
+    id: Id,
+    orderNo: z.string(),
+    items: z.array(OrderItem),
+    address: OrderAddress,
+    delivery: OrderDelivery,
+    amounts: OrderAmounts,
+    payment: OrderPayment,
+    createdAt: IsoDateTime,
+  })
+  .meta({ id: "Order" });
+export type Order = z.infer<typeof Order>;
+
+export const OrderPage = pageOf(Order, "OrderPage");
+export type OrderPage = z.infer<typeof OrderPage>;

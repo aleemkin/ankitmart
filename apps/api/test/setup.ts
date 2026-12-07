@@ -24,7 +24,7 @@ beforeAll(async () => {
     throw new Error("The API tests need MongoDB. Start it with `pnpm db:up`.");
   }
   await mongoose.connection.dropDatabase();
-  // The unique indexes are part of what is being tested.
+  // The unique indexes are part of what is being tested (double orders).
   await mongoose.connection.syncIndexes();
 });
 

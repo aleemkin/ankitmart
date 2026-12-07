@@ -200,3 +200,17 @@ export async function deliveryOptions(now: Date = new Date()): Promise<DeliveryO
     express: { enabled: settings.expressEnabled, fee: settings.expressFee },
   };
 }
+
+/** Whether a slot can still be chosen for this date. */
+export async function findBookableSlot(
+  slotId: string,
+  date: string,
+  now: Date = new Date(),
+): Promise<SlotDoc | null> {
+  const today = istDate(now);
+  if (date !== today && date !== addDays(today, 1)) return null;
+  const slot = await Slot.findOne({ _id: slotId, isActive: true }).lean();
+  if (!slot) return null;
+  if (date === today && slot.startTime <= istTime(now)) return null;
+  return slot;
+}

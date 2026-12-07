@@ -186,7 +186,7 @@ defineRoute(catalogAdminRouter, {
 defineRoute(catalogAdminRouter, {
   method: "post",
   path: "/admin/products/:id/variants/:variantId/stock",
-  summary: "Add or remove stock, or set it to 0",
+  summary: "Add or remove stock that isn't in an order, or set it to 0",
   tags: ["Admin: catalog"],
   auth: "admin",
   params: z.object({ id: Id, variantId: Id }),
