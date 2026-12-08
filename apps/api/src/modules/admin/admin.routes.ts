@@ -1,8 +1,20 @@
 import { Router } from "express";
 import { z } from "zod";
-import { AdminNotificationList, FcmTokenBody, Id, LatLng, LocationUpdateResult, Ok } from "#shared";
+import {
+  AdminNotificationList,
+  Customer,
+  CustomerPage,
+  CustomerQuery,
+  FcmTokenBody,
+  Id,
+  LatLng,
+  LocationUpdateResult,
+  Ok,
+  UpdateCustomerBody,
+} from "#shared";
 import { objectId } from "../../lib/mongo.ts";
 import { defineRoute } from "../../lib/route.ts";
+import { listCustomers, setBlocked } from "./customers.service.ts";
 import { stopSharingLocation, updateAdminLocation } from "./location.service.ts";
 import {
   addPushToken,
@@ -93,4 +105,29 @@ defineRoute(adminRouter, {
     await stopSharingLocation();
     return { ok: true };
   },
+});
+
+// ── Customers ────────────────────────────────────────────────────────────────────────────────
+
+defineRoute(adminRouter, {
+  method: "get",
+  path: "/admin/customers",
+  summary: "Customers, newest first, with their number of orders",
+  tags: ["Admin: customers"],
+  auth: "admin",
+  query: CustomerQuery,
+  response: CustomerPage,
+  handler: ({ query }) => listCustomers(query),
+});
+
+defineRoute(adminRouter, {
+  method: "patch",
+  path: "/admin/customers/:id",
+  summary: "Block or unblock a customer. Blocking logs them out at once",
+  tags: ["Admin: customers"],
+  auth: "admin",
+  params: ById,
+  body: UpdateCustomerBody,
+  response: Customer,
+  handler: ({ params, body }) => setBlocked(objectId(params.id, "Customer"), body.isBlocked),
 });

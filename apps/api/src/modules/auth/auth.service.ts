@@ -14,6 +14,9 @@ interface NewSession {
   refreshToken: string;
 }
 
+const blocked = () =>
+  new AppError(403, "ACCOUNT_BLOCKED", "Your account is blocked. Please call the shop.");
+
 export async function createSession(
   ownerType: OwnerType,
   ownerId: Types.ObjectId,
@@ -44,6 +47,13 @@ export async function refreshSession(
   );
   if (!session) throw unauthorized();
 
+  if (ownerType === "user") {
+    const user = await User.findById(session.ownerId, { isBlocked: 1 }).lean();
+    if (!user || user.isBlocked) {
+      await Session.deleteOne({ _id: session._id });
+      throw user ? blocked() : unauthorized();
+    }
+  }
   return { sessionId: String(session._id), ownerId: session.ownerId };
 }
 
@@ -77,6 +87,7 @@ export async function loginWithFirebase(idToken: string): Promise<UserDoc> {
     )) ??
     (await createUser(uid, phone));
 
+  if (user.isBlocked) throw blocked();
   return user;
 }
 

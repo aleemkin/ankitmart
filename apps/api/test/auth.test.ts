@@ -73,6 +73,23 @@ describe("customer login", () => {
 
     expect(res.status).toBe(403);
   });
+
+  test("a blocked customer is logged out and can't log back in", async () => {
+    const user = await loginUser();
+    const admin = await loginAdmin();
+
+    await api()
+      .patch(`/admin/customers/${user.userId}`)
+      .set(bearer(admin.token))
+      .send({ isBlocked: true });
+
+    expect((await api().get("/me").set(bearer(user.token))).status).toBe(401);
+    const login = await api()
+      .post("/auth/firebase")
+      .send({ idToken: "phone:+919876543210", client: "app" });
+    expect(login.status).toBe(403);
+    expect(login.body.error.code).toBe("ACCOUNT_BLOCKED");
+  });
 });
 
 describe("admin login", () => {

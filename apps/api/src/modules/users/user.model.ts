@@ -8,6 +8,7 @@ export interface UserDoc {
   name: string;
   /** Push tokens of the customer's Android app installs. */
   fcmTokens: string[];
+  isBlocked: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -18,6 +19,7 @@ const userSchema = new Schema<UserDoc>(
     phone: { type: String, required: true, unique: true },
     name: { type: String, default: "", trim: true },
     fcmTokens: { type: [String], default: [] },
+    isBlocked: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

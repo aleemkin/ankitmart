@@ -18,6 +18,7 @@ export const ErrorCode = z
     // Login
     "UNAUTHORIZED",
     "FORBIDDEN",
+    "ACCOUNT_BLOCKED",
     // Ordering
     "STORE_CLOSED",
     "PINCODE_NOT_SERVED",

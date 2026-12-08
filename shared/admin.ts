@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DateOnly, Id, IsoDateTime, PageQuery, pageOf } from "./common.ts";
+import { DateOnly, Id, IsoDateTime, PageQuery, Phone, pageOf } from "./common.ts";
 import { CollectedVia, OrderStatus } from "./order-states.ts";
 import { Order } from "./orders.ts";
 
@@ -82,3 +82,29 @@ export const AdminNotificationList = z
   .object({ items: z.array(AdminNotification) })
   .meta({ id: "AdminNotificationList" });
 export type AdminNotificationList = z.infer<typeof AdminNotificationList>;
+
+export const Customer = z
+  .object({
+    id: Id,
+    name: z.string(),
+    phone: Phone,
+    isBlocked: z.boolean(),
+    orderCount: z.number().int(),
+    createdAt: IsoDateTime,
+  })
+  .meta({ id: "Customer" });
+export type Customer = z.infer<typeof Customer>;
+
+export const CustomerPage = pageOf(Customer, "CustomerPage");
+export type CustomerPage = z.infer<typeof CustomerPage>;
+
+export const CustomerQuery = PageQuery.extend({
+  /** Search by name or phone. */
+  q: z.string().trim().max(60).optional(),
+});
+export type CustomerQuery = z.infer<typeof CustomerQuery>;
+
+export const UpdateCustomerBody = z
+  .object({ isBlocked: z.boolean() })
+  .meta({ id: "UpdateCustomerBody" });
+export type UpdateCustomerBody = z.infer<typeof UpdateCustomerBody>;

@@ -2,7 +2,7 @@ import { model, Schema, type Types } from "mongoose";
 
 export type OwnerType = "user" | "admin";
 
-/** One logged-in device. Logging out removes its session. */
+/** One logged-in device. Logging out or blocking an account removes its sessions. */
 interface SessionDoc {
   _id: Types.ObjectId;
   ownerId: Types.ObjectId;

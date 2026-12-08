@@ -13,7 +13,7 @@ interface AccessClaims {
   /** The user's or admin's id. */
   sub: string;
   kind: OwnerType;
-  /** The session id, so logging out takes effect at once. */
+  /** The session id, so logging out or blocking takes effect at once. */
   sid: string;
 }
 

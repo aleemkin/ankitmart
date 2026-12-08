@@ -19,7 +19,7 @@ export interface AdminAuth {
 
 /**
  * Checks the `Authorization: Bearer <access token>` header and that its session still exists,
- * so logging out takes effect at once. Puts the result in res.locals.auth.
+ * so logging out or blocking a customer takes effect at once. Puts the result in res.locals.auth.
  */
 export function authenticate(kind: AuthKind): RequestHandler {
   return async (req, res, next) => {
