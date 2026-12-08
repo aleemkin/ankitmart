@@ -149,10 +149,11 @@ Banner    { image:{mobile,desktop}, title?, link:{ type:'none'|'category'|'produ
 
 Slot      { label:'5–7 PM', startTime:'17:00', isActive }
 
-Order     { orderNo:'AM-7K3F9Q' (unique), idempotencyKey (unique), userId,
+Order     { orderNo:'AM-7K3F9Q' (unique), idempotencyKey (unique), userId (null after account deletion),
             items:[{ productId, variantId, name, variantLabel, image, price, mrp, qty }],  // copied when ordered
             address:{…copied…}, pincode,
-            delivery:{ type:'slot'|'express', slot?:{ date, label } },  // slot only when type is 'slot'
+            deliveryDate,  // India date it's due: the slot's date, or the day an Express order was placed
+            delivery:{ type:'slot'|'express', slot?:{ date, label, startTime } },  // slot only when type is 'slot'
             amounts:{ subtotal, deliveryFee, expressFee, total },
             payment:{ method:'cod'|'upi',
                       status:'pending'|'submitted'|'verified'|'rejected'|'collected',
@@ -163,7 +164,7 @@ Order     { orderNo:'AM-7K3F9Q' (unique), idempotencyKey (unique), userId,
 Settings  { single document: shopName, upiVpa, codEnabled, upiEnabled, expressEnabled,
             minOrderValue, deliveryFee, expressFee, storeOpen }
 
-AdminLocation { single document: location:{ type:'Point', coordinates:[lng,lat] }, isSharing, updatedAt }
+AdminLocation { single document: lat, lng, isSharing, updatedAt }  // only the latest position
 
 AdminNotification { type:'new_order'|'utr_submitted'|'customer_cancelled', orderId, orderNo, createdAt }
                   // shown in the website admin panel; deleted on Dismiss or Remove all
@@ -175,8 +176,8 @@ The cart is stored on the device (`shared_preferences` in the app, `localStorage
 
 | Group | Routes |
 |---|---|
-| Auth | `POST /auth/firebase` · `POST /auth/refresh` · `POST /auth/logout` · `POST /admin/auth/login` |
-| Public | `GET /pincodes/check/:code` · `GET /banners` · `GET /categories` · `GET /products?pincode&category&q&page` (no `pincode` = all products) · `GET /products/:slug?pincode` · `GET /slots` · `GET /settings/public` · `GET /media/*` |
-| Customer | `GET/PATCH/DELETE /me` · `POST /me/fcm-token` (app only) · `GET/POST/PATCH/DELETE /addresses` · `POST /cart/quote` · `POST /orders` · `GET /orders` · `GET /orders/:id` · `POST /orders/:id/payment` · `POST /orders/:id/cancel` · `GET /orders/:id/tracking` (only while out for delivery) |
-| Admin: catalog | Create, edit and list for `/admin/products`, `/admin/categories`, `/admin/pincodes`, `/admin/banners`, `/admin/slots` · `POST /admin/products/:id/variants/:variantId/stock` (+/− adjustment or set to 0) · `POST /admin/uploads` · `GET/PATCH /admin/settings` · `POST /admin/fcm-token` (app only) |
-| Admin: orders | `GET /admin/orders?status&date` · `GET /admin/deliveries/today` · `PATCH /admin/orders/:id/status` · `POST /admin/orders/:id/payment/verify` · `POST /admin/orders/:id/payment/reject` · `POST /admin/orders/:id/deliver` · `GET /admin/refunds` · `POST /admin/orders/:id/refund` (mark done) · `POST /admin/location` · `DELETE /admin/location` (stop sharing) · `GET /admin/notifications` · `DELETE /admin/notifications/:id` (dismiss) · `DELETE /admin/notifications` (remove all) · `GET /admin/customers` |
+| Auth | `POST /auth/firebase` · `POST /auth/refresh` · `POST /auth/logout` · `POST /admin/auth/login` · `POST /admin/auth/refresh` · `POST /admin/auth/logout` |
+| Public | `GET /pincodes/check/:code` · `GET /banners` · `GET /categories` · `GET /products?pincode&category&q&page` (no `pincode` = all products) · `GET /products/:slug?pincode` · `GET /slots` · `GET /settings/public` · `POST /cart/quote` · `GET /media/*` |
+| Customer | `GET/PATCH/DELETE /me` · `GET /me/deletion` (can the account be deleted now) · `POST /me/fcm-token` (app only) · `GET/POST/PATCH/DELETE /addresses` · `POST /orders` · `GET /orders` · `GET /orders/:id` · `POST /orders/:id/payment` (the UTR) · `POST /orders/:id/cancel` · `GET /orders/:id/tracking` (only while out for delivery) |
+| Admin: catalog | `GET` (list) · `POST` (create) · `PUT /:id` (save the whole form) for `/admin/products`, `/admin/categories`, `/admin/banners`, `/admin/slots` · `GET /admin/products/:id` · `GET/POST /admin/pincodes` · `PATCH /admin/pincodes/:code` · `POST /admin/products/:id/variants/:variantId/stock` (+/− adjustment or set to 0) · `POST /admin/uploads?kind` · `GET/PATCH /admin/settings` · `POST /admin/fcm-token` (app only) |
+| Admin: orders | `GET /admin/orders?status&date` · `GET /admin/orders/:id` · `GET /admin/deliveries/today` · `PATCH /admin/orders/:id/status` · `POST /admin/orders/:id/payment/verify` · `POST /admin/orders/:id/payment/reject` · `POST /admin/orders/:id/deliver` · `GET /admin/refunds` · `POST /admin/orders/:id/refund` (mark done) · `POST /admin/location` · `DELETE /admin/location` (stop sharing) · `GET /admin/notifications` · `DELETE /admin/notifications/:id` (dismiss) · `DELETE /admin/notifications` (remove all) · `GET /admin/customers?q` · `PATCH /admin/customers/:id` (block or unblock) |
