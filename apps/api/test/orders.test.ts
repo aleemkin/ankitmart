@@ -419,6 +419,44 @@ describe("admin order flow", () => {
   });
 });
 
+describe("tracking", () => {
+  test("shows the admin's position only while the order is out for delivery", async () => {
+    const { shop, user, addressId, place } = await customer();
+    const admin = await loginAdmin();
+    const order = await place(orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]));
+    const track = () => api().get(`/orders/${order.body.id}/tracking`).set(bearer(user.token));
+
+    expect((await track()).status).toBe(409);
+
+    const idle = await api()
+      .post("/admin/location")
+      .set(bearer(admin.token))
+      .send({ lat: 18.93, lng: 72.83 });
+    expect(idle.body).toEqual({ keepSharing: false });
+
+    await api()
+      .patch(`/admin/orders/${order.body.id}/status`)
+      .set(bearer(admin.token))
+      .send({ status: "out_for_delivery" });
+    const sharing = await api()
+      .post("/admin/location")
+      .set(bearer(admin.token))
+      .send({ lat: 18.931, lng: 72.831 });
+    expect(sharing.body).toEqual({ keepSharing: true });
+
+    const res = await track();
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      sharing: true,
+      location: { lat: 18.931, lng: 72.831 },
+      destination: { lat: 18.94, lng: 72.82 },
+    });
+
+    await api().delete("/admin/location").set(bearer(admin.token));
+    expect((await track()).body).toMatchObject({ sharing: false, location: null });
+  });
+});
+
 test("an order in another pincode is listed for that customer only", async () => {
   const shop = await seedShop();
   const user = await loginUser();

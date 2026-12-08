@@ -53,6 +53,14 @@ export const RefundDoneBody = z
   .meta({ id: "RefundDoneBody" });
 export type RefundDoneBody = z.infer<typeof RefundDoneBody>;
 
+export const LocationUpdateResult = z
+  .object({
+    /** False when no orders are out for delivery, so the app can stop sharing. */
+    keepSharing: z.boolean(),
+  })
+  .meta({ id: "LocationUpdateResult" });
+export type LocationUpdateResult = z.infer<typeof LocationUpdateResult>;
+
 export const AdminNotificationType = z
   .enum(["new_order", "utr_submitted", "customer_cancelled"])
   .meta({ id: "AdminNotificationType" });

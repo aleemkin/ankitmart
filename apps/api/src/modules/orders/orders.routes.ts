@@ -10,10 +10,12 @@ import {
   PageQuery,
   PlaceOrderBody,
   SubmitPaymentBody,
+  Tracking,
 } from "#shared";
 import { objectId } from "../../lib/mongo.ts";
 import { orderLimit } from "../../lib/rate-limit.ts";
 import { defineRoute } from "../../lib/route.ts";
+import { trackOrder } from "../admin/location.service.ts";
 import { placeOrder, quoteCart } from "./checkout.service.ts";
 import { toOrders } from "./order.mapper.ts";
 import { cancelMyOrder, getMyOrder, listMyOrders, submitUpiPayment } from "./orders.service.ts";
@@ -100,4 +102,15 @@ defineRoute(ordersRouter, {
   response: Order,
   handler: async ({ auth, params, body }) =>
     one(await cancelMyOrder(objectId(auth.userId), objectId(params.id, "Order"), body.reason)),
+});
+
+defineRoute(ordersRouter, {
+  method: "get",
+  path: "/orders/:id/tracking",
+  summary: "Where the delivery is, while the order is out for delivery",
+  tags: ["Orders"],
+  auth: "user",
+  params: ById,
+  response: Tracking,
+  handler: ({ auth, params }) => trackOrder(objectId(auth.userId), objectId(params.id, "Order")),
 });

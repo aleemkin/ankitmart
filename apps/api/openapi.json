@@ -170,6 +170,36 @@
           "customer_cancelled"
         ]
       },
+      "LocationUpdateResult": {
+        "type": "object",
+        "properties": {
+          "keepSharing": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "keepSharing"
+        ]
+      },
+      "LatLng": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
       "UserSession": {
         "type": "object",
         "properties": {
@@ -371,7 +401,14 @@
             "type": "boolean"
           },
           "pin": {
-            "$ref": "#/components/schemas/LatLng"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LatLng"
+              },
+              {
+                "nullable": true
+              }
+            ]
           }
         },
         "required": [
@@ -379,26 +416,6 @@
           "area",
           "isActive",
           "pin"
-        ]
-      },
-      "LatLng": {
-        "type": "object",
-        "nullable": true,
-        "properties": {
-          "lat": {
-            "type": "number",
-            "minimum": -90,
-            "maximum": 90
-          },
-          "lng": {
-            "type": "number",
-            "minimum": -180,
-            "maximum": 180
-          }
-        },
-        "required": [
-          "lat",
-          "lng"
         ]
       },
       "CreatePincodeBody": {
@@ -435,7 +452,14 @@
             "type": "boolean"
           },
           "pin": {
-            "$ref": "#/components/schemas/LatLng"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LatLng"
+              },
+              {
+                "nullable": true
+              }
+            ]
           }
         }
       },
@@ -1015,7 +1039,14 @@
             "type": "string"
           },
           "pin": {
-            "$ref": "#/components/schemas/LatLng"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LatLng"
+              },
+              {
+                "nullable": true
+              }
+            ]
           }
         },
         "required": [
@@ -1974,6 +2005,38 @@
           }
         }
       },
+      "Tracking": {
+        "type": "object",
+        "properties": {
+          "sharing": {
+            "type": "boolean"
+          },
+          "location": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LatLng"
+              },
+              {
+                "nullable": true
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/LatLng"
+          }
+        },
+        "required": [
+          "sharing",
+          "location",
+          "updatedAt",
+          "destination"
+        ]
+      },
       "Settings": {
         "type": "object",
         "properties": {
@@ -2335,6 +2398,83 @@
             "required": true,
             "name": "id",
             "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/location": {
+      "post": {
+        "summary": "The admin's position while delivering (about every 20 seconds)",
+        "tags": [
+          "Admin: delivery"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LatLng"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationUpdateResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Stop sharing the admin's position",
+        "tags": [
+          "Admin: delivery"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
           }
         ],
         "responses": {
@@ -4470,6 +4610,52 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/tracking": {
+      "get": {
+        "summary": "Where the delivery is, while the order is out for delivery",
+        "tags": [
+          "Orders"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tracking"
                 }
               }
             }

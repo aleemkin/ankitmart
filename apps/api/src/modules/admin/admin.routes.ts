@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { z } from "zod";
-import { AdminNotificationList, FcmTokenBody, Id, Ok } from "#shared";
+import { AdminNotificationList, FcmTokenBody, Id, LatLng, LocationUpdateResult, Ok } from "#shared";
 import { objectId } from "../../lib/mongo.ts";
 import { defineRoute } from "../../lib/route.ts";
+import { stopSharingLocation, updateAdminLocation } from "./location.service.ts";
 import {
   addPushToken,
   clearAdminNotifications,
@@ -64,6 +65,32 @@ defineRoute(adminRouter, {
   response: Ok,
   handler: async () => {
     await clearAdminNotifications();
+    return { ok: true };
+  },
+});
+
+// ── Live location while delivering ───────────────────────────────────────────────────────────
+
+defineRoute(adminRouter, {
+  method: "post",
+  path: "/admin/location",
+  summary: "The admin's position while delivering (about every 20 seconds)",
+  tags: ["Admin: delivery"],
+  auth: "admin",
+  body: LatLng,
+  response: LocationUpdateResult,
+  handler: async ({ body }) => ({ keepSharing: await updateAdminLocation(body) }),
+});
+
+defineRoute(adminRouter, {
+  method: "delete",
+  path: "/admin/location",
+  summary: "Stop sharing the admin's position",
+  tags: ["Admin: delivery"],
+  auth: "admin",
+  response: Ok,
+  handler: async () => {
+    await stopSharingLocation();
     return { ok: true };
   },
 });

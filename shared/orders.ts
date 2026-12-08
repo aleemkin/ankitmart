@@ -146,3 +146,14 @@ export const CancelOrderBody = z
   .object({ reason: z.string().trim().max(200).optional() })
   .meta({ id: "CancelOrderBody" });
 export type CancelOrderBody = z.infer<typeof CancelOrderBody>;
+
+export const Tracking = z
+  .object({
+    /** False when the admin isn't sharing their location right now. */
+    sharing: z.boolean(),
+    location: LatLng.nullable(),
+    updatedAt: IsoDateTime.nullable(),
+    destination: LatLng,
+  })
+  .meta({ id: "Tracking" });
+export type Tracking = z.infer<typeof Tracking>;
