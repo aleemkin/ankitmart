@@ -65,7 +65,8 @@ const OrderAddress = z
     line1: z.string(),
     landmark: z.string().optional(),
     pincode: PincodeCode,
-    location: LatLng,
+    /** Missing only for orders of a deleted account. */
+    location: LatLng.nullable(),
   })
   .meta({ id: "OrderAddress" });
 
@@ -153,7 +154,7 @@ export const Tracking = z
     sharing: z.boolean(),
     location: LatLng.nullable(),
     updatedAt: IsoDateTime.nullable(),
-    destination: LatLng,
+    destination: LatLng.nullable(),
   })
   .meta({ id: "Tracking" });
 export type Tracking = z.infer<typeof Tracking>;

@@ -9,6 +9,15 @@ export const FcmTokenBody = z
   .meta({ id: "FcmTokenBody" });
 export type FcmTokenBody = z.infer<typeof FcmTokenBody>;
 
+/** Whether the customer can delete their account now, and if not, why. */
+export const AccountDeletionStatus = z
+  .object({
+    allowed: z.boolean(),
+    reason: z.string().optional(),
+  })
+  .meta({ id: "AccountDeletionStatus" });
+export type AccountDeletionStatus = z.infer<typeof AccountDeletionStatus>;
+
 export const AddressInput = z
   .object({
     /** Such as "Home" or "Work". */

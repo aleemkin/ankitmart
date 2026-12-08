@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import {
+  AccountDeletionStatus,
   Address,
   AddressInput,
   AddressList,
@@ -14,7 +15,9 @@ import { objectId } from "../../lib/mongo.ts";
 import { defineRoute } from "../../lib/route.ts";
 import {
   createAddress,
+  deleteAccount,
   deleteAddress,
+  deletionStatus,
   getMe,
   listAddresses,
   savePushToken,
@@ -59,6 +62,29 @@ defineRoute(usersRouter, {
   response: Ok,
   handler: async ({ auth, body }) => {
     await savePushToken(objectId(auth.userId), body.token);
+    return { ok: true };
+  },
+});
+
+defineRoute(usersRouter, {
+  method: "get",
+  path: "/me/deletion",
+  summary: "Whether the customer can delete their account now",
+  tags: ["Account"],
+  auth: "user",
+  response: AccountDeletionStatus,
+  handler: ({ auth }) => deletionStatus(objectId(auth.userId)),
+});
+
+defineRoute(usersRouter, {
+  method: "delete",
+  path: "/me",
+  summary: "Delete the customer's account",
+  tags: ["Account"],
+  auth: "user",
+  response: Ok,
+  handler: async ({ auth }) => {
+    await deleteAccount(objectId(auth.userId));
     return { ok: true };
   },
 });

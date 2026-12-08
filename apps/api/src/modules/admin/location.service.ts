@@ -34,7 +34,7 @@ export async function trackOrder(
     throw new AppError(409, "INVALID_STATE", "You can track your order once it's out for delivery");
   }
 
-  const destination = fromGeoPoint(order.address.location);
+  const destination = order.address.location ? fromGeoPoint(order.address.location) : null;
   const admin = await AdminLocation.findOne({ key: "main" }).lean();
   const fresh = admin?.isSharing && Date.now() - admin.updatedAt.getTime() < STALE_AFTER_MS;
   if (!admin || !fresh) return { sharing: false, location: null, updatedAt: null, destination };

@@ -31,6 +31,7 @@ export const ErrorCode = z
     // Orders and payments that are in the wrong state for the action
     "INVALID_STATE",
     "UTR_ALREADY_USED",
+    "ACCOUNT_DELETION_BLOCKED",
   ])
   .meta({ id: "ErrorCode" });
 export type ErrorCode = z.infer<typeof ErrorCode>;

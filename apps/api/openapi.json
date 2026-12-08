@@ -84,7 +84,8 @@
           "EXPRESS_UNAVAILABLE",
           "PAYMENT_METHOD_UNAVAILABLE",
           "INVALID_STATE",
-          "UTR_ALREADY_USED"
+          "UTR_ALREADY_USED",
+          "ACCOUNT_DELETION_BLOCKED"
         ]
       },
       "FieldIssue": {
@@ -1411,6 +1412,7 @@
             "properties": {
               "id": {
                 "type": "string",
+                "nullable": true,
                 "pattern": "^[a-f0-9]{24}$"
               },
               "name": {
@@ -1519,7 +1521,14 @@
             "pattern": "^[1-9]\\d{5}$"
           },
           "location": {
-            "$ref": "#/components/schemas/LatLng"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LatLng"
+              },
+              {
+                "nullable": true
+              }
+            ]
           }
         },
         "required": [
@@ -2099,7 +2108,14 @@
             "format": "date-time"
           },
           "destination": {
-            "$ref": "#/components/schemas/LatLng"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LatLng"
+              },
+              {
+                "nullable": true
+              }
+            ]
           }
         },
         "required": [
@@ -2227,6 +2243,20 @@
         },
         "required": [
           "name"
+        ]
+      },
+      "AccountDeletionStatus": {
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "allowed"
         ]
       },
       "AddressList": {
@@ -5038,6 +5068,39 @@
             }
           }
         }
+      },
+      "delete": {
+        "summary": "Delete the customer's account",
+        "tags": [
+          "Account"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/me/fcm-token": {
@@ -5067,6 +5130,41 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/deletion": {
+      "get": {
+        "summary": "Whether the customer can delete their account now",
+        "tags": [
+          "Account"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionStatus"
                 }
               }
             }

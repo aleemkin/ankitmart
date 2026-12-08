@@ -1,8 +1,11 @@
 import type { Types } from "mongoose";
-import type { Address as AddressDto, AddressInput, Me } from "#shared";
-import { notFound, unauthorized } from "../../lib/errors.ts";
+import type { AccountDeletionStatus, Address as AddressDto, AddressInput, Me } from "#shared";
+import { AppError, notFound, unauthorized } from "../../lib/errors.ts";
+import { deleteFirebaseUser } from "../../lib/firebase.ts";
 import { inTransaction, iso } from "../../lib/mongo.ts";
 import { addPushToken } from "../admin/notifications.service.ts";
+import { Session } from "../auth/session.model.ts";
+import { Order } from "../orders/order.model.ts";
 import { Address, type AddressDoc, fromGeoPoint, toGeoPoint } from "./address.model.ts";
 import { User, type UserDoc } from "./user.model.ts";
 
@@ -119,4 +122,63 @@ export async function deleteAddress(
         await Address.updateOne({ _id: next._id }, { $set: { isDefault: true } }, { session });
     }
   });
+}
+
+// ── Account deletion ─────────────────────────────────────────────────────────────────────────
+
+export async function deletionStatus(userId: Types.ObjectId): Promise<AccountDeletionStatus> {
+  const inProgress = await Order.exists({ userId, status: { $nin: ["delivered", "cancelled"] } });
+  if (inProgress) {
+    return {
+      allowed: false,
+      reason:
+        "You have an order in progress. You can delete your account once it's delivered or cancelled.",
+    };
+  }
+  const refundPending = await Order.exists({ userId, "payment.refund.status": "pending" });
+  if (refundPending) {
+    return {
+      allowed: false,
+      reason: "We're still sending you a refund. You can delete your account once it's done.",
+    };
+  }
+  return { allowed: true };
+}
+
+/**
+ * Deletes the customer's account. Past orders stay for the shop's records, without the
+ * customer's name, phone or address.
+ */
+export async function deleteAccount(userId: Types.ObjectId): Promise<void> {
+  const user = await getMe(userId);
+  const status = await deletionStatus(userId);
+  if (!status.allowed) throw new AppError(409, "ACCOUNT_DELETION_BLOCKED", status.reason ?? "");
+
+  await inTransaction(async (session) => {
+    // Checked again inside the transaction, in case an order was placed a moment ago.
+    if (
+      await Order.exists({ userId, status: { $nin: ["delivered", "cancelled"] } }).session(session)
+    ) {
+      throw new AppError(409, "ACCOUNT_DELETION_BLOCKED", "You have an order in progress.");
+    }
+    await Order.updateMany(
+      { userId },
+      {
+        $set: {
+          userId: null,
+          "address.name": "Deleted customer",
+          "address.phone": "",
+          "address.line1": "",
+          "address.location": null,
+        },
+        $unset: { "address.landmark": "" },
+      },
+      { session },
+    );
+    await Address.deleteMany({ userId }, { session });
+    await Session.deleteMany({ ownerId: userId, ownerType: "user" }, { session });
+    await User.deleteOne({ _id: userId }, { session });
+  });
+
+  await deleteFirebaseUser(user.firebaseUid);
 }

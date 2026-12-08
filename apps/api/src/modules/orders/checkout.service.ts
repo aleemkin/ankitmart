@@ -319,7 +319,7 @@ async function findByIdempotencyKey(
   userId: Types.ObjectId,
 ): Promise<OrderDoc | null> {
   const order = await Order.findOne({ idempotencyKey }).lean();
-  if (order && !order.userId.equals(userId)) {
+  if (order && !order.userId?.equals(userId)) {
     throw new AppError(409, "CONFLICT", "Please start checkout again");
   }
   return order;

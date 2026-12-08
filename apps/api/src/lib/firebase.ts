@@ -39,6 +39,17 @@ export async function verifyFirebaseIdToken(
   return { uid: decoded.uid, phone: decoded.phone_number };
 }
 
+/** Deletes the Firebase user, so the phone number can sign up again as a new customer. */
+export async function deleteFirebaseUser(uid: string): Promise<void> {
+  const fb = firebase();
+  if (!fb) return;
+  try {
+    await getAuth(fb).deleteUser(uid);
+  } catch (err) {
+    logger.error({ err, uid }, "Couldn't delete the Firebase user");
+  }
+}
+
 export interface PushMessage {
   title: string;
   body: string;

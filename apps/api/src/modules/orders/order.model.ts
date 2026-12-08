@@ -31,7 +31,8 @@ export interface OrderDoc {
   _id: Types.ObjectId;
   orderNo: string;
   idempotencyKey: string;
-  userId: Types.ObjectId;
+  /** Null after the customer deletes their account. */
+  userId: Types.ObjectId | null;
   items: OrderItemDoc[];
   /** Copied from the customer's address when ordered. */
   address: {
@@ -40,7 +41,7 @@ export interface OrderDoc {
     line1: string;
     landmark?: string;
     pincode: string;
-    location: GeoPoint;
+    location: GeoPoint | null;
   };
   pincode: string;
   /** India date the order is due: the slot's date, or the day an Express order was placed. */
@@ -70,7 +71,7 @@ const orderSchema = new Schema<OrderDoc>(
   {
     orderNo: { type: String, required: true, unique: true },
     idempotencyKey: { type: String, required: true, unique: true },
-    userId: { type: Schema.Types.ObjectId, required: true },
+    userId: { type: Schema.Types.ObjectId, default: null },
     items: [
       {
         _id: false,
@@ -86,11 +87,11 @@ const orderSchema = new Schema<OrderDoc>(
     ],
     address: {
       name: { type: String, required: true },
-      phone: { type: String, required: true },
-      line1: { type: String, required: true },
+      phone: { type: String, default: "" },
+      line1: { type: String, default: "" },
       landmark: { type: String },
       pincode: { type: String, required: true },
-      location: { type: geoPointSchema, required: true },
+      location: { type: geoPointSchema, default: null },
     },
     pincode: { type: String, required: true },
     deliveryDate: { type: String, required: true },

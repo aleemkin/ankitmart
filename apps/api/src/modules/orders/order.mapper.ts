@@ -50,7 +50,7 @@ function toOrder(o: OrderDoc, shop: ShopUpi): OrderDto {
       line1: o.address.line1,
       ...(o.address.landmark && { landmark: o.address.landmark }),
       pincode: o.address.pincode,
-      location: fromGeoPoint(o.address.location),
+      location: o.address.location ? fromGeoPoint(o.address.location) : null,
     },
     delivery: {
       type: o.delivery.type,
@@ -101,19 +101,17 @@ export async function toOrders(orders: OrderDoc[]): Promise<OrderDto[]> {
 /** Orders with who placed them, for the admin. Looks up all their customers at once. */
 export async function toAdminOrders(orders: OrderDoc[]): Promise<AdminOrder[]> {
   const shop = await getSettings();
-  const userIds = [...new Set(orders.map((o) => String(o.userId)))];
+  const userIds = [...new Set(orders.flatMap((o) => (o.userId ? [String(o.userId)] : [])))];
   const users = await User.find({ _id: { $in: userIds } }, { name: 1, phone: 1 }).lean();
   const byId = new Map(users.map((u) => [String(u._id), u]));
 
   return orders.map((o) => {
-    const user = byId.get(String(o.userId));
+    const user = o.userId ? byId.get(String(o.userId)) : undefined;
     return {
       ...toOrder(o, shop),
-      customer: {
-        id: String(o.userId),
-        name: user?.name || o.address.name,
-        phone: user?.phone ?? o.address.phone,
-      },
+      customer: user
+        ? { id: String(user._id), name: user.name || o.address.name, phone: user.phone }
+        : { id: null, name: o.address.name, phone: o.address.phone },
     };
   });
 }

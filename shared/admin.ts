@@ -5,7 +5,8 @@ import { Order } from "./orders.ts";
 
 export const AdminOrder = Order.extend({
   customer: z.object({
-    id: Id,
+    /** Null when the customer has deleted their account. */
+    id: Id.nullable(),
     name: z.string(),
     phone: z.string(),
   }),

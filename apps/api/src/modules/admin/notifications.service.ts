@@ -122,6 +122,7 @@ export async function notifyCustomer(
   order: Pick<OrderDoc, "_id" | "orderNo" | "userId">,
   event: CustomerEvent,
 ): Promise<void> {
+  if (!order.userId) return;
   try {
     const user = await User.findById(order.userId, { fcmTokens: 1 }).lean();
     if (!user?.fcmTokens.length) return;
