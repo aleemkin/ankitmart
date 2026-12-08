@@ -16,7 +16,10 @@ const Env = z
       .transform((value) => value.split(",").map((origin) => origin.trim())),
     /** The API's public address, used to build image URLs. */
     PUBLIC_API_URL: z.url().default("http://localhost:4000"),
-    /** Uploaded images are stored here. By default apps/api/data. */
+    /**
+     * Uploaded images are stored here. By default apps/api/data, whichever folder a command runs
+     * from (the seed runs from seed/).
+     */
     DATA_DIR: z.string().default(fileURLToPath(new URL("../data", import.meta.url))),
     /** Signs access tokens. At least 32 random characters in production. */
     JWT_SECRET: z.string().min(32).default(DEV_JWT_SECRET),

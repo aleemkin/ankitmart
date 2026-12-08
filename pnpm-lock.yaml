@@ -299,6 +299,28 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(yaml@2.9.1))
 
+  seed:
+    dependencies:
+      '@ankitmart/api':
+        specifier: workspace:*
+        version: link:../apps/api
+      mongoose:
+        specifier: 'catalog:'
+        version: 9.13.6
+      sharp:
+        specifier: 'catalog:'
+        version: 0.35.6(@types/node@26.6.12)
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(yaml@2.9.1))
+
 packages:
 
   '@asteasolutions/zod-to-openapi@9.3.0':

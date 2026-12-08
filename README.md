@@ -12,6 +12,7 @@ You need Node 26 (`nvm use`), pnpm (`npm install -g pnpm`), Docker, and Java (fo
 ```sh
 pnpm install
 pnpm db:up        # MongoDB in Docker (single-node replica set)
+pnpm db:seed      # a sample shop: 100 products, pincodes 400001 and 400005, slots
 pnpm dev          # the API on http://localhost:4000
 ```
 
@@ -35,6 +36,7 @@ ADMIN_USERNAME=ankit ADMIN_PASSWORD='a long password' pnpm admin:set
 | `pnpm test` | All tests (the API tests need `pnpm db:up`) |
 | `pnpm gen:openapi` | Rewrites `apps/api/openapi.json`. Run it after changing a route or schema; a test fails if you forget. |
 | `pnpm db:up` / `pnpm db:down` | Starts or stops MongoDB. Data is kept in a Docker volume. |
+| `pnpm db:seed` | Adds the sample shop to an empty database. `pnpm db:seed --fresh` empties the development database first. The product list is `seed/catalog.ts`. |
 | `pnpm admin:set` | Creates the admin account or changes its password (see above) |
 | `pnpm emulators` | The Firebase Auth emulator, for phone login without SMS |
 
@@ -45,6 +47,7 @@ The OpenAPI spec of the running API is at http://localhost:4000/openapi.json (no
 ```
 apps/api/    the API: one folder per module in src/modules (routes, service, model)
 shared/      zod schemas, types and money helpers: import them from "#shared"
+seed/        the sample shop for development (pnpm db:seed)
 docs/        requirements and tech stack
 ```
 

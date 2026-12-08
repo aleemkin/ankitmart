@@ -15,6 +15,7 @@
     "test": "pnpm -r test",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
+    "db:seed": "pnpm --filter @ankitmart/seed seed",
     "admin:set": "pnpm --filter @ankitmart/api admin:set",
     "emulators": "pnpm dlx firebase-tools@15.40.0 emulators:start --only auth --project demo-ankitmart",
     "gen:openapi": "pnpm --filter @ankitmart/api gen:openapi"
