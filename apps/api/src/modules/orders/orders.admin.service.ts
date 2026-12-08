@@ -3,6 +3,7 @@ import type { AdminStatusBody, CollectedVia, OrderStatus } from "#shared";
 import { AppError, notFound } from "../../lib/errors.ts";
 import { type Paged, paged, pageWindow } from "../../lib/pagination.ts";
 import { istDate } from "../../lib/time.ts";
+import { type CustomerEvent, notifyCustomer } from "../admin/notifications.service.ts";
 import { Order, type OrderDoc } from "./order.model.ts";
 import { cancelOrder } from "./orders.service.ts";
 
@@ -72,6 +73,7 @@ export async function changeStatus(id: Types.ObjectId, body: AdminStatusBody): P
         : `The order is ${current.status.replaceAll("_", " ")}, so it can't go back to ${next.replaceAll("_", " ")}.`,
     );
   }
+  await notifyCustomer(order, next);
   return order;
 }
 
@@ -104,6 +106,7 @@ export async function markDelivered(
     { returnDocument: "after", lean: true },
   );
   if (!order) throw invalid(`The order is already ${current.status}.`);
+  await notifyCustomer(order, "delivered");
   return order;
 }
 
@@ -113,6 +116,7 @@ async function updatePayment(
   id: Types.ObjectId,
   filter: QueryFilter<OrderDoc>,
   update: Record<string, unknown>,
+  event: CustomerEvent,
   notPossible: string,
 ): Promise<OrderDoc> {
   const order = await Order.findOneAndUpdate({ _id: id, ...filter }, update, {
@@ -123,6 +127,7 @@ async function updatePayment(
     await getOrder(id); // 404 if it doesn't exist
     throw invalid(notPossible);
   }
+  await notifyCustomer(order, event);
   return order;
 }
 
@@ -132,6 +137,7 @@ export const verifyPayment = (id: Types.ObjectId) =>
     id,
     { "payment.method": "upi", "payment.status": "submitted" },
     { $set: { "payment.status": "verified" } },
+    "payment_verified",
     "There's no UPI payment waiting to be checked on this order.",
   );
 
@@ -144,6 +150,7 @@ export const rejectPayment = (id: Types.ObjectId) =>
     id,
     { "payment.method": "upi", "payment.status": "submitted" },
     { $set: { "payment.status": "rejected" }, $unset: { "payment.refund": "" } },
+    "payment_rejected",
     "There's no UPI payment waiting to be checked on this order.",
   );
 
@@ -163,5 +170,6 @@ export const markRefundDone = (id: Types.ObjectId, note: string | undefined) =>
         ...(note && { "payment.refund.note": note }),
       },
     },
+    "refund_done",
     "No refund is due on this order.",
   );

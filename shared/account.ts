@@ -4,6 +4,11 @@ import { Id, LatLng, PersonName, Phone, PincodeCode } from "./common.ts";
 export const UpdateMeBody = z.object({ name: PersonName }).meta({ id: "UpdateMeBody" });
 export type UpdateMeBody = z.infer<typeof UpdateMeBody>;
 
+export const FcmTokenBody = z
+  .object({ token: z.string().min(10).max(4096) })
+  .meta({ id: "FcmTokenBody" });
+export type FcmTokenBody = z.infer<typeof FcmTokenBody>;
+
 export const AddressInput = z
   .object({
     /** Such as "Home" or "Work". */

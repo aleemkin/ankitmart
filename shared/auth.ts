@@ -31,6 +31,8 @@ export const SessionBody = z
   .object({
     client: ClientKind,
     refreshToken: z.string().min(1).optional(),
+    /** On logout, the app's push token, so this phone stops getting notifications. */
+    fcmToken: z.string().min(1).optional(),
   })
   .meta({ id: "SessionBody" });
 export type SessionBody = z.infer<typeof SessionBody>;

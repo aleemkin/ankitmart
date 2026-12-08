@@ -20,7 +20,7 @@ const Env = z
     DATA_DIR: z.string().default(fileURLToPath(new URL("../data", import.meta.url))),
     /** Signs access tokens. At least 32 random characters in production. */
     JWT_SECRET: z.string().min(32).default(DEV_JWT_SECRET),
-    /** The Firebase project, for phone login. */
+    /** The Firebase project, for phone login and push notifications. */
     FIREBASE_PROJECT_ID: z.string().optional(),
   })
   .refine((env) => env.NODE_ENV !== "production" || env.JWT_SECRET !== DEV_JWT_SECRET, {

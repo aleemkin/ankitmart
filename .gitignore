@@ -6,10 +6,11 @@ dist/
 coverage/
 .wrangler/
 
-# Settings: only the .env.example files are committed
+# Settings and keys: only the .env.example files are committed
 .env
 .env.*
 !.env.example
+*firebase-adminsdk*.json
 
 # Uploaded images in development
 apps/api/data/

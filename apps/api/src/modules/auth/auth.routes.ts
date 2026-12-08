@@ -14,7 +14,9 @@ import { isProduction } from "../../config.ts";
 import { iso } from "../../lib/mongo.ts";
 import { adminLoginLimit, loginLimit, refreshLimit } from "../../lib/rate-limit.ts";
 import { defineRoute } from "../../lib/route.ts";
+import { User } from "../users/user.model.ts";
 import { toMe } from "../users/users.service.ts";
+import { Admin } from "./admin.model.ts";
 import {
   createSession,
   endSession,
@@ -111,7 +113,10 @@ defineRoute(authRouter, {
   body: SessionBody,
   response: Ok,
   handler: async ({ body, req, res }) => {
-    await endSession("user", refreshTokenOf(req, "user", body));
+    const userId = await endSession("user", refreshTokenOf(req, "user", body));
+    if (userId && body.fcmToken) {
+      await User.updateOne({ _id: userId }, { $pull: { fcmTokens: body.fcmToken } });
+    }
     res.clearCookie(COOKIE.user, baseCookie);
     return { ok: true };
   },
@@ -167,7 +172,10 @@ defineRoute(authRouter, {
   body: SessionBody,
   response: Ok,
   handler: async ({ body, req, res }) => {
-    await endSession("admin", refreshTokenOf(req, "admin", body));
+    const adminId = await endSession("admin", refreshTokenOf(req, "admin", body));
+    if (adminId && body.fcmToken) {
+      await Admin.updateOne({ _id: adminId }, { $pull: { fcmTokens: body.fcmToken } });
+    }
     res.clearCookie(COOKIE.admin, baseCookie);
     return { ok: true };
   },

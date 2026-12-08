@@ -1,6 +1,15 @@
 import { Router } from "express";
 import { z } from "zod";
-import { Address, AddressInput, AddressList, Id, Me, Ok, UpdateMeBody } from "#shared";
+import {
+  Address,
+  AddressInput,
+  AddressList,
+  FcmTokenBody,
+  Id,
+  Me,
+  Ok,
+  UpdateMeBody,
+} from "#shared";
 import { objectId } from "../../lib/mongo.ts";
 import { defineRoute } from "../../lib/route.ts";
 import {
@@ -8,6 +17,7 @@ import {
   deleteAddress,
   getMe,
   listAddresses,
+  savePushToken,
   toAddress,
   toMe,
   updateAddress,
@@ -37,6 +47,20 @@ defineRoute(usersRouter, {
   body: UpdateMeBody,
   response: Me,
   handler: async ({ auth, body }) => toMe(await updateName(objectId(auth.userId), body.name)),
+});
+
+defineRoute(usersRouter, {
+  method: "post",
+  path: "/me/fcm-token",
+  summary: "Save this phone's push token (Android app only)",
+  tags: ["Account"],
+  auth: "user",
+  body: FcmTokenBody,
+  response: Ok,
+  handler: async ({ auth, body }) => {
+    await savePushToken(objectId(auth.userId), body.token);
+    return { ok: true };
+  },
 });
 
 // ── Addresses ────────────────────────────────────────────────────────────────────────────────

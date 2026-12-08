@@ -13,6 +13,7 @@ vi.mock("../src/lib/firebase.ts", () => ({
     const [phone = "", uid] = idToken.replace(/^phone:/, "").split(":");
     return { uid: uid ?? `uid-${phone}`, phone };
   }),
+  sendPush: vi.fn(async () => []),
 }));
 
 beforeAll(async () => {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DateOnly, Id, PageQuery, pageOf } from "./common.ts";
+import { DateOnly, Id, IsoDateTime, PageQuery, pageOf } from "./common.ts";
 import { CollectedVia, OrderStatus } from "./order-states.ts";
 import { Order } from "./orders.ts";
 
@@ -52,3 +52,25 @@ export const RefundDoneBody = z
   .object({ note: z.string().trim().max(200).optional() })
   .meta({ id: "RefundDoneBody" });
 export type RefundDoneBody = z.infer<typeof RefundDoneBody>;
+
+export const AdminNotificationType = z
+  .enum(["new_order", "utr_submitted", "customer_cancelled"])
+  .meta({ id: "AdminNotificationType" });
+export type AdminNotificationType = z.infer<typeof AdminNotificationType>;
+
+export const AdminNotification = z
+  .object({
+    id: Id,
+    type: AdminNotificationType,
+    orderId: Id,
+    orderNo: z.string(),
+    message: z.string(),
+    createdAt: IsoDateTime,
+  })
+  .meta({ id: "AdminNotification" });
+export type AdminNotification = z.infer<typeof AdminNotification>;
+
+export const AdminNotificationList = z
+  .object({ items: z.array(AdminNotification) })
+  .meta({ id: "AdminNotificationList" });
+export type AdminNotificationList = z.infer<typeof AdminNotificationList>;

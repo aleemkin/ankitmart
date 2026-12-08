@@ -398,6 +398,25 @@ describe("admin order flow", () => {
       slotOrder.body.id,
     ]);
   });
+
+  test("the admin is notified of new orders, and can dismiss notices", async () => {
+    const { shop, addressId, place } = await customer();
+    const admin = await loginAdmin();
+    const order = await place(orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]));
+
+    const list = await api().get("/admin/notifications").set(bearer(admin.token));
+    expect(list.body.items).toEqual([
+      expect.objectContaining({
+        type: "new_order",
+        orderId: order.body.id,
+        message: `New order ${order.body.orderNo}`,
+      }),
+    ]);
+
+    await api().delete(`/admin/notifications/${list.body.items[0].id}`).set(bearer(admin.token));
+    const after = await api().get("/admin/notifications").set(bearer(admin.token));
+    expect(after.body.items).toEqual([]);
+  });
 });
 
 test("an order in another pincode is listed for that customer only", async () => {

@@ -47,13 +47,17 @@ export async function refreshSession(
   return { sessionId: String(session._id), ownerId: session.ownerId };
 }
 
-/** Deletes the session of this refresh token. */
+/** Deletes the session of this refresh token. Returns whose it was. */
 export async function endSession(
   ownerType: OwnerType,
   refreshToken: string | undefined,
-): Promise<void> {
-  if (!refreshToken) return;
-  await Session.deleteOne({ refreshTokenHash: hashToken(refreshToken), ownerType });
+): Promise<Types.ObjectId | undefined> {
+  if (!refreshToken) return undefined;
+  const session = await Session.findOneAndDelete({
+    refreshTokenHash: hashToken(refreshToken),
+    ownerType,
+  }).lean();
+  return session?.ownerId;
 }
 
 /** Logs a customer in with a Firebase phone-login token, creating their account if new. */

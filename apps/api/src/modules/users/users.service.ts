@@ -2,6 +2,7 @@ import type { Types } from "mongoose";
 import type { Address as AddressDto, AddressInput, Me } from "#shared";
 import { notFound, unauthorized } from "../../lib/errors.ts";
 import { inTransaction, iso } from "../../lib/mongo.ts";
+import { addPushToken } from "../admin/notifications.service.ts";
 import { Address, type AddressDoc, fromGeoPoint, toGeoPoint } from "./address.model.ts";
 import { User, type UserDoc } from "./user.model.ts";
 
@@ -26,6 +27,18 @@ export async function updateName(userId: Types.ObjectId, name: string): Promise<
   );
   if (!user) throw unauthorized();
   return user;
+}
+
+/**
+ * Saves the push token of the phone the customer is using. A token belongs to one app install,
+ * so it is first taken away from any other account that logged in on the same phone before.
+ */
+export async function savePushToken(userId: Types.ObjectId, token: string): Promise<void> {
+  await User.updateMany(
+    { _id: { $ne: userId }, fcmTokens: token },
+    { $pull: { fcmTokens: token } },
+  );
+  await addPushToken("user", userId, token);
 }
 
 // ── Addresses ────────────────────────────────────────────────────────────────────────────────

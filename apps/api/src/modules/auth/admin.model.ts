@@ -5,6 +5,8 @@ export interface AdminDoc {
   _id: Types.ObjectId;
   username: string;
   passwordHash: string;
+  /** Push tokens of the Android app in admin mode. */
+  fcmTokens: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -13,6 +15,7 @@ const adminSchema = new Schema<AdminDoc>(
   {
     username: { type: String, required: true, unique: true, trim: true },
     passwordHash: { type: String, required: true },
+    fcmTokens: { type: [String], default: [] },
   },
   { timestamps: true },
 );

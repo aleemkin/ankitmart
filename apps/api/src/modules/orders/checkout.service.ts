@@ -14,6 +14,7 @@ import type {
 import { AppError, notFound } from "../../lib/errors.ts";
 import { inTransaction, isDuplicateKey } from "../../lib/mongo.ts";
 import { istDate } from "../../lib/time.ts";
+import { notifyAdmin } from "../admin/notifications.service.ts";
 import { Product, type ProductDoc } from "../catalog/catalog.models.ts";
 import { findBookableSlot, isServed } from "../catalog/catalog.service.ts";
 import { productImage } from "../media/media.service.ts";
@@ -298,6 +299,7 @@ export async function placeOrder(
         return created.toObject();
       });
 
+      await notifyAdmin("new_order", order);
       return { order, created: true };
     } catch (err) {
       // The same checkout was sent twice at the same moment: return the order that won.

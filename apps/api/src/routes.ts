@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { adminRouter } from "./modules/admin/admin.routes.ts";
 import { authRouter } from "./modules/auth/auth.routes.ts";
 import { catalogAdminRouter } from "./modules/catalog/catalog.admin.routes.ts";
 import { catalogRouter } from "./modules/catalog/catalog.routes.ts";
@@ -21,3 +22,4 @@ routes.use(settingsRouter);
 routes.use(ordersRouter);
 routes.use(catalogAdminRouter);
 routes.use(ordersAdminRouter);
+routes.use(adminRouter);

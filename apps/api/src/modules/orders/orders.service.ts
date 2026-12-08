@@ -3,6 +3,7 @@ import { CUSTOMER_CANCELLABLE, type ErrorCode, type OrderStatus } from "#shared"
 import { AppError, notFound } from "../../lib/errors.ts";
 import { inTransaction, isDuplicateKey } from "../../lib/mongo.ts";
 import { type Paged, paged, pageWindow } from "../../lib/pagination.ts";
+import { notifyAdmin, notifyCustomer } from "../admin/notifications.service.ts";
 import { Product } from "../catalog/catalog.models.ts";
 import { Order, type OrderDoc, type StatusChangeDoc } from "./order.model.ts";
 
@@ -66,6 +67,7 @@ export async function submitUpiPayment(
   }
   if (!updated) throw refused("INVALID_STATE", "The payment for this order was already sent.");
 
+  await notifyAdmin("utr_submitted", updated);
   return updated;
 }
 
@@ -132,6 +134,8 @@ export async function cancelOrder(
     );
   }
 
+  if (by === "customer") await notifyAdmin("customer_cancelled", cancelled);
+  else await notifyCustomer(cancelled, "cancelled");
   return cancelled;
 }
 
