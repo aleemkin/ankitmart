@@ -54,6 +54,10 @@ docs/        requirements and tech stack
 
 `shared/` is a plain folder, not a package. Each app maps `#shared` to it in its `package.json` (`imports`).
 
+`apps/web/src`:
+
+- `components/ui/`: shadcn/ui components.
+
 ## Conventions
 
 - **File names:** `kebab-case.ts`.

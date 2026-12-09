@@ -52,6 +52,7 @@ What the app is built with, and what is left out on purpose. What it does is in 
 | Forms | react-hook-form + zod |
 | HTTP | `ky` (one client with a hook that refreshes the access token) |
 | Maps (address pin) | `react-leaflet` + OpenStreetMap tiles |
+| Icons | `lucide-react` (the shadcn/ui default) |
 | Fonts | Plus Jakarta Sans (text), Fraunces (headings) and Montserrat (the logo's name), self-hosted with Fontsource |
 | Brand | The shop's logo from ankitmart.in (`apps/web/public/brand`). Green `#23754a` is the main colour, on a cream background `#fbf7f0`. Every colour is a token in `apps/web/src/index.css`. |
 | Package manager | pnpm |
