@@ -1,0 +1,84 @@
+import ky, { isHTTPError, isNetworkError, isTimeoutError, type KyInstance } from "ky";
+import type { ErrorCode, FieldIssue } from "#shared";
+import { env } from "./env.ts";
+
+/** An error from the API, with a message that can be shown to the customer as is. */
+export class ApiProblem extends Error {
+  readonly status: number;
+  readonly code: ErrorCode | "NETWORK";
+  readonly issues: FieldIssue[];
+
+  constructor(
+    status: number,
+    code: ErrorCode | "NETWORK",
+    message: string,
+    issues: FieldIssue[] = [],
+  ) {
+    super(message);
+    this.name = "ApiProblem";
+    this.status = status;
+    this.code = code;
+    this.issues = issues;
+  }
+}
+
+const OFFLINE = "Can't reach AnkitMart. Check your internet and try again.";
+const FAILED = "Something went wrong. Please try again.";
+
+/** Turns anything a request can throw into an ApiProblem. */
+function problemOf(error: unknown): ApiProblem {
+  if (error instanceof ApiProblem) return error;
+  if (isHTTPError(error)) {
+    const body = error.data as
+      | { error?: { code?: ErrorCode; message?: string; issues?: FieldIssue[] } }
+      | undefined;
+    return new ApiProblem(
+      error.response.status,
+      body?.error?.code ?? "INTERNAL",
+      body?.error?.message ?? FAILED,
+      body?.error?.issues ?? [],
+    );
+  }
+  if (isNetworkError(error) || isTimeoutError(error)) return new ApiProblem(0, "NETWORK", OFFLINE);
+  return new ApiProblem(0, "INTERNAL", FAILED);
+}
+
+/** The HTTP client. */
+export function createHttp(): KyInstance {
+  return ky.create({
+    baseUrl: env.apiUrl,
+    timeout: 20_000,
+    // Only reads are retried, after network errors and server errors.
+    retry: { limit: 2, methods: ["get"] },
+  });
+}
+
+type Query = Record<string, string | number | boolean | undefined | null>;
+
+/** Typed JSON calls on top of an HTTP client. Every error becomes an ApiProblem. */
+export function createApi(http: KyInstance) {
+  const call = async <T>(run: () => Promise<unknown>): Promise<T> => {
+    try {
+      return (await run()) as T;
+    } catch (error) {
+      throw problemOf(error);
+    }
+  };
+  const searchParams = (query?: Query) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query ?? {})) {
+      if (value !== undefined && value !== null && value !== "") params.set(key, String(value));
+    }
+    return params;
+  };
+
+  return {
+    get: <T>(path: string, query?: Query) =>
+      call<T>(() => http.get(path, { searchParams: searchParams(query) }).json()),
+    post: <T>(path: string, json?: unknown) =>
+      call<T>(() => http.post(path, { json: json ?? {} }).json()),
+  };
+}
+
+/** Calls made by the shop. */
+export const api = createApi(createHttp());

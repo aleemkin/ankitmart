@@ -16,7 +16,7 @@ pnpm db:seed      # a sample shop: 100 products, pincodes 400001 and 400005, slo
 pnpm dev          # the API on http://localhost:4000 and the website on http://localhost:5173
 ```
 
-Every setting has a working default for development. To change one, copy `apps/api/.env.example` to `apps/api/.env`.
+Every setting has a working default for development. To change one, copy `apps/api/.env.example` to `apps/api/.env`, or `apps/web/.env.example` to `apps/web/.env.local`.
 
 **Phone login in development** uses the Firebase Auth emulator, so no real SMS is sent and nothing needs setting up: run `pnpm emulators` in its own terminal. The emulator prints the 6-digit code there. (Setting a real Firebase project in `.env` turns this off.)
 
@@ -47,16 +47,17 @@ The OpenAPI spec of the running API is at http://localhost:4000/openapi.json (no
 ```
 apps/api/    the API: one folder per module in src/modules (routes, service, model)
 apps/web/    the website
-shared/      zod schemas, types and money helpers: import them from "#shared"
+shared/      zod schemas, types and money helpers used by both: import them from "#shared"
 seed/        the sample shop for development (pnpm db:seed)
 docs/        requirements and tech stack
 ```
 
-`shared/` is a plain folder, not a package. Each app maps `#shared` to it in its `package.json` (`imports`).
+`shared/` is a plain folder, not a package. Each app maps `#shared` to it in its `package.json` (`imports`), so a field renamed in the API is a type error in the website.
 
 `apps/web/src`:
 
 - `components/ui/`: shadcn/ui components.
+- `lib/api.ts`: the HTTP client. It turns every error into an `ApiProblem` whose message can be shown as is.
 
 ## Conventions
 
