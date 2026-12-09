@@ -1,4 +1,5 @@
 // What every shop request shares: cache keys and shop settings.
+// Each feature keeps its own requests in its own queries.ts; pages use those hooks, never `api` directly.
 
 import { useQuery } from "@tanstack/react-query";
 import type { Settings } from "#shared";
@@ -6,6 +7,7 @@ import { api } from "@/lib/api.ts";
 
 export const keys = {
   settings: ["settings"] as const,
+  banners: ["banners"] as const,
 };
 
 export const useSettings = () =>
