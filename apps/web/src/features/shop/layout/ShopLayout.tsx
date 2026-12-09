@@ -1,10 +1,13 @@
 import { useEffect } from "react";
 import { Outlet, ScrollRestoration, useLocation } from "react-router";
+import { LocationDialog } from "../location/LocationDialog.tsx";
+import { deliveryLocation } from "../location/location.ts";
 import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
 
 export function ShopLayout() {
   const { pathname } = useLocation();
+  const location = deliveryLocation.use();
 
   // Screen readers: say the new page was opened, and start reading from its content.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs on purpose each time the page changes
@@ -25,6 +28,7 @@ export function ShopLayout() {
         <Outlet />
       </main>
       <Footer />
+      <LocationDialog required={!location} />
       <ScrollRestoration />
     </div>
   );

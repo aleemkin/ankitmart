@@ -26,7 +26,7 @@ const OFFLINE = "Can't reach AnkitMart. Check your internet and try again.";
 const FAILED = "Something went wrong. Please try again.";
 
 /** Turns anything a request can throw into an ApiProblem. */
-function problemOf(error: unknown): ApiProblem {
+export function problemOf(error: unknown): ApiProblem {
   if (error instanceof ApiProblem) return error;
   if (isHTTPError(error)) {
     const body = error.data as

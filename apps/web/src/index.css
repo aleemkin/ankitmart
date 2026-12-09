@@ -26,10 +26,14 @@
   --accent: #f3efe7;
   --accent-foreground: #1d2b24;
   /* Blinkit-style green. */
-  --add: #318616;
-  /* Neutral greys for text (all pass 4.5:1 on white). */
+  --add: #318616; /* on --add-soft: 4.6:1 */
+  --add-soft: #f7fff9;
+  /* Neutral greys for text and lines (all text ones pass 4.5:1 on white). */
   --ink: #1f1f1f;
   --ink-2: #4b5260;
+  --ink-3: #6b7280;
+  --hairline: #e5e7eb;
+  --hairline-strong: #cfd4dc;
   --destructive: #b91c1c;
   --border: #ece4d6;
   --input: #e2d9c9;
@@ -60,8 +64,12 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-add: var(--add);
+  --color-add-soft: var(--add-soft);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
