@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+/*
+ * AnkitMart's colours. Components use these names (bg-primary, text-muted-foreground, …),
+ * never raw colour values, so the look can change in one place.
+ * Text colours meet WCAG AA (4.5:1) on the backgrounds they are used on.
+ */
+:root {
+  --radius: 1rem;
+  /* Warm cream page, white cards: the style the client liked on the preview site. */
+  --background: #fbf7f0;
+  --foreground: #1d2b24;
+  --card: #ffffff;
+  --card-foreground: #1d2b24;
+  --popover: #ffffff;
+  --popover-foreground: #1d2b24;
+  /* Leaf green for actions. White text on it: 5.3:1 */
+  --primary: #23754a;
+  --primary-foreground: #ffffff;
+  /* Mint: selected states, soft panels. */
+  --secondary: #e8f4ec;
+  --secondary-foreground: #1a5c3a;
+  --muted: #f3efe7;
+  --muted-foreground: #5b665f; /* on white: 5.9:1; on cream: 5.5:1 */
+  --accent: #f3efe7;
+  --accent-foreground: #1d2b24;
+  --destructive: #b91c1c;
+  --border: #ece4d6;
+  --input: #e2d9c9;
+  --ring: #23754a;
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Fraunces Variable", Georgia, serif;
+  /* The shop's name is always set like the logo. */
+  --font-brand: "Montserrat Variable", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading font-semibold tracking-tight;
+    text-wrap: balance;
+  }
+  button,
+  [role="button"],
+  a {
+    touch-action: manipulation;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}

@@ -7,7 +7,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "dev": "pnpm --filter @ankitmart/api dev",
+    "dev": "pnpm --parallel --filter @ankitmart/api --filter @ankitmart/web dev",
     "check": "biome check . && pnpm -r typecheck && pnpm -r test",
     "lint": "biome check .",
     "fix": "biome check --write .",

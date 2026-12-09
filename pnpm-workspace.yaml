@@ -1,5 +1,6 @@
 packages:
   - apps/api
+  - apps/web
   - seed
 
 # Which packages may run install scripts. argon2 ships prebuilt binaries and the Firebase ones

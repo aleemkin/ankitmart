@@ -13,7 +13,7 @@ You need Node 26 (`nvm use`), pnpm (`npm install -g pnpm`), Docker, and Java (fo
 pnpm install
 pnpm db:up        # MongoDB in Docker (single-node replica set)
 pnpm db:seed      # a sample shop: 100 products, pincodes 400001 and 400005, slots, banners
-pnpm dev          # the API on http://localhost:4000
+pnpm dev          # the API on http://localhost:4000 and the website on http://localhost:5173
 ```
 
 Every setting has a working default for development. To change one, copy `apps/api/.env.example` to `apps/api/.env`.
@@ -30,7 +30,7 @@ ADMIN_USERNAME=ankit ADMIN_PASSWORD='a long password' pnpm admin:set
 
 | Command | What it does |
 |---|---|
-| `pnpm dev` | Runs the API and restarts it on every change |
+| `pnpm dev` | Runs the API and the website with hot reload |
 | `pnpm check` | Lint, format check, typecheck and all tests. Run it before every commit. |
 | `pnpm fix` | Fixes formatting and the lint issues that can be fixed automatically |
 | `pnpm test` | All tests (the API tests need `pnpm db:up`) |
@@ -46,6 +46,7 @@ The OpenAPI spec of the running API is at http://localhost:4000/openapi.json (no
 
 ```
 apps/api/    the API: one folder per module in src/modules (routes, service, model)
+apps/web/    the website
 shared/      zod schemas, types and money helpers: import them from "#shared"
 seed/        the sample shop for development (pnpm db:seed)
 docs/        requirements and tech stack
