@@ -34,7 +34,7 @@ export function Brand({
 }
 
 /** Just the cart tile. */
-function BrandMark({ className }: { className?: string }) {
+export function BrandMark({ className }: { className?: string }) {
   return (
     <img
       src="/brand/mark.png"

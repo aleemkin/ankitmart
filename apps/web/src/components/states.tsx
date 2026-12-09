@@ -1,0 +1,36 @@
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils.ts";
+
+/** What to show when a list is empty: what it means and what to do next. */
+export function EmptyState({
+  icon: Icon,
+  title,
+  children,
+  action,
+  className,
+  pageTitle = false,
+}: {
+  icon: LucideIcon;
+  title: string;
+  /** When it fills the whole page, its title is the page's main heading. */
+  pageTitle?: boolean;
+  children?: ReactNode;
+  action?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex flex-col items-center px-6 py-12 text-center", className)}>
+      <div className="mb-4 rounded-full bg-secondary p-4 text-secondary-foreground">
+        <Icon className="size-7" aria-hidden />
+      </div>
+      {pageTitle ? (
+        <h1 className="text-lg font-semibold">{title}</h1>
+      ) : (
+        <h2 className="text-lg font-semibold">{title}</h2>
+      )}
+      {children && <p className="mt-1 max-w-sm text-muted-foreground">{children}</p>}
+      {action && <div className="mt-5">{action}</div>}
+    </div>
+  );
+}

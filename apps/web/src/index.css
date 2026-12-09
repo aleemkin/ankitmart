@@ -25,6 +25,11 @@
   --muted-foreground: #5b665f; /* on white: 5.9:1; on cream: 5.5:1 */
   --accent: #f3efe7;
   --accent-foreground: #1d2b24;
+  /* Blinkit-style green. */
+  --add: #318616;
+  /* Neutral greys for text (all pass 4.5:1 on white). */
+  --ink: #1f1f1f;
+  --ink-2: #4b5260;
   --destructive: #b91c1c;
   --border: #ece4d6;
   --input: #e2d9c9;
@@ -54,6 +59,9 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-add: var(--add);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -101,4 +109,9 @@
     /* biome-ignore lint/complexity/noImportantStyles: must win over smooth scrolling anywhere */
     scroll-behavior: auto !important;
   }
+}
+
+/* The keyboard focus outline for custom controls (shadcn components have their own). */
+@utility focus-ring {
+  @apply focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none;
 }
