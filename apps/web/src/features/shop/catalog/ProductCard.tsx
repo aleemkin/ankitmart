@@ -5,12 +5,13 @@ import type { Product } from "#shared";
 import { formatPaise } from "#shared";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { cn } from "@/lib/utils.ts";
+import { AddToCart } from "./AddToCart.tsx";
 
 /**
  * One product, laid out like Blinkit's cards: the photo on white, the name in two lines, the
- * size in grey, then the price. A product on offer (price below MRP) also gets the blue
- * "17% OFF" tag and its MRP struck through, which always go together because the percent
- * comes from those two prices.
+ * size in grey, then the price on the left and ADD on the right. A product on offer (price
+ * below MRP) also gets the blue "17% OFF" tag and its MRP struck through, which always go
+ * together because the percent comes from those two prices.
  */
 export function ProductCard({ product }: { product: Product }) {
   const [variantId, setVariantId] = useState(
@@ -55,6 +56,7 @@ export function ProductCard({ product }: { product: Product }) {
               )}
             </p>
           )}
+          <AddToCart product={product} variant={variant} size="sm" />
         </div>
       </div>
     </article>
@@ -180,6 +182,7 @@ export function ProductCardSkeleton() {
         <Skeleton className="h-3.5 w-1/3" />
         <div className="flex items-center justify-between pt-2">
           <Skeleton className="h-8 w-12" />
+          <Skeleton className="h-8 w-[66px] rounded-[6px]" />
         </div>
       </div>
     </div>

@@ -1,8 +1,9 @@
-import { LocateFixed, MapPin, MapPinOff } from "lucide-react";
+import { LocateFixed, MapPin, MapPinOff, Navigation } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import type { ServedArea } from "#shared";
 import { BrandMark } from "@/components/brand.tsx";
+import { Notice } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Dialog,
@@ -178,6 +179,7 @@ export function LocationDialog({ required }: { required: boolean }) {
             )}
 
             <form onSubmit={submit} noValidate className="grid gap-2 px-5 pt-[15px] pb-5">
+              {prompt.reason && <Notice icon={Navigation}>{prompt.reason}</Notice>}
               <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-0">
                 <Button
                   type="button"

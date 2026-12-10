@@ -1,5 +1,5 @@
 import { ChevronRight, PackageX } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Page } from "@/components/page.tsx";
 import { Price } from "@/components/price.tsx";
@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
 import { CategoryRow } from "../home/HomePage.tsx";
 import { useSettings } from "../queries.ts";
+import { AddToCart } from "./AddToCart.tsx";
 import { discountPercent } from "./ProductCard.tsx";
+import { FloatingAdd } from "./product/FloatingAdd.tsx";
 import { Gallery } from "./product/Gallery.tsx";
 import { PriceBlock } from "./product/PriceBlock.tsx";
 import { DetailsTable, promises, TrustMarkers } from "./product/ProductDetails.tsx";
@@ -20,6 +22,19 @@ export function ProductPage() {
   const categories = useCategories();
   const settings = useSettings();
   const [variantId, setVariantId] = useState<string>();
+  // Whether the main Add button is out of sight, above or below (then the floating one shows).
+  const [addHidden, setAddHidden] = useState(false);
+  // Watches the Add button from when it appears (after loading) until it goes (React 19 ref cleanup).
+  const addRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    // The bottom margin leaves out the strip the phone tab bar covers.
+    const observer = new IntersectionObserver(
+      ([entry]) => setAddHidden(!!entry && !entry.isIntersecting),
+      { rootMargin: "0px 0px -96px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   if (query.isPending) return <PageSpinner />;
   if (query.isError) {
@@ -50,7 +65,7 @@ export function ProductPage() {
   const off = variant ? discountPercent(variant.price, variant.mrp) : 0;
 
   return (
-    <Page className="grid gap-5 pt-4">
+    <Page className="grid gap-5 pt-4 max-md:pb-20">
       <nav aria-label="Breadcrumb" className="text-sm text-ink-2">
         <ol className="flex min-w-0 items-center gap-1.5">
           <li>
@@ -132,9 +147,12 @@ export function ProductPage() {
             </fieldset>
           )}
 
-          {variant && variant.stock > 0 && variant.stock <= 5 && (
-            <p className="text-sm font-semibold text-offer">Only {variant.stock} left</p>
-          )}
+          <div ref={addRef} className="grid gap-2">
+            <AddToCart product={product} variant={variant} size="lg" className="md:max-w-sm" />
+            {variant && variant.stock > 0 && variant.stock <= 5 && (
+              <p className="text-sm font-semibold text-offer">Only {variant.stock} left</p>
+            )}
+          </div>
 
           <TrustMarkers items={promises(settings.data)} />
 
@@ -182,6 +200,15 @@ export function ProductPage() {
             exclude={product.id}
           />
         </div>
+      )}
+
+      {variant && (
+        <FloatingAdd
+          show={addHidden}
+          product={product}
+          variant={variant}
+          image={product.images[0]?.sm}
+        />
       )}
     </Page>
   );

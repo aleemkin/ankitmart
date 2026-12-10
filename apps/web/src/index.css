@@ -27,7 +27,7 @@
   --accent-foreground: #1d2b24;
   /* Savings and low-stock notes: a deep orange from the logo. On white: 4.9:1 */
   --offer: #b9520b;
-  /* Blinkit-style catalogue parts: the green, the blue offer tag, category tiles. */
+  /* Blinkit-style catalogue parts: the ADD button, the blue offer tag, category tiles. */
   --add: #318616; /* on --add-soft: 4.6:1 */
   --add-soft: #f7fff9;
   --tag: #256fef; /* white text on it: 4.6:1 */
@@ -38,6 +38,8 @@
   --hairline: #e5e7eb;
   --hairline-strong: #cfd4dc;
   --tile: #e9f4f6;
+  --warning: #fef3c7;
+  --warning-foreground: #78350f;
   --destructive: #b91c1c;
   --border: #ece4d6;
   --input: #e2d9c9;
@@ -77,6 +79,8 @@
   --color-ink-3: var(--ink-3);
   --color-hairline: var(--hairline);
   --color-hairline-strong: var(--hairline-strong);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);

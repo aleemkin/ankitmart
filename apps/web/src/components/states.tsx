@@ -67,3 +67,33 @@ export function PageSpinner() {
     </div>
   );
 }
+
+/** A notice in a coloured box: information, a warning, or an error. */
+export function Notice({
+  tone = "info",
+  icon: Icon,
+  children,
+  className,
+}: {
+  tone?: "info" | "warning" | "error" | "success";
+  icon?: LucideIcon;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      role={tone === "error" ? "alert" : undefined}
+      className={cn(
+        "flex gap-2.5 rounded-lg px-3 py-2.5 text-sm",
+        tone === "info" && "bg-muted text-foreground",
+        tone === "success" && "bg-secondary text-secondary-foreground",
+        tone === "warning" && "bg-warning text-warning-foreground",
+        tone === "error" && "bg-destructive/10 text-destructive",
+        className,
+      )}
+    >
+      {Icon && <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />}
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+}

@@ -1,13 +1,16 @@
+import { Store } from "lucide-react";
 import { useEffect } from "react";
 import { Outlet, ScrollRestoration, useLocation } from "react-router";
 import { LocationDialog } from "../location/LocationDialog.tsx";
 import { deliveryLocation } from "../location/location.ts";
+import { useSettings } from "../queries.ts";
 import { BottomNav } from "./BottomBars.tsx";
 import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
 import { isBrowsePage } from "./page-kinds.ts";
 
 export function ShopLayout() {
+  const settings = useSettings();
   const { pathname } = useLocation();
   const location = deliveryLocation.use();
 
@@ -25,6 +28,15 @@ export function ShopLayout() {
       >
         Skip to content
       </a>
+      {/* Shown first, so nobody fills a cart without knowing orders are paused. */}
+      {settings.data && !settings.data.storeOpen && (
+        <div className="bg-warning text-warning-foreground">
+          <p className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 text-sm font-medium">
+            <Store className="size-4 shrink-0" aria-hidden />
+            The shop is closed right now. You can still browse and fill your cart.
+          </p>
+        </div>
+      )}
       <Header browsing={isBrowsePage(pathname)} />
       <main id="main" tabIndex={-1} className="flex-1 pb-24 outline-none md:pb-0">
         <Outlet />

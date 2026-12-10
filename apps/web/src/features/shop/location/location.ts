@@ -25,6 +25,8 @@ export const deliveryLocation = {
 
 interface LocationPrompt {
   open: boolean;
+  /** Why it opened, such as "Set your location to add items to your cart". */
+  reason?: string;
 }
 
 let prompt: LocationPrompt = { open: false };
@@ -36,7 +38,7 @@ const setPrompt = (next: LocationPrompt) => {
 };
 
 export const locationPrompt = {
-  open: () => setPrompt({ open: true }),
+  open: (reason?: string) => setPrompt(reason ? { open: true, reason } : { open: true }),
   close: () => setPrompt({ open: false }),
   use: () =>
     useSyncExternalStore(

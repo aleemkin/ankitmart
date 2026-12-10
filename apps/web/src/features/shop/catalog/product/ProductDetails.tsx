@@ -1,6 +1,6 @@
 import { CalendarClock, type LucideIcon, PackageCheck, Wallet } from "lucide-react";
 
-/** A row of small promises, each an icon in a soft circle over a short line. */
+/** A row of small promises under the Add button, each an icon in a soft circle over a short line. */
 export function TrustMarkers({ items }: { items: { icon: LucideIcon; text: string }[] }) {
   return (
     <ul className="grid grid-cols-3 gap-2 border-y border-hairline py-3">
