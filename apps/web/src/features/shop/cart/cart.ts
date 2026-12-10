@@ -1,11 +1,13 @@
+import { useMemo } from "react";
 import { storedValue } from "@/lib/stored.ts";
 
 /** One line of the cart, kept in this browser. */
-interface CartItem {
+export interface CartItem {
   productId: string;
   variantId: string;
   qty: number;
-  // What the customer saw when adding it, so the cart shows at once.
+  // What the customer saw when adding it, so the cart shows at once. The cart page then
+  // shows the real prices and stock from POST /cart/quote.
   slug: string;
   name: string;
   variantLabel: string;
@@ -58,6 +60,10 @@ export const cart = {
     );
   },
 
+  remove(variantId: string): void {
+    store.set((items) => items.filter((i) => i.variantId !== variantId));
+  },
+
   clear(): void {
     store.set([]);
   },
@@ -67,4 +73,10 @@ export const cart = {
 export function useCartQty(variantId: string | undefined): number {
   const items = cart.use();
   return variantId ? (items.find((i) => i.variantId === variantId)?.qty ?? 0) : 0;
+}
+
+/** The number of units in the cart, for the cart badge. */
+export function useCartCount(): number {
+  const items = cart.use();
+  return useMemo(() => items.reduce((sum, i) => sum + i.qty, 0), [items]);
 }

@@ -1,0 +1,53 @@
+import { useMemo } from "react";
+import type { CartLine, CartQuote, QuoteBlocker } from "#shared";
+import { formatPaise } from "#shared";
+import { cart } from "./cart.ts";
+import { useQuote } from "./queries.ts";
+
+/** Asks the API what the cart really costs, for a pincode. */
+export function useCartQuote(pincode: string | undefined) {
+  const items = cart.use();
+  const body = useMemo(
+    () =>
+      pincode && items.length > 0
+        ? {
+            pincode,
+            items: items.map(({ productId, variantId, qty }) => ({ productId, variantId, qty })),
+          }
+        : null,
+    [pincode, items],
+  );
+  return { items, quote: useQuote(body) };
+}
+
+/** What's wrong with a line, in words. */
+export function lineProblemText(line: CartLine, pincode: string): string | null {
+  switch (line.problem) {
+    case "unavailable":
+      return "No longer available";
+    case "not_in_pincode":
+      return `Not delivered to ${pincode}`;
+    case "out_of_stock":
+      return "Out of stock";
+    case "not_enough_stock":
+      return `Only ${line.stock} left`;
+    default:
+      return null;
+  }
+}
+
+/** Why the cart can't be ordered yet, in words, most important first. */
+export function blockerText(blocker: QuoteBlocker, quote: CartQuote, pincode: string): string {
+  switch (blocker) {
+    case "store_closed":
+      return "The shop is closed right now, so orders are paused. Your cart is saved.";
+    case "pincode_not_served":
+      return `We don't deliver to ${pincode} yet. Choose another location.`;
+    case "items_need_attention":
+      return "Some items have changed. Please update them below.";
+    case "express_unavailable":
+      return "Express delivery isn't available right now. Please choose a slot.";
+    case "below_min_order":
+      return `Add ${formatPaise(quote.minOrderValue - quote.subtotal)} more to order. The minimum order is ${formatPaise(quote.minOrderValue)}.`;
+  }
+}

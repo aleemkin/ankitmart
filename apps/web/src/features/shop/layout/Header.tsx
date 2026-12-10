@@ -1,10 +1,11 @@
 import { Link } from "react-router";
 import { Brand, BrandMark } from "@/components/brand.tsx";
 import { LocationButton } from "../location/LocationButton.tsx";
+import { CartButton } from "./CartButton.tsx";
 import { SearchBox } from "./SearchBox.tsx";
 
 /**
- * The logo, where we deliver and search. On phones the search box sits on its own
+ * The logo, where we deliver, search and the cart. On phones the search box sits on its own
  * row below, pinned while scrolling.
  */
 export function Header({ browsing }: { browsing: boolean }) {
@@ -24,6 +25,9 @@ export function Header({ browsing }: { browsing: boolean }) {
           </Link>
           <LocationButton className="min-w-0 md:max-w-52 md:shrink-0 lg:max-w-64" />
           <SearchBox className="hidden min-w-0 flex-1 md:block" />
+          <div className="ml-auto md:ml-0">
+            <CartButton />
+          </div>
         </div>
       </header>
       {browsing && (

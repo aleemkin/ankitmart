@@ -1,18 +1,23 @@
 import { Store } from "lucide-react";
 import { useEffect } from "react";
 import { Outlet, ScrollRestoration, useLocation } from "react-router";
+import { cn } from "@/lib/utils.ts";
+import { useCartCount } from "../cart/cart.ts";
 import { LocationDialog } from "../location/LocationDialog.tsx";
 import { deliveryLocation } from "../location/location.ts";
 import { useSettings } from "../queries.ts";
-import { BottomNav } from "./BottomBars.tsx";
+import { BottomNav, CartBar } from "./BottomBars.tsx";
 import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
-import { isBrowsePage } from "./page-kinds.ts";
+import { isBrowsePage, isShoppingPage } from "./page-kinds.ts";
 
 export function ShopLayout() {
   const settings = useSettings();
   const { pathname } = useLocation();
+  const count = useCartCount();
   const location = deliveryLocation.use();
+  // Only while shopping. Product pages have their own floating Add card in that spot instead.
+  const showCartBar = count > 0 && isShoppingPage(pathname) && !pathname.startsWith("/p/");
 
   // Screen readers: say the new page was opened, and start reading from its content.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs on purpose each time the page changes
@@ -38,10 +43,15 @@ export function ShopLayout() {
         </div>
       )}
       <Header browsing={isBrowsePage(pathname)} />
-      <main id="main" tabIndex={-1} className="flex-1 pb-24 outline-none md:pb-0">
+      <main
+        id="main"
+        tabIndex={-1}
+        className={cn("flex-1 pb-24 outline-none md:pb-0", showCartBar && "max-md:pb-44")}
+      >
         <Outlet />
       </main>
-      <Footer />
+      <Footer roomForCartBar={showCartBar} />
+      {showCartBar && <CartBar />}
       <BottomNav />
       <LocationDialog required={!location} />
       <ScrollRestoration />

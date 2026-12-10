@@ -258,6 +258,21 @@
   }
 }
 
+/* The header cart icon gives a small bump when the cart changes. */
+@keyframes cart-bump {
+  40% {
+    transform: scale(1.25) rotate(-8deg);
+  }
+}
+.cart-bump {
+  animation: cart-bump 320ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cart-bump {
+    animation: none;
+  }
+}
+
 /* The keyboard focus outline for custom controls (shadcn components have their own). */
 @utility focus-ring {
   @apply focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none;

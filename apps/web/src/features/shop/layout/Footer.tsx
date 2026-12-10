@@ -3,18 +3,24 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { formatPaise } from "#shared";
 import { Brand } from "@/components/brand.tsx";
+import { cn } from "@/lib/utils.ts";
 import { useCategories } from "../catalog/queries.ts";
 import { useSettings } from "../queries.ts";
 
 /** The shop's footer: categories and the ordering terms from Settings. */
-export function Footer() {
+export function Footer({ roomForCartBar }: { roomForCartBar: boolean }) {
   const categories = useCategories().data?.items ?? [];
   const settings = useSettings().data;
   const pay =
     settings && [settings.upiEnabled && "UPI", settings.codEnabled && "cash"].filter(Boolean);
 
   return (
-    <footer className="mt-12 mb-[4.25rem] border-t bg-card md:mb-0">
+    <footer
+      className={cn(
+        "mt-12 mb-[4.25rem] border-t bg-card md:mb-0",
+        roomForCartBar && "max-md:pb-16",
+      )}
+    >
       <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-10 pb-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1.6fr_1fr] lg:gap-10">
         <div className="grid content-start gap-3">
           <Brand tone="dark" markClassName="h-9" />
