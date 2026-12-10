@@ -9,6 +9,10 @@ import { RouterProvider } from "react-router/dom";
 import { Toaster } from "@/components/ui/sonner.tsx";
 import { router } from "./app/router.tsx";
 import { queryClient } from "./lib/query.ts";
+import { customerSession } from "./lib/session.ts";
+
+// Restore the customer's login from its cookie, while the page starts.
+void customerSession.restore();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html has no #root");

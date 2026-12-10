@@ -1,0 +1,119 @@
+import type { AccessToken } from "#shared";
+import { env } from "./env.ts";
+
+type SessionStatus = "checking" | "in" | "out";
+
+/**
+ * The customer's login in this browser. The access token lives only in
+ * memory. The refresh token is an httpOnly cookie that JavaScript can't read; the browser sends
+ * it to the API by itself. A note in localStorage says a login may exist, so the site doesn't
+ * ask the API on every visit by someone who never logged in.
+ */
+export class Session {
+  #token: string | null = null;
+  #status: SessionStatus;
+  #refreshing: Promise<string | null> | null = null;
+  readonly #listeners = new Set<() => void>();
+  readonly #refreshPath: string;
+  readonly #hintKey: string;
+
+  constructor(refreshPath: string, hintKey: string) {
+    this.#refreshPath = refreshPath;
+    this.#hintKey = hintKey;
+    this.#status = readHint(hintKey) ? "checking" : "out";
+  }
+
+  get token(): string | null {
+    return this.#token;
+  }
+
+  get status(): SessionStatus {
+    return this.#status;
+  }
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  };
+
+  getStatus = (): SessionStatus => this.#status;
+
+  /** Called after a successful login. */
+  signIn(access: AccessToken): void {
+    this.#token = access.accessToken;
+    writeHint(this.#hintKey, true);
+    this.#setStatus("in");
+  }
+
+  /** Forgets the login in this browser (the cookie is cleared by the logout request). */
+  clear(): void {
+    this.#token = null;
+    writeHint(this.#hintKey, false);
+    this.#setStatus("out");
+  }
+
+  /** On page load: restores the login from the cookie, if there may be one. */
+  async restore(): Promise<void> {
+    if (this.#status === "checking") await this.refresh();
+  }
+
+  /**
+   * Gets a new access token with the refresh cookie. Requests that fail with 401 at the same
+   * moment share one refresh. Returns null when the customer is no longer logged in.
+   */
+  refresh(): Promise<string | null> {
+    this.#refreshing ??= this.#doRefresh().finally(() => {
+      this.#refreshing = null;
+    });
+    return this.#refreshing;
+  }
+
+  async #doRefresh(): Promise<string | null> {
+    let response: Response;
+    try {
+      response = await fetch(new URL(this.#refreshPath, env.apiUrl), {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ client: "web" }),
+      });
+    } catch {
+      // Offline: keep the login note so the next visit tries again.
+      if (this.#status === "checking") this.#setStatus("out");
+      return null;
+    }
+    if (!response.ok) {
+      this.clear();
+      return null;
+    }
+    const access = (await response.json()) as AccessToken;
+    this.#token = access.accessToken;
+    this.#setStatus("in");
+    return access.accessToken;
+  }
+
+  #setStatus(status: SessionStatus): void {
+    if (this.#status === status) return;
+    this.#status = status;
+    for (const listener of this.#listeners) listener();
+  }
+}
+
+function readHint(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeHint(key: string, on: boolean): void {
+  try {
+    if (on) localStorage.setItem(key, "1");
+    else localStorage.removeItem(key);
+  } catch {
+    // Private mode without storage: the login lasts until the tab is closed.
+  }
+}
+
+export const customerSession = new Session("/auth/refresh", "am_logged_in");

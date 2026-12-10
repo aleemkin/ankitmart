@@ -58,7 +58,7 @@ docs/        requirements and tech stack
 
 - `features/shop/…`: the customer pages, one folder per feature. Each feature keeps its requests in its own `queries.ts`; `features/shop/queries.ts` holds what they share (cache keys, settings).
 - `components/ui/`: shadcn/ui components. `components/`: the app's own shared pieces.
-- `lib/api.ts`: the HTTP client. It turns every error into an `ApiProblem` whose message can be shown as is.
+- `lib/api.ts`: the HTTP client. It sends the access token, refreshes it once when it expires, and turns every error into an `ApiProblem` whose message can be shown as is.
 
 ## Conventions
 

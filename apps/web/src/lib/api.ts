@@ -1,6 +1,7 @@
 import ky, { isHTTPError, isNetworkError, isTimeoutError, type KyInstance } from "ky";
 import type { ErrorCode, FieldIssue } from "#shared";
 import { env } from "./env.ts";
+import { customerSession, type Session } from "./session.ts";
 
 /** An error from the API, with a message that can be shown to the customer as is. */
 export class ApiProblem extends Error {
@@ -43,13 +44,35 @@ export function problemOf(error: unknown): ApiProblem {
   return new ApiProblem(0, "INTERNAL", FAILED);
 }
 
-/** The HTTP client. */
-export function createHttp(): KyInstance {
+/**
+ * The HTTP client for one login. Sends the access token, and when it has expired (401),
+ * refreshes it once with the cookie and sends the request again.
+ */
+export function createHttp(session: Session): KyInstance {
   return ky.create({
     baseUrl: env.apiUrl,
+    credentials: "include",
     timeout: 20_000,
     // Only reads are retried, after network errors and server errors.
     retry: { limit: 2, methods: ["get"] },
+    hooks: {
+      beforeRequest: [
+        ({ request }) => {
+          const token = session.token;
+          if (token) request.headers.set("Authorization", `Bearer ${token}`);
+        },
+      ],
+      afterResponse: [
+        async ({ request, response }) => {
+          if (response.status !== 401 || !request.headers.has("Authorization")) return;
+          const token = await session.refresh();
+          if (!token) return; // logged out: the 401 goes to the caller
+          const again = new Request(request);
+          again.headers.set("Authorization", `Bearer ${token}`);
+          return fetch(again);
+        },
+      ],
+    },
   });
 }
 
@@ -77,8 +100,9 @@ export function createApi(http: KyInstance) {
       call<T>(() => http.get(path, { searchParams: searchParams(query) }).json()),
     post: <T>(path: string, json?: unknown) =>
       call<T>(() => http.post(path, { json: json ?? {} }).json()),
+    patch: <T>(path: string, json: unknown) => call<T>(() => http.patch(path, { json }).json()),
   };
 }
 
-/** Calls made by the shop. */
-export const api = createApi(createHttp());
+/** Calls made by the shop, as the logged-in customer (or anonymously). */
+export const api = createApi(createHttp(customerSession));
