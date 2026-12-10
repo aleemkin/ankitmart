@@ -80,7 +80,7 @@ export function CategoryPage() {
       <ProductGrid
         category={slug}
         emptyTitle="Nothing in this category yet"
-        emptyText="Try another category."
+        emptyText="Try another category, or search for what you need."
       />
     </Page>
   );

@@ -19,7 +19,7 @@ export const useBanners = () =>
   });
 
 /** Products, 20 at a time, for the customer's pincode (or all, without one). */
-export function useProducts(filter: { category: string }) {
+export function useProducts(filter: { category?: string; q?: string }, enabled = true) {
   const location = deliveryLocation.use();
   const full = {
     ...filter,
@@ -31,5 +31,6 @@ export function useProducts(filter: { category: string }) {
     initialPageParam: 1,
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }

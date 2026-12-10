@@ -7,20 +7,25 @@ import { useProducts } from "./queries.ts";
 
 const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 md:gap-4 lg:grid-cols-5";
 
-/** Products for a category, 20 at a time with "Show more". */
+/** Products for a category or a search, 20 at a time with "Show more". */
 export function ProductGrid({
   category,
+  q,
   emptyTitle = "Nothing here yet",
   emptyText,
   className,
 }: {
-  category: string;
+  category?: string;
+  q?: string;
   emptyTitle?: string;
   emptyText?: string;
   /** Columns for a narrower space, such as beside the category rail. */
   className?: string;
 }) {
-  const query = useProducts({ category });
+  const query = useProducts({
+    ...(category && { category }),
+    ...(q && { q }),
+  });
 
   if (query.isPending) {
     return (

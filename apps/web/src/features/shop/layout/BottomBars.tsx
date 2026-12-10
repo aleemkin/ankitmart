@@ -1,9 +1,10 @@
-import { Home, LayoutGrid } from "lucide-react";
+import { Home, LayoutGrid, Search } from "lucide-react";
 import { NavLink } from "react-router";
 
 const TABS = [
   { to: "/", label: "Home", icon: Home, end: true },
   { to: "/categories", label: "Categories", icon: LayoutGrid },
+  { to: "/search", label: "Search", icon: Search },
 ];
 
 /** Phones: the tabs, with a mint pill behind the current one. */
@@ -13,7 +14,7 @@ export function BottomNav() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <ul className="grid grid-cols-2 px-1.5">
+      <ul className="grid grid-cols-3 px-1.5">
         {TABS.map((tab) => (
           <li key={tab.to}>
             <NavLink

@@ -5,6 +5,7 @@ import { deliveryLocation } from "../location/location.ts";
 import { BottomNav } from "./BottomBars.tsx";
 import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
+import { isBrowsePage } from "./page-kinds.ts";
 
 export function ShopLayout() {
   const { pathname } = useLocation();
@@ -24,7 +25,7 @@ export function ShopLayout() {
       >
         Skip to content
       </a>
-      <Header />
+      <Header browsing={isBrowsePage(pathname)} />
       <main id="main" tabIndex={-1} className="flex-1 pb-24 outline-none md:pb-0">
         <Outlet />
       </main>
