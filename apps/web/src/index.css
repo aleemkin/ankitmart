@@ -18,22 +18,24 @@
   /* Leaf green for actions. White text on it: 5.3:1 */
   --primary: #23754a;
   --primary-foreground: #ffffff;
-  /* Mint: selected states, soft panels. */
+  /* Mint: selected states, the active tab, soft panels. */
   --secondary: #e8f4ec;
   --secondary-foreground: #1a5c3a;
   --muted: #f3efe7;
   --muted-foreground: #5b665f; /* on white: 5.9:1; on cream: 5.5:1 */
   --accent: #f3efe7;
   --accent-foreground: #1d2b24;
-  /* Blinkit-style green. */
+  /* Blinkit-style catalogue parts: the green, the blue offer tag, category tiles. */
   --add: #318616; /* on --add-soft: 4.6:1 */
   --add-soft: #f7fff9;
+  --tag: #256fef; /* white text on it: 4.6:1 */
   /* Neutral greys for text and lines (all text ones pass 4.5:1 on white). */
   --ink: #1f1f1f;
   --ink-2: #4b5260;
   --ink-3: #6b7280;
   --hairline: #e5e7eb;
   --hairline-strong: #cfd4dc;
+  --tile: #e9f4f6;
   --destructive: #b91c1c;
   --border: #ece4d6;
   --input: #e2d9c9;
@@ -65,6 +67,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-add: var(--add);
   --color-add-soft: var(--add-soft);
+  --color-tag: var(--tag);
+  --color-tile: var(--tile);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
@@ -102,6 +106,10 @@
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
+  }
+  /* Prices and counts don't jump as digits change. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 }
 

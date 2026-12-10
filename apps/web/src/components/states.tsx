@@ -1,5 +1,6 @@
-import type { LucideIcon } from "lucide-react";
+import { AlertCircle, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
 
 /** What to show when a list is empty: what it means and what to do next. */
@@ -31,6 +32,21 @@ export function EmptyState({
       )}
       {children && <p className="mt-1 max-w-sm text-muted-foreground">{children}</p>}
       {action && <div className="mt-5">{action}</div>}
+    </div>
+  );
+}
+
+/** A request failed: says why and offers to try again. */
+export function LoadError({ error, onRetry }: { error: Error | null; onRetry?: () => void }) {
+  return (
+    <div role="alert" className="flex flex-col items-center px-6 py-12 text-center">
+      <AlertCircle className="mb-3 size-8 text-destructive" aria-hidden />
+      <p className="max-w-sm font-medium">{error?.message ?? "Something went wrong."}</p>
+      {onRetry && (
+        <Button variant="outline" className="mt-4" onClick={onRetry}>
+          Try again
+        </Button>
+      )}
     </div>
   );
 }

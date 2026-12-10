@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Outlet, ScrollRestoration, useLocation } from "react-router";
 import { LocationDialog } from "../location/LocationDialog.tsx";
 import { deliveryLocation } from "../location/location.ts";
+import { BottomNav } from "./BottomBars.tsx";
 import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
 
@@ -24,10 +25,11 @@ export function ShopLayout() {
         Skip to content
       </a>
       <Header />
-      <main id="main" tabIndex={-1} className="flex-1 outline-none">
+      <main id="main" tabIndex={-1} className="flex-1 pb-24 outline-none md:pb-0">
         <Outlet />
       </main>
       <Footer />
+      <BottomNav />
       <LocationDialog required={!location} />
       <ScrollRestoration />
     </div>

@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
+import { Link } from "react-router";
 import type { Banner } from "#shared";
 import {
   Carousel,
@@ -151,6 +152,12 @@ function BannerSlide({ banner }: { banner: Banner }) {
 function BannerLink({ banner, children }: { banner: Banner; children: ReactNode }) {
   const { type, value } = banner.link;
   const className = "block rounded-[2rem] focus-ring";
+  if (type === "category" && value)
+    return (
+      <Link to={`/c/${value}`} className={className}>
+        {children}
+      </Link>
+    );
   if (type === "url" && value) {
     return (
       <a href={value} target="_blank" rel="noopener noreferrer" className={className}>

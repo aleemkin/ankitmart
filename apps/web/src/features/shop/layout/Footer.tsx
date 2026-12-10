@@ -1,24 +1,37 @@
 import { ShoppingBasket, Truck, Wallet, Zap } from "lucide-react";
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 import { formatPaise } from "#shared";
 import { Brand } from "@/components/brand.tsx";
+import { useCategories } from "../catalog/queries.ts";
 import { useSettings } from "../queries.ts";
 
-/** The shop's footer: the ordering terms from Settings. */
+/** The shop's footer: categories and the ordering terms from Settings. */
 export function Footer() {
+  const categories = useCategories().data?.items ?? [];
   const settings = useSettings().data;
   const pay =
     settings && [settings.upiEnabled && "UPI", settings.codEnabled && "cash"].filter(Boolean);
 
   return (
-    <footer className="mt-12 border-t bg-card">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-10 pb-8 sm:grid-cols-2 lg:gap-10">
+    <footer className="mt-12 mb-[4.25rem] border-t bg-card md:mb-0">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-10 pb-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1.6fr_1fr] lg:gap-10">
         <div className="grid content-start gap-3">
           <Brand tone="dark" markClassName="h-9" />
           <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
             Grocery and daily essentials, from our shop to your door.
           </p>
         </div>
+
+        <FooterColumn title="Categories">
+          <ul className="grid grid-cols-2 gap-x-6">
+            {categories.map((c) => (
+              <li key={c.id}>
+                <FooterLink to={`/c/${c.slug}`}>{c.name}</FooterLink>
+              </li>
+            ))}
+          </ul>
+        </FooterColumn>
 
         {settings && (
           <FooterColumn title="Ordering">
@@ -67,5 +80,16 @@ function FooterColumn({ title, children }: { title: string; children: ReactNode 
       <h2 className="font-sans text-sm font-bold tracking-normal text-ink">{title}</h2>
       {children}
     </nav>
+  );
+}
+
+function FooterLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex min-h-8 items-center rounded text-sm text-ink-2 underline-offset-4 hover:text-foreground hover:underline focus-ring"
+    >
+      {children}
+    </Link>
   );
 }

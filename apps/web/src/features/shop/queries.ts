@@ -7,7 +7,9 @@ import { api } from "@/lib/api.ts";
 
 export const keys = {
   settings: ["settings"] as const,
+  categories: ["categories"] as const,
   banners: ["banners"] as const,
+  products: (filter: { pincode?: string; category: string }) => ["products", filter] as const,
 };
 
 export const useSettings = () =>
