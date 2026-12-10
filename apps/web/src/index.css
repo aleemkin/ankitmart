@@ -25,6 +25,8 @@
   --muted-foreground: #5b665f; /* on white: 5.9:1; on cream: 5.5:1 */
   --accent: #f3efe7;
   --accent-foreground: #1d2b24;
+  /* Savings and low-stock notes: a deep orange from the logo. On white: 4.9:1 */
+  --offer: #b9520b;
   /* Blinkit-style catalogue parts: the green, the blue offer tag, category tiles. */
   --add: #318616; /* on --add-soft: 4.6:1 */
   --add-soft: #f7fff9;
@@ -65,6 +67,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-offer: var(--offer);
   --color-add: var(--add);
   --color-add-soft: var(--add-soft);
   --color-tag: var(--tag);

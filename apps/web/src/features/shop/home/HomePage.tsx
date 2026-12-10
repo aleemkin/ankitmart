@@ -32,18 +32,29 @@ export function HomePage() {
 /** Section titles, as Blinkit sets them: plain, bold and dark. */
 const ROW_TITLE = "font-sans text-lg font-bold tracking-normal text-ink md:text-2xl";
 
-/** One category's products in a row to swipe through, with a link to see them all. */
-function CategoryRow({ category }: { category: Category }) {
+/**
+ * One category's products in a row to swipe through, with a link to see them all. The product
+ * page uses it for "More from …", leaving out the product being shown.
+ */
+export function CategoryRow({
+  category,
+  title = category.name,
+  exclude,
+}: {
+  category: Category;
+  title?: string;
+  exclude?: string;
+}) {
   const products = useProducts({ category: category.slug });
   const first = products.data?.pages[0];
-  const items = first?.items ?? [];
+  const items = (first?.items ?? []).filter((product) => product.id !== exclude);
   if (products.isSuccess && items.length === 0) return null;
 
   return (
     <section aria-labelledby={`row-${category.id}`} className="grid min-w-0 grid-cols-1 gap-3">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id={`row-${category.id}`} className={cn(ROW_TITLE, "min-w-0 truncate")}>
-          {category.name}
+          {title}
         </h2>
         <Link
           to={`/c/${category.slug}`}

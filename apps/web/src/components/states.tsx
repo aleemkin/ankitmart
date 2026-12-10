@@ -1,4 +1,4 @@
-import { AlertCircle, type LucideIcon } from "lucide-react";
+import { AlertCircle, Loader2, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -47,6 +47,23 @@ export function LoadError({ error, onRetry }: { error: Error | null; onRetry?: (
           Try again
         </Button>
       )}
+    </div>
+  );
+}
+
+function Spinner({ className, label = "Loading" }: { className?: string; label?: string }) {
+  return (
+    <span role="status" className={cn("inline-flex items-center justify-center", className)}>
+      <Loader2 className="size-6 animate-spin text-primary" aria-hidden />
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
+export function PageSpinner() {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center">
+      <Spinner />
     </div>
   );
 }

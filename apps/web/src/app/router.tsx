@@ -1,5 +1,6 @@
 import { createBrowserRouter } from "react-router";
 import { CategoryPage } from "@/features/shop/catalog/CategoryPage.tsx";
+import { ProductPage } from "@/features/shop/catalog/ProductPage.tsx";
 import { SearchPage } from "@/features/shop/catalog/SearchPage.tsx";
 import { CategoriesPage } from "@/features/shop/home/CategoriesPage.tsx";
 import { HomePage } from "@/features/shop/home/HomePage.tsx";
@@ -16,6 +17,7 @@ export const router = createBrowserRouter([
       { path: "categories", Component: CategoriesPage },
       { path: "c/:slug", Component: CategoryPage },
       { path: "search", Component: SearchPage },
+      { path: "p/:slug", Component: ProductPage },
       { path: "*", Component: NotFoundPage },
     ],
   },

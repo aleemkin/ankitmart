@@ -1,5 +1,6 @@
 import { ChevronDown, ShoppingBasket } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 import type { Product } from "#shared";
 import { formatPaise } from "#shared";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
@@ -22,13 +23,23 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <article className="relative flex h-full w-full flex-col justify-between gap-0.5 rounded-[8px] border-[0.5px] border-hairline bg-white pb-3 shadow-[2px_2px_8px_rgba(0,0,0,0.04)]">
       {off > 0 && <OfferTag percent={off} />}
-      <div className="overflow-hidden rounded-t-[8px]">
+      <Link
+        to={`/p/${product.slug}`}
+        className="block overflow-hidden rounded-t-[8px]"
+        tabIndex={-1}
+        aria-hidden
+      >
         <ProductImage src={image?.sm} alt="" className="aspect-square w-full object-contain" />
-      </div>
+      </Link>
       <div className="flex w-full flex-1 flex-col px-3">
         <div className="mb-2 flex min-h-[3.375rem] flex-col">
           <h3 className="mb-1.5 line-clamp-2 font-sans text-[0.8125rem] leading-4 font-bold tracking-normal text-ink">
-            {product.name}
+            <Link
+              to={`/p/${product.slug}`}
+              className="rounded-sm hover:underline focus-visible:underline focus-ring"
+            >
+              {product.name}
+            </Link>
           </h3>
           <VariantPicker product={product} value={variant?.id} onChange={setVariantId} />
         </div>
@@ -52,18 +63,28 @@ export function ProductCard({ product }: { product: Product }) {
 
 /**
  * Blinkit's blue offer tag, hanging from a card's top edge: "17%" over "OFF" on a ribbon with
- * a zigzag bottom.
+ * a zigzag bottom. `large` is the product page's bigger copy.
  */
-function OfferTag({ percent }: { percent: number }) {
+export function OfferTag({ percent, large = false }: { percent: number; large?: boolean }) {
   return (
-    <span className="absolute top-0 left-3 z-10 flex h-7 w-[29px] items-center justify-center">
+    <span
+      className={cn(
+        "absolute top-0 z-10 flex items-center justify-center",
+        large ? "left-5 h-[42px] w-[43.5px]" : "left-3 h-7 w-[29px]",
+      )}
+    >
       <svg viewBox="0 0 29 28" className="absolute inset-0 size-full" aria-hidden>
         <path
           d="M28.9499 0C28.3999 0 27.9361 1.44696 27.9361 2.60412V27.9718L24.5708 25.9718L21.2055 27.9718L17.8402 25.9718L14.4749 27.9718L11.1096 25.9718L7.74436 27.9718L4.37907 25.9718L1.01378 27.9718V2.6037C1.01378 1.44655 0.549931 0 0 0H28.9499Z"
           className="fill-tag"
         />
       </svg>
-      <span className="relative -mt-0.5 w-5 text-center text-[9px] leading-[1.1] font-extrabold text-white">
+      <span
+        className={cn(
+          "relative -mt-0.5 text-center leading-[1.1] font-extrabold text-white",
+          large ? "w-8 text-[0.8125rem]" : "w-5 text-[9px]",
+        )}
+      >
         {percent}%<br />
         OFF
       </span>
@@ -72,7 +93,7 @@ function OfferTag({ percent }: { percent: number }) {
 }
 
 /** Whole percent saved against the MRP, or 0. */
-function discountPercent(price: number, mrp: number): number {
+export function discountPercent(price: number, mrp: number): number {
   if (mrp <= 0 || price >= mrp) return 0;
   return Math.floor(((mrp - price) / mrp) * 100);
 }
@@ -119,7 +140,7 @@ function VariantPicker({
 }
 
 /** A product photo on white, or a basket icon when there's no photo yet. */
-function ProductImage({
+export function ProductImage({
   src,
   alt,
   className,

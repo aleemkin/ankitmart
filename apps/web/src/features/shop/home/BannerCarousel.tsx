@@ -158,6 +158,12 @@ function BannerLink({ banner, children }: { banner: Banner; children: ReactNode 
         {children}
       </Link>
     );
+  if (type === "product" && value)
+    return (
+      <Link to={`/p/${value}`} className={className}>
+        {children}
+      </Link>
+    );
   if (type === "url" && value) {
     return (
       <a href={value} target="_blank" rel="noopener noreferrer" className={className}>

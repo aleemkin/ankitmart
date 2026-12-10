@@ -11,6 +11,7 @@ export const keys = {
   banners: ["banners"] as const,
   products: (filter: { pincode?: string; category?: string; q?: string }) =>
     ["products", filter] as const,
+  product: (slug: string, pincode?: string) => ["product", slug, pincode] as const,
 };
 
 export const useSettings = () =>
