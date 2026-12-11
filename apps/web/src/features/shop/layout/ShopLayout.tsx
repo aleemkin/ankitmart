@@ -16,7 +16,8 @@ export function ShopLayout() {
   const { pathname } = useLocation();
   const count = useCartCount();
   const location = deliveryLocation.use();
-  // Only while shopping. Product pages have their own floating Add card in that spot instead.
+  // Only while shopping: on forms, orders and the account page it would cover what's there.
+  // Product pages have their own floating Add card in that spot instead.
   const showCartBar = count > 0 && isShoppingPage(pathname) && !pathname.startsWith("/p/");
 
   // Screen readers: say the new page was opened, and start reading from its content.

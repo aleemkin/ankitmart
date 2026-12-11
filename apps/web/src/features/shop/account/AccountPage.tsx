@@ -1,4 +1,4 @@
-import { Home, LogOut, MapPinPlus, Pencil, Trash2 } from "lucide-react";
+import { ChevronRight, Home, LogOut, MapPinPlus, Package, Pencil, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -89,6 +89,10 @@ export function AccountPage() {
         )}
       </section>
 
+      <nav aria-label="More" className="overflow-hidden rounded-xl border bg-card">
+        <MenuLink to="/orders" icon={Package} label="Your orders" />
+      </nav>
+
       <Button
         variant="outline"
         size="lg"
@@ -178,5 +182,18 @@ function DeleteAddress({ id, label }: { id: string; label: string }) {
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+function MenuLink({ to, icon: Icon, label }: { to: string; icon: typeof Home; label: string }) {
+  return (
+    <Link
+      to={to}
+      className="flex min-h-14 items-center gap-3 border-b px-4 last:border-b-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+    >
+      <Icon className="size-5 text-primary" aria-hidden />
+      <span className="flex-1 font-semibold">{label}</span>
+      <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
+    </Link>
   );
 }

@@ -17,6 +17,8 @@ export const keys = {
   quote: (body: CartQuoteBody) => ["quote", body] as const,
   me: ["me"] as const,
   addresses: ["addresses"] as const,
+  orders: ["orders"] as const,
+  order: (id: string) => ["orders", id] as const,
 };
 
 export const useSettings = () =>
@@ -59,6 +61,7 @@ export function useLogout() {
       customerSession.clear();
       client.removeQueries({ queryKey: keys.me });
       client.removeQueries({ queryKey: keys.addresses });
+      client.removeQueries({ queryKey: keys.orders });
     },
   });
 }

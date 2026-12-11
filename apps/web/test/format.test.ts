@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { safeNext } from "../src/features/shop/auth/next.ts";
+import { formatDay } from "../src/lib/format.ts";
 
 describe("after login", () => {
   test("goes back to a page on this site", () => {
@@ -20,4 +21,8 @@ describe("after login", () => {
       expect(safeNext(next)).toBe("/");
     }
   });
+});
+
+test("dates", () => {
+  expect(formatDay("2026-12-19")).toBe("Sat, 19 Dec");
 });

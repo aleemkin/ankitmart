@@ -1,4 +1,4 @@
-import { ChevronRight, Home, LayoutGrid, Search, ShoppingCart, User } from "lucide-react";
+import { ChevronRight, Home, LayoutGrid, Package, Search, ShoppingCart, User } from "lucide-react";
 import { Link, NavLink } from "react-router";
 import { formatPaise } from "#shared";
 import { cart } from "../cart/cart.ts";
@@ -37,17 +37,18 @@ const TABS = [
   { to: "/", label: "Home", icon: Home, end: true },
   { to: "/categories", label: "Categories", icon: LayoutGrid },
   { to: "/search", label: "Search", icon: Search },
+  { to: "/orders", label: "Orders", icon: Package },
   { to: "/account", label: "Account", icon: User },
 ];
 
-/** Phones: the tabs, with a mint pill behind the current one. */
+/** Phones: the five tabs, with a mint pill behind the current one. */
 export function BottomNav() {
   return (
     <nav
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <ul className="grid grid-cols-4 px-1.5">
+      <ul className="grid grid-cols-5 px-1.5">
         {TABS.map((tab) => (
           <li key={tab.to}>
             <NavLink

@@ -1,0 +1,148 @@
+import { Clock, PackageX, XCircle, Zap } from "lucide-react";
+import { Link, useParams } from "react-router";
+import { formatPaise } from "#shared";
+import { Page, PageHeader } from "@/components/page.tsx";
+import { EmptyState, LoadError, Notice, PageSpinner } from "@/components/states.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { formatDateTime, formatDay } from "@/lib/format.ts";
+import { COLLECTED_VIA_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from "@/lib/labels.ts";
+import { ProductImage } from "../catalog/ProductCard.tsx";
+import { OrderTimeline } from "./OrderTimeline.tsx";
+import { useOrder } from "./queries.ts";
+import { StatusBadge } from "./StatusBadge.tsx";
+
+export function OrderPage() {
+  const { id = "" } = useParams();
+  const query = useOrder(id);
+
+  if (query.isPending) return <PageSpinner />;
+  if (query.isError) {
+    return query.error.status === 404 ? (
+      <EmptyState
+        icon={PackageX}
+        title="Order not found"
+        action={
+          <Button asChild>
+            <Link to="/orders">Your orders</Link>
+          </Button>
+        }
+      />
+    ) : (
+      <LoadError error={query.error} onRetry={() => void query.refetch()} />
+    );
+  }
+  const order = query.data;
+
+  return (
+    <Page narrow className="grid gap-4">
+      <PageHeader
+        title={`Order ${order.orderNo}`}
+        back="/orders"
+        // The status sits under the order number, so the number keeps to one line on phones.
+        subtitle={
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <StatusBadge status={order.status} />
+            Placed {formatDateTime(order.createdAt)}
+          </span>
+        }
+      />
+
+      {order.status === "cancelled" && (
+        <Notice tone="error" icon={XCircle}>
+          This order was cancelled{order.cancelReason ? `: ${order.cancelReason}` : "."}
+        </Notice>
+      )}
+
+      <Section title="Status">
+        <OrderTimeline order={order} />
+      </Section>
+
+      <Section title="Delivery">
+        <p className="flex items-center gap-1.5 font-semibold">
+          {order.delivery.type === "express" ? (
+            <>
+              <Zap className="size-4 text-offer" aria-hidden /> Express delivery
+            </>
+          ) : order.delivery.slot ? (
+            <>
+              <Clock className="size-4 text-primary" aria-hidden />
+              {formatDay(order.delivery.slot.date)}, {order.delivery.slot.label}
+            </>
+          ) : null}
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {order.address.name} · {order.address.phone.replace(/^\+91/, "")}
+          <br />
+          {order.address.line1}
+          {order.address.landmark ? `, ${order.address.landmark}` : ""} – {order.address.pincode}
+        </p>
+      </Section>
+
+      <Section title={`Items (${order.items.length})`}>
+        <ul className="grid gap-3">
+          {order.items.map((item) => (
+            <li key={item.variantId} className="flex items-center gap-3">
+              <ProductImage
+                src={item.image ?? undefined}
+                alt=""
+                className="size-14 shrink-0 rounded-lg border"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="line-clamp-2 font-semibold">{item.name}</p>
+                <p className="tabular text-sm text-muted-foreground">
+                  {item.variantLabel} · {item.qty} × {formatPaise(item.price)}
+                </p>
+              </div>
+              <p className="tabular font-semibold">{formatPaise(item.price * item.qty)}</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="Bill">
+        <dl className="tabular grid gap-2 text-sm">
+          <Row label="Items total" value={formatPaise(order.amounts.subtotal)} />
+          <Row
+            label="Delivery fee"
+            value={
+              order.amounts.deliveryFee === 0 ? "Free" : formatPaise(order.amounts.deliveryFee)
+            }
+          />
+          {order.amounts.expressFee > 0 && (
+            <Row label="Express delivery" value={formatPaise(order.amounts.expressFee)} />
+          )}
+          <div className="flex justify-between border-t pt-2 text-base font-bold">
+            <dt>Total</dt>
+            <dd>{formatPaise(order.amounts.total)}</dd>
+          </div>
+          <Row
+            label={PAYMENT_METHOD_LABEL[order.payment.method]}
+            value={
+              order.payment.collectedVia
+                ? `Paid: ${COLLECTED_VIA_LABEL[order.payment.collectedVia]}`
+                : PAYMENT_STATUS_LABEL[order.payment.status]
+            }
+          />
+        </dl>
+      </Section>
+    </Page>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-xl border bg-card p-4">
+      <h2 className="mb-3 text-base font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-4">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-right">{value}</dd>
+    </div>
+  );
+}

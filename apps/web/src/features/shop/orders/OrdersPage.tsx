@@ -1,0 +1,96 @@
+import { ChevronRight, Package, Zap } from "lucide-react";
+import { Link } from "react-router";
+import { formatPaise } from "#shared";
+import { Page, PageHeader } from "@/components/page.tsx";
+import { EmptyState, LoadError, PageSpinner } from "@/components/states.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { formatDateTime, formatDay } from "@/lib/format.ts";
+import { ProductImage } from "../catalog/ProductCard.tsx";
+import { useOrders } from "./queries.ts";
+import { StatusBadge } from "./StatusBadge.tsx";
+
+export function OrdersPage() {
+  const query = useOrders();
+  if (query.isPending) return <PageSpinner />;
+  if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
+
+  const orders = query.data.pages.flatMap((p) => p.items);
+  return (
+    <Page narrow>
+      <PageHeader title="Your orders" />
+      {orders.length === 0 ? (
+        <EmptyState
+          icon={Package}
+          title="No orders yet"
+          action={
+            <Button asChild>
+              <Link to="/">Start shopping</Link>
+            </Button>
+          }
+        >
+          Your orders and their status will show here.
+        </EmptyState>
+      ) : (
+        <ul className="grid gap-3">
+          {orders.map((order) => (
+            <li key={order.id}>
+              <Link
+                to={`/orders/${order.id}`}
+                className="flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/50 focus-ring"
+              >
+                <div className="grid min-w-0 flex-1 gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">{order.orderNo}</span>
+                    <StatusBadge status={order.status} />
+                    {order.delivery.type === "express" && (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-offer">
+                        <Zap className="size-3.5" aria-hidden />
+                        Express
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex -space-x-2">
+                    {order.items.slice(0, 4).map((item) => (
+                      <ProductImage
+                        key={item.variantId}
+                        src={item.image ?? undefined}
+                        alt=""
+                        className="size-10 rounded-lg border-2 border-card"
+                      />
+                    ))}
+                    {order.items.length > 4 && (
+                      <span className="flex size-10 items-center justify-center rounded-lg border-2 border-card bg-muted text-xs font-bold">
+                        +{order.items.length - 4}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    <span className="tabular font-semibold text-foreground">
+                      {formatPaise(order.amounts.total)}
+                    </span>
+                    {" · "}
+                    {order.delivery.slot
+                      ? `${formatDay(order.delivery.slot.date)}, ${order.delivery.slot.label}`
+                      : `Placed ${formatDateTime(order.createdAt)}`}
+                  </p>
+                </div>
+                <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {query.hasNextPage && (
+        <div className="mt-4 flex justify-center">
+          <Button
+            variant="outline"
+            disabled={query.isFetchingNextPage}
+            onClick={() => void query.fetchNextPage()}
+          >
+            {query.isFetchingNextPage ? "Loading…" : "Show older orders"}
+          </Button>
+        </div>
+      )}
+    </Page>
+  );
+}

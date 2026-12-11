@@ -1,4 +1,4 @@
-import { type Home, User } from "lucide-react";
+import { type Home, Package, User } from "lucide-react";
 import { Link, NavLink } from "react-router";
 import { Brand, BrandMark } from "@/components/brand.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -28,6 +28,7 @@ export function Header({ browsing }: { browsing: boolean }) {
           <LocationButton className="min-w-0 md:max-w-52 md:shrink-0 lg:max-w-64" />
           <SearchBox className="hidden min-w-0 flex-1 md:block" />
           <nav aria-label="Account" className="ml-auto flex items-center gap-1 md:ml-0">
+            <HeaderLink to="/orders" icon={Package} label="Orders" />
             <HeaderLink to="/account" icon={User} label="Account" />
             <CartButton />
           </nav>
