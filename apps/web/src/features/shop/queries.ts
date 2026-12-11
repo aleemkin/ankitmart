@@ -16,6 +16,7 @@ export const keys = {
   product: (slug: string, pincode?: string) => ["product", slug, pincode] as const,
   quote: (body: CartQuoteBody) => ["quote", body] as const,
   me: ["me"] as const,
+  addresses: ["addresses"] as const,
 };
 
 export const useSettings = () =>
@@ -26,7 +27,7 @@ export const useSettings = () =>
   });
 
 /** True once we know the customer is logged in. */
-function useLoggedIn(): boolean {
+export function useLoggedIn(): boolean {
   return useSessionStatus(customerSession) === "in";
 }
 
@@ -57,6 +58,7 @@ export function useLogout() {
     onSettled: () => {
       customerSession.clear();
       client.removeQueries({ queryKey: keys.me });
+      client.removeQueries({ queryKey: keys.addresses });
     },
   });
 }

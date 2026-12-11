@@ -1,19 +1,32 @@
-import { LogOut, Pencil } from "lucide-react";
+import { Home, LogOut, MapPinPlus, Pencil, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { PersonName } from "#shared";
 import { Field } from "@/components/field.tsx";
 import { Page, PageHeader } from "@/components/page.tsx";
 import { LoadError, PageSpinner } from "@/components/states.tsx";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog.tsx";
+import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { formatPhone } from "@/lib/format.ts";
 import { useLogout, useMe } from "../queries.ts";
-import { useUpdateName } from "./queries.ts";
+import { useAddresses, useDeleteAddress, useUpdateName } from "./queries.ts";
 
 export function AccountPage() {
   const me = useMe();
+  const addresses = useAddresses();
   const logout = useLogout();
   const navigate = useNavigate();
 
@@ -26,6 +39,54 @@ export function AccountPage() {
       <section className="rounded-xl border bg-card p-4">
         <NameRow name={me.data.name} />
         <p className="tabular mt-1 text-muted-foreground">{formatPhone(me.data.phone)}</p>
+      </section>
+
+      <section aria-labelledby="addresses" className="rounded-xl border bg-card p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 id="addresses" className="text-base font-semibold">
+            Addresses
+          </h2>
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/account/addresses/new">
+              <MapPinPlus className="size-4" aria-hidden />
+              Add
+            </Link>
+          </Button>
+        </div>
+        {addresses.isPending ? (
+          <PageSpinner />
+        ) : addresses.isError ? (
+          <LoadError error={addresses.error} onRetry={() => void addresses.refetch()} />
+        ) : addresses.data.items.length === 0 ? (
+          <p className="text-muted-foreground">No saved addresses yet.</p>
+        ) : (
+          <ul className="divide-y">
+            {addresses.data.items.map((address) => (
+              <li key={address.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                <Home className="mt-1 size-4 shrink-0 text-primary" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 font-semibold">
+                    {address.label}
+                    {address.isDefault && <Badge variant="secondary">Default</Badge>}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {address.line1}
+                    {address.landmark ? `, ${address.landmark}` : ""} – {address.pincode}
+                  </p>
+                </div>
+                <Button variant="ghost" size="icon-sm" asChild>
+                  <Link
+                    to={`/account/addresses/${address.id}`}
+                    aria-label={`Edit ${address.label}`}
+                  >
+                    <Pencil className="size-4" />
+                  </Link>
+                </Button>
+                <DeleteAddress id={address.id} label={address.label} />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <Button
@@ -89,5 +150,33 @@ function NameRow({ name }: { name: string }) {
         Save
       </Button>
     </form>
+  );
+}
+
+function DeleteAddress({ id, label }: { id: string; label: string }) {
+  const remove = useDeleteAddress();
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label={`Delete ${label}`}>
+          <Trash2 className="size-4" />
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete this address?</AlertDialogTitle>
+          <AlertDialogDescription>Past orders keep their address.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep it</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-white hover:bg-destructive/90"
+            onClick={() => remove.mutate(id)}
+          >
+            Delete
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

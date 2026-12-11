@@ -11,11 +11,13 @@ export function Field({
   error,
   children,
   className,
+  optional,
 }: {
   label: string;
   error?: string | undefined;
   children: ReactElement<Record<string, unknown>>;
   className?: string;
+  optional?: boolean;
 }) {
   const id = useId();
   const errorId = error ? `${id}-error` : undefined;
@@ -24,6 +26,7 @@ export function Field({
     <div className={cn("grid gap-1.5", className)}>
       <Label htmlFor={id} className="text-sm font-semibold">
         {label}
+        {optional && <span className="font-normal text-muted-foreground"> (optional)</span>}
       </Label>
       {cloneElement(children, {
         id,
@@ -37,4 +40,15 @@ export function Field({
       )}
     </div>
   );
+}
+
+/** Puts the API's field errors (400 VALIDATION_FAILED) on the matching form fields. */
+export function applyFieldErrors(
+  issues: { path: string; message: string }[],
+  setError: (name: never, error: { message: string }) => void,
+): boolean {
+  for (const issue of issues) {
+    if (issue.path) setError(issue.path as never, { message: issue.message });
+  }
+  return issues.some((i) => i.path);
 }

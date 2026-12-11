@@ -24,4 +24,16 @@ export const env = {
   authEmulator:
     (vars.VITE_FIREBASE_AUTH_EMULATOR as string | undefined) ||
     (useEmulator ? "http://localhost:9099" : undefined),
+  /** Where the address map opens when the phone's location isn't available ("lat,lng"). */
+  mapCenter: parseLatLng(vars.VITE_MAP_CENTER as string | undefined) ?? {
+    lat: 19.076,
+    lng: 72.8777,
+  },
 };
+
+function parseLatLng(value: string | undefined) {
+  const [lat, lng] = (value ?? "").split(",").map(Number);
+  return lat !== undefined && lng !== undefined && Number.isFinite(lat) && Number.isFinite(lng)
+    ? { lat, lng }
+    : undefined;
+}

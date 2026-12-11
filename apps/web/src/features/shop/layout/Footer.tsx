@@ -42,7 +42,7 @@ export function Footer({ roomForCartBar }: { roomForCartBar: boolean }) {
         <FooterColumn title="Your account">
           <ul>
             <li>
-              <FooterLink to="/account">Account</FooterLink>
+              <FooterLink to="/account">Account and addresses</FooterLink>
             </li>
             <li>
               <FooterLink to="/cart">Cart</FooterLink>

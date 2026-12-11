@@ -41,5 +41,5 @@ export function ResultRow({
   );
 }
 
-/** The white box the areas sit in, one row per place. */
+/** The white box the areas and saved addresses sit in, one row per place. */
 export const LIST = "divide-y divide-hairline overflow-hidden border border-hairline bg-white";

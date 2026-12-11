@@ -36,6 +36,20 @@ export const router = createBrowserRouter([
             path: "account",
             lazy: lazyPage(() => import("@/features/shop/account/AccountPage.tsx"), "AccountPage"),
           },
+          {
+            path: "account/addresses/new",
+            lazy: lazyPage(
+              () => import("@/features/shop/account/AddressFormPage.tsx"),
+              "AddressFormPage",
+            ),
+          },
+          {
+            path: "account/addresses/:id",
+            lazy: lazyPage(
+              () => import("@/features/shop/account/AddressFormPage.tsx"),
+              "AddressFormPage",
+            ),
+          },
         ],
       },
       { path: "*", Component: NotFoundPage },

@@ -101,6 +101,7 @@ export function createApi(http: KyInstance) {
     post: <T>(path: string, json?: unknown) =>
       call<T>(() => http.post(path, { json: json ?? {} }).json()),
     patch: <T>(path: string, json: unknown) => call<T>(() => http.patch(path, { json }).json()),
+    delete: <T>(path: string) => call<T>(() => http.delete(path).json()),
   };
 }
 

@@ -1,4 +1,4 @@
-import { LocateFixed, MapPin, MapPinOff, Navigation } from "lucide-react";
+import { Home, LocateFixed, MapPin, MapPinOff, Navigation } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import type { ServedArea } from "#shared";
@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/dialog.tsx";
 import { problemOf } from "@/lib/api.ts";
 import { cn } from "@/lib/utils.ts";
+import { useAddresses } from "../account/queries.ts";
+import { useLoggedIn } from "../queries.ts";
 import { deliveryLocation, locationPrompt } from "./location.ts";
 import { nearestArea } from "./nearest-area.ts";
 import { checkPincode, useServedAreas } from "./queries.ts";
@@ -30,6 +32,8 @@ import { useAnchor } from "./use-anchor.ts";
  */
 export function LocationDialog({ required }: { required: boolean }) {
   const prompt = locationPrompt.use();
+  const loggedIn = useLoggedIn();
+  const addresses = useAddresses();
   const areas = useServedAreas();
   const [text, setText] = useState("");
   const [error, setError] = useState<string>();
@@ -229,6 +233,25 @@ export function LocationDialog({ required }: { required: boolean }) {
                 >
                   {error}
                 </p>
+              )}
+
+              {loggedIn && (addresses.data?.items.length ?? 0) > 0 && (
+                <div className="mt-3">
+                  <p className="mb-1.5 text-xs font-medium text-ink-2">Your saved addresses</p>
+                  <ul className={LIST}>
+                    {addresses.data?.items.map((address) => (
+                      <li key={address.id}>
+                        <ResultRow
+                          icon={Home}
+                          title={address.label}
+                          detail={`${address.line1}, ${address.pincode}`}
+                          disabled={checking}
+                          onClick={() => void choose(address.pincode)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
 
               <div className="mt-3">

@@ -5,6 +5,8 @@ import { type ApiProblem, problemOf } from "./api.ts";
 declare module "@tanstack/react-query" {
   interface Register {
     defaultError: ApiProblem;
+    /** Set `meta: { quiet: true }` on a mutation that shows its own error. */
+    mutationMeta: { quiet?: boolean };
   }
 }
 
@@ -17,8 +19,8 @@ export const queryClient = new QueryClient({
     },
   },
   mutationCache: new MutationCache({
-    onError: (error) => {
-      toast.error(problemOf(error).message);
+    onError: (error, _vars, _ctx, mutation) => {
+      if (!mutation.meta?.quiet) toast.error(problemOf(error).message);
     },
   }),
 });
