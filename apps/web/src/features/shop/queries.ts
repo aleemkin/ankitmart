@@ -1,10 +1,11 @@
 // What every shop request shares: cache keys, shop settings and the logged-in customer.
 // Each feature keeps its own requests in its own queries.ts; pages use those hooks, never `api` directly.
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CartQuoteBody, Settings, UserSession } from "#shared";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { CartQuoteBody, Me, Settings, UserSession } from "#shared";
 import { api } from "@/lib/api.ts";
 import { customerSession } from "@/lib/session.ts";
+import { useSessionStatus } from "@/lib/session-hooks.ts";
 
 export const keys = {
   settings: ["settings"] as const,
@@ -24,6 +25,21 @@ export const useSettings = () =>
     staleTime: 60_000,
   });
 
+/** True once we know the customer is logged in. */
+function useLoggedIn(): boolean {
+  return useSessionStatus(customerSession) === "in";
+}
+
+export function useMe() {
+  const loggedIn = useLoggedIn();
+  return useQuery({
+    queryKey: keys.me,
+    queryFn: () => api.get<Me>("/me"),
+    enabled: loggedIn,
+    staleTime: 5 * 60_000,
+  });
+}
+
 /** After the API accepts the phone login. */
 export function useStartSession() {
   const client = useQueryClient();
@@ -31,4 +47,16 @@ export function useStartSession() {
     customerSession.signIn(session);
     client.setQueryData(keys.me, session.user);
   };
+}
+
+export function useLogout() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post("/auth/logout", { client: "web" }),
+    // Log out in this browser even if the request failed (such as when offline).
+    onSettled: () => {
+      customerSession.clear();
+      client.removeQueries({ queryKey: keys.me });
+    },
+  });
 }

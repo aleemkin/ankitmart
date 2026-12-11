@@ -29,6 +29,15 @@ export const router = createBrowserRouter([
       { path: "search", Component: SearchPage },
       { path: "p/:slug", Component: ProductPage },
       { path: "cart", Component: CartPage },
+      {
+        lazy: lazyPage(() => import("@/features/shop/auth/RequireLogin.tsx"), "RequireLogin"),
+        children: [
+          {
+            path: "account",
+            lazy: lazyPage(() => import("@/features/shop/account/AccountPage.tsx"), "AccountPage"),
+          },
+        ],
+      },
       { path: "*", Component: NotFoundPage },
     ],
   },

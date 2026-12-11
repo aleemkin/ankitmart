@@ -1,5 +1,6 @@
 import { cloneElement, type ReactElement, useId } from "react";
 import { Label } from "@/components/ui/label.tsx";
+import { cn } from "@/lib/utils.ts";
 
 /**
  * A form field: a visible label, the control and the error below it. The control
@@ -9,16 +10,18 @@ export function Field({
   label,
   error,
   children,
+  className,
 }: {
   label: string;
   error?: string | undefined;
   children: ReactElement<Record<string, unknown>>;
+  className?: string;
 }) {
   const id = useId();
   const errorId = error ? `${id}-error` : undefined;
 
   return (
-    <div className="grid gap-1.5">
+    <div className={cn("grid gap-1.5", className)}>
       <Label htmlFor={id} className="text-sm font-semibold">
         {label}
       </Label>

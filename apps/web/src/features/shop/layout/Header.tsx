@@ -1,5 +1,7 @@
-import { Link } from "react-router";
+import { type Home, User } from "lucide-react";
+import { Link, NavLink } from "react-router";
 import { Brand, BrandMark } from "@/components/brand.tsx";
+import { cn } from "@/lib/utils.ts";
 import { LocationButton } from "../location/LocationButton.tsx";
 import { CartButton } from "./CartButton.tsx";
 import { SearchBox } from "./SearchBox.tsx";
@@ -25,9 +27,10 @@ export function Header({ browsing }: { browsing: boolean }) {
           </Link>
           <LocationButton className="min-w-0 md:max-w-52 md:shrink-0 lg:max-w-64" />
           <SearchBox className="hidden min-w-0 flex-1 md:block" />
-          <div className="ml-auto md:ml-0">
+          <nav aria-label="Account" className="ml-auto flex items-center gap-1 md:ml-0">
+            <HeaderLink to="/account" icon={User} label="Account" />
             <CartButton />
-          </div>
+          </nav>
         </div>
       </header>
       {browsing && (
@@ -36,5 +39,23 @@ export function Header({ browsing }: { browsing: boolean }) {
         </div>
       )}
     </>
+  );
+}
+
+function HeaderLink({ to, icon: Icon, label }: { to: string; icon: typeof Home; label: string }) {
+  return (
+    <NavLink
+      to={to}
+      className={({ isActive }) =>
+        cn(
+          "hidden h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-colors hover:bg-muted focus-ring md:flex",
+          isActive && "bg-secondary text-secondary-foreground",
+        )
+      }
+    >
+      <Icon className="size-5" aria-hidden />
+      {/* Tablets show the icon only, so the header fits. */}
+      <span className="max-lg:sr-only">{label}</span>
+    </NavLink>
   );
 }

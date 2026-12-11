@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils.ts";
 import { useCategories } from "../catalog/queries.ts";
 import { useSettings } from "../queries.ts";
 
-/** The shop's footer: categories and the ordering terms from Settings. */
+/** The shop's footer: categories, account links and the ordering terms from Settings. */
 export function Footer({ roomForCartBar }: { roomForCartBar: boolean }) {
   const categories = useCategories().data?.items ?? [];
   const settings = useSettings().data;
@@ -21,7 +21,7 @@ export function Footer({ roomForCartBar }: { roomForCartBar: boolean }) {
         roomForCartBar && "max-md:pb-16",
       )}
     >
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-10 pb-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1.6fr_1fr] lg:gap-10">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-10 pb-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1.6fr_1fr_1fr] lg:gap-10">
         <div className="grid content-start gap-3">
           <Brand tone="dark" markClassName="h-9" />
           <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
@@ -36,6 +36,17 @@ export function Footer({ roomForCartBar }: { roomForCartBar: boolean }) {
                 <FooterLink to={`/c/${c.slug}`}>{c.name}</FooterLink>
               </li>
             ))}
+          </ul>
+        </FooterColumn>
+
+        <FooterColumn title="Your account">
+          <ul>
+            <li>
+              <FooterLink to="/account">Account</FooterLink>
+            </li>
+            <li>
+              <FooterLink to="/cart">Cart</FooterLink>
+            </li>
           </ul>
         </FooterColumn>
 
