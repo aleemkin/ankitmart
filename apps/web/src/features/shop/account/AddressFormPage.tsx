@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import type { z } from "zod";
 import { AddressInput, type LatLng } from "#shared";
@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { problemOf } from "@/lib/api.ts";
 import { env } from "@/lib/env.ts";
 import { cn } from "@/lib/utils.ts";
+import { safeNext } from "../auth/next.ts";
 import { deliveryLocation } from "../location/location.ts";
 import { checkPincode } from "../location/queries.ts";
 import { useMe } from "../queries.ts";
@@ -64,6 +65,7 @@ function AddressForm({
   isNew: boolean;
 }) {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const save = useSaveAddress(id);
   // A new address needs the pin placed on purpose, not left where the map opened.
   const [pinPlaced, setPinPlaced] = useState(!isNew);
@@ -106,7 +108,7 @@ function AddressForm({
       {
         onSuccess: () => {
           toast.success(isNew ? "Address saved" : "Address updated");
-          navigate("/account", { replace: true });
+          navigate(safeNext(params.get("next"), "/account"), { replace: true });
         },
         onError: (error) => {
           const problem = problemOf(error);

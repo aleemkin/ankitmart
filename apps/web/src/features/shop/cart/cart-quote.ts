@@ -1,21 +1,22 @@
 import { useMemo } from "react";
-import type { CartLine, CartQuote, QuoteBlocker } from "#shared";
+import type { CartLine, CartQuote, DeliveryType, QuoteBlocker } from "#shared";
 import { formatPaise } from "#shared";
 import { cart } from "./cart.ts";
 import { useQuote } from "./queries.ts";
 
-/** Asks the API what the cart really costs, for a pincode. */
-export function useCartQuote(pincode: string | undefined) {
+/** Asks the API what the cart really costs, for a pincode and delivery type. */
+export function useCartQuote(pincode: string | undefined, deliveryType: DeliveryType = "slot") {
   const items = cart.use();
   const body = useMemo(
     () =>
       pincode && items.length > 0
         ? {
             pincode,
+            deliveryType,
             items: items.map(({ productId, variantId, qty }) => ({ productId, variantId, qty })),
           }
         : null,
-    [pincode, items],
+    [pincode, deliveryType, items],
   );
   return { items, quote: useQuote(body) };
 }

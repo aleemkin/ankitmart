@@ -11,6 +11,7 @@ export const keys = {
   settings: ["settings"] as const,
   categories: ["categories"] as const,
   banners: ["banners"] as const,
+  slots: ["slots"] as const,
   products: (filter: { pincode?: string; category?: string; q?: string }) =>
     ["products", filter] as const,
   product: (slug: string, pincode?: string) => ["product", slug, pincode] as const,

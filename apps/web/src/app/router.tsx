@@ -33,6 +33,13 @@ export const router = createBrowserRouter([
         lazy: lazyPage(() => import("@/features/shop/auth/RequireLogin.tsx"), "RequireLogin"),
         children: [
           {
+            path: "checkout",
+            lazy: lazyPage(
+              () => import("@/features/shop/checkout/CheckoutPage.tsx"),
+              "CheckoutPage",
+            ),
+          },
+          {
             path: "orders",
             lazy: lazyPage(() => import("@/features/shop/orders/OrdersPage.tsx"), "OrdersPage"),
           },

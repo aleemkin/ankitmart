@@ -10,12 +10,14 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { cn } from "@/lib/utils.ts";
 import { ProductImage } from "../catalog/ProductCard.tsx";
 import { deliveryLocation, locationPrompt } from "../location/location.ts";
+import { useLoggedIn } from "../queries.ts";
 import { type CartItem, cart, MAX_QTY } from "./cart.ts";
 import { blockerText, lineProblemText, useCartQuote } from "./cart-quote.ts";
 
 export function CartPage() {
   const location = deliveryLocation.use();
   const { items, quote } = useCartQuote(location?.pincode);
+  const loggedIn = useLoggedIn();
 
   if (items.length === 0) {
     return (
@@ -38,9 +40,10 @@ export function CartPage() {
 
   const data = quote.data;
   const lines = data?.lines;
+  const canOrder = Boolean(data?.canOrder) && !quote.isPlaceholderData;
 
   return (
-    <Page>
+    <Page className="pb-28 md:pb-6">
       <PageHeader
         title="Cart"
         back="/"
@@ -81,9 +84,48 @@ export function CartPage() {
 
         <aside className="grid gap-3 md:sticky md:top-20">
           <BillCard quote={data} loading={quote.isPending && Boolean(location)} />
+          <div className="hidden md:block">
+            <CheckoutButton canOrder={canOrder} loggedIn={loggedIn} />
+          </div>
         </aside>
       </div>
+
+      {/* Phones: the total and Checkout stay in reach above the tab bar. */}
+      <div className="fixed inset-x-0 bottom-16 z-20 border-t bg-card px-4 py-3 md:hidden">
+        <div className="mx-auto flex max-w-6xl items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-muted-foreground">Total</p>
+            <p className="tabular text-lg font-bold">{data ? formatPaise(data.total) : "…"}</p>
+          </div>
+          <CheckoutButton canOrder={canOrder} loggedIn={loggedIn} className="flex-1" />
+        </div>
+      </div>
     </Page>
+  );
+}
+
+function CheckoutButton({
+  canOrder,
+  loggedIn,
+  className,
+}: {
+  canOrder: boolean;
+  loggedIn: boolean;
+  className?: string;
+}) {
+  if (!canOrder) {
+    return (
+      <Button size="lg" disabled className={cn("w-full", className)}>
+        Checkout
+      </Button>
+    );
+  }
+  return (
+    <Button size="lg" asChild className={cn("w-full", className)}>
+      <Link to={loggedIn ? "/checkout" : "/login?next=/checkout"}>
+        {loggedIn ? "Checkout" : "Log in to checkout"}
+      </Link>
+    </Button>
   );
 }
 
@@ -206,7 +248,7 @@ function QtyStepper({
 }
 
 /** Items total, fees and the amount to pay. */
-function BillCard({
+export function BillCard({
   quote,
   loading,
   title = "Bill",
@@ -230,6 +272,7 @@ function BillCard({
         <dl className="tabular grid gap-2 text-sm">
           <BillRow label="Items total" value={quote.subtotal} />
           <BillRow label="Delivery fee" value={quote.deliveryFee} free />
+          {quote.expressFee > 0 && <BillRow label="Express delivery" value={quote.expressFee} />}
           <div className="mt-1 flex justify-between border-t pt-3 text-base font-bold">
             <dt>To pay</dt>
             <dd>{formatPaise(quote.total)}</dd>

@@ -4,7 +4,7 @@ import { formatPaise } from "#shared";
 import { cart } from "../cart/cart.ts";
 
 /**
- * Phones: what's in the cart, floating above the tabs on every page but the cart.
+ * Phones: what's in the cart, floating above the tabs on every page but the cart and checkout.
  * The total uses the prices the items were added at; the cart page shows the current ones.
  */
 export function CartBar() {

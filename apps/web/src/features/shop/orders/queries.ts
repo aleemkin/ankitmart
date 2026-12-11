@@ -1,5 +1,5 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { Order, OrderPage } from "#shared";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Order, OrderPage, PlaceOrderBody } from "#shared";
 import { api } from "@/lib/api.ts";
 import { keys } from "../queries.ts";
 
@@ -21,5 +21,17 @@ export function useOrder(id: string) {
     // Keep the status fresh while the order is on its way.
     refetchInterval: (query) =>
       query.state.data && OPEN_STATUSES.has(query.state.data.status) ? 30_000 : false,
+  });
+}
+
+export function usePlaceOrder() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: PlaceOrderBody) => api.post<Order>("/orders", body),
+    meta: { quiet: true },
+    onSuccess: (order) => {
+      client.setQueryData(keys.order(order.id), order);
+      client.invalidateQueries({ queryKey: keys.orders, exact: true });
+    },
   });
 }

@@ -9,7 +9,7 @@ import { useSettings } from "../queries.ts";
 import { BottomNav, CartBar } from "./BottomBars.tsx";
 import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
-import { isBrowsePage, isShoppingPage } from "./page-kinds.ts";
+import { isBrowsePage, isCheckoutPage, isShoppingPage } from "./page-kinds.ts";
 
 export function ShopLayout() {
   const settings = useSettings();
@@ -51,7 +51,8 @@ export function ShopLayout() {
       >
         <Outlet />
       </main>
-      <Footer roomForCartBar={showCartBar} />
+      {/* On phones the cart and checkout bars would cover it; those pages link it elsewhere. */}
+      <Footer hideOnPhones={isCheckoutPage(pathname)} roomForCartBar={showCartBar} />
       {showCartBar && <CartBar />}
       <BottomNav />
       <LocationDialog required={!location} />

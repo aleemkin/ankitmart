@@ -1,5 +1,5 @@
-import { Clock, PackageX, XCircle, Zap } from "lucide-react";
-import { Link, useParams } from "react-router";
+import { Clock, PackageX, PartyPopper, XCircle, Zap } from "lucide-react";
+import { Link, useLocation, useParams } from "react-router";
 import { formatPaise } from "#shared";
 import { Page, PageHeader } from "@/components/page.tsx";
 import { EmptyState, LoadError, Notice, PageSpinner } from "@/components/states.tsx";
@@ -14,6 +14,7 @@ import { StatusBadge } from "./StatusBadge.tsx";
 export function OrderPage() {
   const { id = "" } = useParams();
   const query = useOrder(id);
+  const justPlaced = (useLocation().state as { placed?: boolean } | null)?.placed;
 
   if (query.isPending) return <PageSpinner />;
   if (query.isError) {
@@ -47,6 +48,11 @@ export function OrderPage() {
         }
       />
 
+      {justPlaced && (
+        <Notice tone="success" icon={PartyPopper}>
+          <strong>Your order is placed.</strong> We'll keep you posted here.
+        </Notice>
+      )}
       {order.status === "cancelled" && (
         <Notice tone="error" icon={XCircle}>
           This order was cancelled{order.cancelReason ? `: ${order.cancelReason}` : "."}

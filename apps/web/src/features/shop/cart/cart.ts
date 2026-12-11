@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { storedValue } from "@/lib/stored.ts";
 
-/** One line of the cart, kept in this browser. */
+/** One line of the cart, kept in this browser until the order is placed. */
 export interface CartItem {
   productId: string;
   variantId: string;

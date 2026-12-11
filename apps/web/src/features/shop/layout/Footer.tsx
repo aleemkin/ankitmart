@@ -8,7 +8,13 @@ import { useCategories } from "../catalog/queries.ts";
 import { useSettings } from "../queries.ts";
 
 /** The shop's footer: categories, account links and the ordering terms from Settings. */
-export function Footer({ roomForCartBar }: { roomForCartBar: boolean }) {
+export function Footer({
+  hideOnPhones,
+  roomForCartBar,
+}: {
+  hideOnPhones: boolean;
+  roomForCartBar: boolean;
+}) {
   const categories = useCategories().data?.items ?? [];
   const settings = useSettings().data;
   const pay =
@@ -18,6 +24,7 @@ export function Footer({ roomForCartBar }: { roomForCartBar: boolean }) {
     <footer
       className={cn(
         "mt-12 mb-[4.25rem] border-t bg-card md:mb-0",
+        hideOnPhones && "max-md:hidden",
         roomForCartBar && "max-md:pb-16",
       )}
     >

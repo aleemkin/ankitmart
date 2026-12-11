@@ -56,14 +56,14 @@ docs/        requirements and tech stack
 
 `apps/web/src`:
 
-- `features/shop/…`: the customer pages, one folder per feature. Each feature keeps its requests in its own `queries.ts`; `features/shop/queries.ts` holds what they share (cache keys, settings, the logged-in customer).
+- `features/shop/…`: the customer pages, one folder per feature (catalog, cart, checkout, orders, account, location…). Each feature keeps its requests in its own `queries.ts`; `features/shop/queries.ts` holds what they share (cache keys, settings, the logged-in customer).
 - `components/ui/`: shadcn/ui components. `components/`: the app's own shared pieces (`Field`, `Price`, `EmptyState`, …).
 - `lib/api.ts`: the HTTP client. It sends the access token, refreshes it once when it expires, and turns every error into an `ApiProblem` whose message can be shown as is.
 
 ## Conventions
 
 - **File names:** React components are `PascalCase.tsx`, one exported component per file. Everything else is `kebab-case.ts`. shadcn's `components/ui/` keeps its own kebab-case.
-- **Size:** keep files to roughly 250 lines. When a page grows, move its parts into a folder named after it (for example `catalog/product/Gallery.tsx`).
+- **Size:** keep files to roughly 250 lines. When a page grows, move its parts into a folder named after it (for example `catalog/product/Gallery.tsx`, `checkout/steps/DeliveryPicker.tsx`).
 - **Requests:** pages call hooks from their feature's `queries.ts`, never `api` directly.
 - **Styles:** colours are tokens in `src/index.css` (`bg-primary`, `text-ink-2`, `border-hairline`, …), never raw colour values. Custom buttons and links get the keyboard focus outline with the `focus-ring` utility.
 - **API:** `*.routes.ts` only handles HTTP, `*.service.ts` holds the logic, `*.model.ts` the database. Business rules that refuse a request throw `refused(...)` with a message the customer can read.

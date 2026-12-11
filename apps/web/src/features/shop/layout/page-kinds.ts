@@ -1,3 +1,7 @@
+/** Pages with their own checkout bar at the bottom on phones. */
+export const isCheckoutPage = (pathname: string) =>
+  pathname === "/cart" || pathname === "/checkout";
+
 /** Browsing pages get the search box pinned under the header on phones. */
 export const isBrowsePage = (pathname: string) =>
   pathname === "/" || pathname.startsWith("/c/") || pathname.startsWith("/p/");
