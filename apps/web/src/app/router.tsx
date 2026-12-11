@@ -1,3 +1,4 @@
+import type { ComponentType } from "react";
 import { createBrowserRouter } from "react-router";
 import { CartPage } from "@/features/shop/cart/CartPage.tsx";
 import { CategoryPage } from "@/features/shop/catalog/CategoryPage.tsx";
@@ -7,6 +8,14 @@ import { CategoriesPage } from "@/features/shop/home/CategoriesPage.tsx";
 import { HomePage } from "@/features/shop/home/HomePage.tsx";
 import { ShopLayout } from "@/features/shop/layout/ShopLayout.tsx";
 import { NotFoundPage, RouteError } from "@/features/shop/pages/NotFoundPage.tsx";
+
+/**
+ * A page downloaded only when it's opened. Browsing (home, categories, search, product, cart)
+ * loads with the site; the rest comes when needed.
+ */
+function lazyPage<M>(load: () => Promise<M>, name: keyof M) {
+  return async () => ({ Component: (await load())[name] as ComponentType });
+}
 
 export const router = createBrowserRouter([
   {
@@ -22,5 +31,10 @@ export const router = createBrowserRouter([
       { path: "cart", Component: CartPage },
       { path: "*", Component: NotFoundPage },
     ],
+  },
+  {
+    path: "/login",
+    ErrorBoundary: RouteError,
+    lazy: lazyPage(() => import("@/features/shop/auth/LoginPage.tsx"), "LoginPage"),
   },
 ]);

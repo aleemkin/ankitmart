@@ -18,7 +18,7 @@ pnpm dev          # the API on http://localhost:4000 and the website on http://l
 
 Every setting has a working default for development. To change one, copy `apps/api/.env.example` to `apps/api/.env`, or `apps/web/.env.example` to `apps/web/.env.local`.
 
-**Phone login in development** uses the Firebase Auth emulator, so no real SMS is sent and nothing needs setting up: run `pnpm emulators` in its own terminal. The emulator prints the 6-digit code there. (Setting a real Firebase project in `.env` turns this off.)
+**Phone login in development** uses the Firebase Auth emulator, so no real SMS is sent and nothing needs setting up: run `pnpm emulators` in its own terminal, then log in with any Indian mobile number. The emulator prints the 6-digit code in its terminal. (Setting a real Firebase project in the `.env` files turns this off.)
 
 **The admin account** is created with a command (run it again to change the password; that logs the admin out everywhere):
 
@@ -56,8 +56,8 @@ docs/        requirements and tech stack
 
 `apps/web/src`:
 
-- `features/shop/…`: the customer pages, one folder per feature. Each feature keeps its requests in its own `queries.ts`; `features/shop/queries.ts` holds what they share (cache keys, settings).
-- `components/ui/`: shadcn/ui components. `components/`: the app's own shared pieces.
+- `features/shop/…`: the customer pages, one folder per feature. Each feature keeps its requests in its own `queries.ts`; `features/shop/queries.ts` holds what they share (cache keys, settings, the logged-in customer).
+- `components/ui/`: shadcn/ui components. `components/`: the app's own shared pieces (`Field`, `Price`, `EmptyState`, …).
 - `lib/api.ts`: the HTTP client. It sends the access token, refreshes it once when it expires, and turns every error into an `ApiProblem` whose message can be shown as is.
 
 ## Conventions

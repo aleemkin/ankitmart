@@ -1,5 +1,6 @@
-import { QueryClient } from "@tanstack/react-query";
-import type { ApiProblem } from "./api.ts";
+import { MutationCache, QueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { type ApiProblem, problemOf } from "./api.ts";
 
 declare module "@tanstack/react-query" {
   interface Register {
@@ -15,4 +16,9 @@ export const queryClient = new QueryClient({
       retry: (count, error) => count < 2 && (error.status === 0 || error.status >= 500),
     },
   },
+  mutationCache: new MutationCache({
+    onError: (error) => {
+      toast.error(problemOf(error).message);
+    },
+  }),
 });

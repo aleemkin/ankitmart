@@ -1,7 +1,7 @@
 import type { AccessToken } from "#shared";
 import { env } from "./env.ts";
 
-type SessionStatus = "checking" | "in" | "out";
+export type SessionStatus = "checking" | "in" | "out";
 
 /**
  * The customer's login in this browser. The access token lives only in
