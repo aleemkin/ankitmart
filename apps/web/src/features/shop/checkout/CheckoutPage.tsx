@@ -40,7 +40,7 @@ export function CheckoutPage() {
   const address = addresses.data?.items.find((a) => a.id === addressId);
   const { items, quote } = useCartQuote(address?.pincode, delivery?.type ?? "slot");
 
-  // Defaults: the default address, the first slot, and pay on delivery when the shop takes it.
+  // Defaults: the default address, the first slot, and UPI when the shop takes it.
   useEffect(() => {
     if (addressId || !addresses.data) return;
     const first = addresses.data.items.find((a) => a.isDefault) ?? addresses.data.items[0];
@@ -56,7 +56,9 @@ export function CheckoutPage() {
   useEffect(() => {
     if (!settings.data) return;
     if (paymentMethod && methodOffered(paymentMethod, settings.data)) return;
-    setPaymentMethod(settings.data.codEnabled ? "cod" : undefined);
+    setPaymentMethod(
+      methodOffered("upi", settings.data) ? "upi" : settings.data.codEnabled ? "cod" : undefined,
+    );
   }, [settings.data, paymentMethod]);
 
   // The shop then shows products for the address the customer is ordering to.
@@ -170,7 +172,7 @@ export function CheckoutPage() {
             disabled={!ready || placeOrder.isPending}
             onClick={submit}
           >
-            {placeOrder.isPending ? "Placing your order…" : placeLabel(data?.total)}
+            {placeOrder.isPending ? "Placing your order…" : placeLabel(paymentMethod, data?.total)}
           </Button>
         </aside>
       </div>
@@ -182,7 +184,7 @@ export function CheckoutPage() {
           disabled={!ready || placeOrder.isPending}
           onClick={submit}
         >
-          {placeOrder.isPending ? "Placing your order…" : placeLabel(data?.total)}
+          {placeOrder.isPending ? "Placing your order…" : placeLabel(paymentMethod, data?.total)}
         </Button>
       </div>
     </Page>

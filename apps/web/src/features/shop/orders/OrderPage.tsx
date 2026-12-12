@@ -1,5 +1,6 @@
-import { Clock, PackageX, PartyPopper, XCircle, Zap } from "lucide-react";
+import { CheckCircle2, Clock, PackageX, PartyPopper, RotateCcw, XCircle, Zap } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router";
+import type { Order } from "#shared";
 import { formatPaise } from "#shared";
 import { Page, PageHeader } from "@/components/page.tsx";
 import { EmptyState, LoadError, Notice, PageSpinner } from "@/components/states.tsx";
@@ -10,6 +11,7 @@ import { ProductImage } from "../catalog/ProductCard.tsx";
 import { OrderTimeline } from "./OrderTimeline.tsx";
 import { useOrder } from "./queries.ts";
 import { StatusBadge } from "./StatusBadge.tsx";
+import { UpiPayment } from "./UpiPayment.tsx";
 
 export function OrderPage() {
   const { id = "" } = useParams();
@@ -33,6 +35,10 @@ export function OrderPage() {
     );
   }
   const order = query.data;
+  const awaitingUpi =
+    order.payment.method === "upi" &&
+    order.payment.status === "pending" &&
+    order.status !== "cancelled";
 
   return (
     <Page narrow className="grid gap-4">
@@ -50,7 +56,8 @@ export function OrderPage() {
 
       {justPlaced && (
         <Notice tone="success" icon={PartyPopper}>
-          <strong>Your order is placed.</strong> We'll keep you posted here.
+          <strong>Your order is placed.</strong>{" "}
+          {awaitingUpi ? "Please pay below to complete it." : "We'll keep you posted here."}
         </Notice>
       )}
       {order.status === "cancelled" && (
@@ -58,6 +65,9 @@ export function OrderPage() {
           This order was cancelled{order.cancelReason ? `: ${order.cancelReason}` : "."}
         </Notice>
       )}
+
+      {awaitingUpi && <UpiPayment order={order} />}
+      <PaymentNotice order={order} />
 
       <Section title="Status">
         <OrderTimeline order={order} />
@@ -129,10 +139,56 @@ export function OrderPage() {
                 : PAYMENT_STATUS_LABEL[order.payment.status]
             }
           />
+          {order.payment.utr && <Row label="UTR" value={order.payment.utr} />}
         </dl>
       </Section>
     </Page>
   );
+}
+
+function PaymentNotice({ order }: { order: Order }) {
+  const { payment } = order;
+  if (payment.refund?.status === "pending") {
+    return (
+      <Notice icon={RotateCcw}>
+        We're sending your refund of {formatPaise(order.amounts.total)} back to your UPI account.
+      </Notice>
+    );
+  }
+  if (payment.refund?.status === "done") {
+    return (
+      <Notice tone="success" icon={CheckCircle2}>
+        Your refund was sent
+        {payment.refund.doneAt ? ` on ${formatDateTime(payment.refund.doneAt)}` : ""}.
+        {payment.refund.note ? ` ${payment.refund.note}` : ""}
+      </Notice>
+    );
+  }
+  if (payment.method !== "upi" || order.status === "cancelled") return null;
+  if (payment.status === "submitted") {
+    return (
+      <Notice icon={Clock}>
+        We got your UTR <span className="tabular font-semibold">{payment.utr}</span> and are
+        checking the payment. Your order goes ahead in the meantime.
+      </Notice>
+    );
+  }
+  if (payment.status === "verified") {
+    return (
+      <Notice tone="success" icon={CheckCircle2}>
+        Payment received. Thank you!
+      </Notice>
+    );
+  }
+  if (payment.status === "rejected") {
+    return (
+      <Notice tone="error" icon={XCircle}>
+        We couldn't find your UPI payment. Please call the shop, or pay when your order is
+        delivered.
+      </Notice>
+    );
+  }
+  return null;
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {

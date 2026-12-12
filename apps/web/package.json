@@ -26,6 +26,7 @@
     "ky": "2.3.0",
     "leaflet": "1.9.4",
     "lucide-react": "1.94.0",
+    "qrcode.react": "4.2.0",
     "radix-ui": "1.9.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

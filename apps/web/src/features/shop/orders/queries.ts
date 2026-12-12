@@ -35,3 +35,18 @@ export function usePlaceOrder() {
     },
   });
 }
+
+function useOrderUpdate<T>(run: (vars: T) => Promise<Order>, quiet = false) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    meta: { quiet },
+    onSuccess: (order) => {
+      client.setQueryData(keys.order(order.id), order);
+      client.invalidateQueries({ queryKey: keys.orders, exact: true });
+    },
+  });
+}
+
+export const useSubmitPayment = (id: string) =>
+  useOrderUpdate((utr: string) => api.post<Order>(`/orders/${id}/payment`, { utr }), true);
