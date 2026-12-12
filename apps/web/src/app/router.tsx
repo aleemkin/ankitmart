@@ -30,6 +30,18 @@ export const router = createBrowserRouter([
       { path: "p/:slug", Component: ProductPage },
       { path: "cart", Component: CartPage },
       {
+        path: "privacy",
+        lazy: lazyPage(() => import("@/features/shop/pages/PrivacyPage.tsx"), "PrivacyPage"),
+      },
+      // Also the account deletion link in the Play Store listing, so it opens without login.
+      {
+        path: "account/delete",
+        lazy: lazyPage(
+          () => import("@/features/shop/account/DeleteAccountPage.tsx"),
+          "DeleteAccountPage",
+        ),
+      },
+      {
         lazy: lazyPage(() => import("@/features/shop/auth/RequireLogin.tsx"), "RequireLogin"),
         children: [
           {

@@ -154,6 +154,13 @@ export function LoginPage() {
             <Button type="submit" size="lg" disabled={busy || !phoneLoginReady}>
               {busy ? "Sending code…" : "Send code"}
             </Button>
+            <p className="text-center text-xs text-muted-foreground">
+              By continuing, you agree to our{" "}
+              <Link to="/privacy" className="underline">
+                privacy policy
+              </Link>
+              .
+            </p>
           </form>
         )}
 

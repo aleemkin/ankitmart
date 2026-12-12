@@ -20,6 +20,7 @@ export const keys = {
   addresses: ["addresses"] as const,
   orders: ["orders"] as const,
   order: (id: string) => ["orders", id] as const,
+  deletion: ["deletion"] as const,
 };
 
 export const useSettings = () =>

@@ -1,4 +1,13 @@
-import { ChevronRight, Home, LogOut, MapPinPlus, Package, Pencil, Trash2 } from "lucide-react";
+import {
+  ChevronRight,
+  Home,
+  LogOut,
+  MapPinPlus,
+  Package,
+  Pencil,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -91,6 +100,7 @@ export function AccountPage() {
 
       <nav aria-label="More" className="overflow-hidden rounded-xl border bg-card">
         <MenuLink to="/orders" icon={Package} label="Your orders" />
+        <MenuLink to="/privacy" icon={ShieldCheck} label="Privacy policy" />
       </nav>
 
       <Button
@@ -109,6 +119,15 @@ export function AccountPage() {
         <LogOut className="size-5" aria-hidden />
         Log out
       </Button>
+
+      <div className="mt-4 border-t pt-4 text-center">
+        <Link
+          to="/account/delete"
+          className="inline-flex min-h-10 items-center rounded px-2 text-sm font-semibold text-destructive underline-offset-4 hover:underline focus-ring"
+        >
+          Delete my account
+        </Link>
+      </div>
     </Page>
   );
 }

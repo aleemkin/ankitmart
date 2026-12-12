@@ -57,6 +57,12 @@ export function Footer({
             <li>
               <FooterLink to="/cart">Cart</FooterLink>
             </li>
+            <li>
+              <FooterLink to="/privacy">Privacy</FooterLink>
+            </li>
+            <li>
+              <FooterLink to="/account/delete">Delete account</FooterLink>
+            </li>
           </ul>
         </FooterColumn>
 
