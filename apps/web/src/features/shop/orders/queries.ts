@@ -48,5 +48,10 @@ function useOrderUpdate<T>(run: (vars: T) => Promise<Order>, quiet = false) {
   });
 }
 
+export const useCancelOrder = (id: string) =>
+  useOrderUpdate((reason: string | undefined) =>
+    api.post<Order>(`/orders/${id}/cancel`, reason ? { reason } : {}),
+  );
+
 export const useSubmitPayment = (id: string) =>
   useOrderUpdate((utr: string) => api.post<Order>(`/orders/${id}/payment`, { utr }), true);
