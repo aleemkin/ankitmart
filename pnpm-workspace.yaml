@@ -4,11 +4,13 @@ packages:
   - seed
 
 # Which packages may run install scripts. argon2 ships prebuilt binaries and the Firebase ones
-# only run optional helper scripts.
+# only run optional helper scripts; esbuild and workerd (used by wrangler) check their binaries.
 allowBuilds:
   "@firebase/util": false
   argon2: false
+  esbuild: true
   protobufjs: false
+  workerd: true
 
 # One version of each shared dependency for the whole repo. Packages use "catalog:".
 catalog:
