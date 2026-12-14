@@ -66,3 +66,9 @@ export const useDeliverOrder = () =>
   useOrderAction(({ id, collectedVia }: { id: string; collectedVia?: CollectedVia | undefined }) =>
     adminApi.post<AdminOrder>(`/admin/orders/${id}/deliver`, collectedVia ? { collectedVia } : {}),
   );
+
+export const useVerifyPayment = () =>
+  useOrderAction((id: string) => adminApi.post<AdminOrder>(`/admin/orders/${id}/payment/verify`));
+
+export const useRejectPayment = () =>
+  useOrderAction((id: string) => adminApi.post<AdminOrder>(`/admin/orders/${id}/payment/reject`));

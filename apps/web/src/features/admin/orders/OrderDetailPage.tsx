@@ -1,9 +1,21 @@
 import { ArrowLeft, Navigation, Phone, XCircle } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
+import { toast } from "sonner";
 import type { AdminOrder } from "#shared";
 import { formatPaise } from "#shared";
 import { LoadError, Notice, PageSpinner } from "@/components/states.tsx";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { formatDateTime, formatPhone } from "@/lib/format.ts";
 import { COLLECTED_VIA_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from "@/lib/labels.ts";
@@ -12,7 +24,7 @@ import { OrderTimeline } from "../../shop/orders/OrderTimeline.tsx";
 import { StatusBadge } from "../../shop/orders/StatusBadge.tsx";
 import { AdminPage, Panel } from "../ui.tsx";
 import { CancelDialog, dueText, geoLink, NextStepButton } from "./OrderActions.tsx";
-import { useAdminOrder } from "./queries.ts";
+import { useAdminOrder, useRejectPayment, useVerifyPayment } from "./queries.ts";
 
 export function OrderDetailPage() {
   const { id = "" } = useParams();
@@ -144,6 +156,8 @@ export function OrderDetailPage() {
 
 function PaymentPanel({ order }: { order: AdminOrder }) {
   const { payment } = order;
+  const verify = useVerifyPayment();
+  const reject = useRejectPayment();
 
   return (
     <Panel title="Payment">
@@ -159,6 +173,50 @@ function PaymentPanel({ order }: { order: AdminOrder }) {
         />
         {payment.utr && <Row label="UTR" value={payment.utr} />}
       </dl>
+
+      {payment.status === "submitted" && (
+        <div className="mt-4 grid gap-2">
+          <p className="text-sm">
+            Check your bank or UPI app for{" "}
+            <span className="tabular font-semibold">{formatPaise(order.amounts.total)}</span> with
+            UTR <span className="tabular font-semibold">{payment.utr}</span>.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              disabled={verify.isPending || reject.isPending}
+              onClick={() =>
+                verify.mutate(order.id, {
+                  onSuccess: () => toast.success("Payment marked as received"),
+                })
+              }
+            >
+              Money received
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" disabled={verify.isPending || reject.isPending}>
+                  Not received
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Payment not found?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    The customer is told we couldn't find it. They can't send another UTR; collect
+                    the money on delivery, or cancel the order.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Go back</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => reject.mutate(order.id)}>
+                    Mark not received
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        </div>
+      )}
     </Panel>
   );
 }
