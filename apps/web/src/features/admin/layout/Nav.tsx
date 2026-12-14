@@ -1,6 +1,42 @@
-import { LogOut } from "lucide-react";
+import { ListOrdered, LogOut } from "lucide-react";
+import { NavLink } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
+import { cn } from "@/lib/utils.ts";
 import { useAdminLogout } from "../queries.ts";
+
+const NAV = [
+  {
+    group: "Orders",
+    items: [{ to: "/admin/orders", label: "Orders", icon: ListOrdered }],
+  },
+];
+
+export function NavList() {
+  return (
+    <nav aria-label="Admin" className="grid gap-4">
+      {NAV.map((section) => (
+        <div key={section.group} className="grid gap-0.5">
+          <p className="px-3 pb-1 text-sm font-bold text-muted-foreground">{section.group}</p>
+          {section.items.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                cn(
+                  "flex min-h-11 items-center gap-3 rounded-lg px-3 font-semibold transition-colors hover:bg-accent focus-ring",
+                  isActive && "bg-secondary text-secondary-foreground",
+                )
+              }
+            >
+              <item.icon className="size-5" aria-hidden />
+              {item.label}
+            </NavLink>
+          ))}
+        </div>
+      ))}
+    </nav>
+  );
+}
 
 export function LogoutButton() {
   const logout = useAdminLogout();

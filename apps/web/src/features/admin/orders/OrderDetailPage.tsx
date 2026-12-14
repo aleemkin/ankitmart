@@ -1,0 +1,137 @@
+import { ArrowLeft, XCircle } from "lucide-react";
+import { Link, useParams } from "react-router";
+import type { AdminOrder } from "#shared";
+import { formatPaise } from "#shared";
+import { LoadError, Notice, PageSpinner } from "@/components/states.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { formatDateTime, formatPhone } from "@/lib/format.ts";
+import { COLLECTED_VIA_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from "@/lib/labels.ts";
+import { ProductImage } from "../../shop/catalog/ProductCard.tsx";
+import { OrderTimeline } from "../../shop/orders/OrderTimeline.tsx";
+import { StatusBadge } from "../../shop/orders/StatusBadge.tsx";
+import { AdminPage, Panel } from "../ui.tsx";
+import { dueText } from "./OrderActions.tsx";
+import { useAdminOrder } from "./queries.ts";
+
+export function OrderDetailPage() {
+  const { id = "" } = useParams();
+  const query = useAdminOrder(id);
+
+  if (query.isPending) return <PageSpinner />;
+  if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
+  const order = query.data;
+
+  return (
+    <AdminPage
+      title={order.orderNo}
+      subtitle={`Placed ${formatDateTime(order.createdAt)}`}
+      actions={
+        <Button variant="ghost" size="sm" asChild>
+          <Link to="/admin/orders">
+            <ArrowLeft className="size-4" aria-hidden />
+            Orders
+          </Link>
+        </Button>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge status={order.status} className="text-sm" />
+        <span className="font-semibold">{dueText(order)}</span>
+      </div>
+
+      {order.status === "cancelled" && (
+        <Notice tone="error" icon={XCircle}>
+          Cancelled{order.cancelReason ? `: ${order.cancelReason}` : ""}
+        </Notice>
+      )}
+
+      <PaymentPanel order={order} />
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Panel title="Customer">
+          <p className="font-semibold">{order.customer.name || "No name given"}</p>
+          {order.customer.phone && (
+            <p className="tabular text-sm text-muted-foreground">
+              {formatPhone(order.customer.phone)}
+            </p>
+          )}
+          <p className="mt-3 text-sm">
+            Deliver to <span className="font-semibold">{order.address.name}</span>
+            {order.address.phone && ` · ${formatPhone(order.address.phone)}`}
+            <br />
+            {order.address.line1}
+            {order.address.landmark ? `, ${order.address.landmark}` : ""} – {order.address.pincode}
+          </p>
+        </Panel>
+        <Panel title="Status">
+          <OrderTimeline order={order} />
+        </Panel>
+      </div>
+
+      <Panel title={`Items (${order.items.length})`}>
+        <ul className="grid gap-3">
+          {order.items.map((item) => (
+            <li key={item.variantId} className="flex items-center gap-3">
+              <ProductImage
+                src={item.image ?? undefined}
+                alt=""
+                className="size-12 shrink-0 rounded-lg border"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{item.name}</p>
+                <p className="text-sm text-muted-foreground">{item.variantLabel}</p>
+              </div>
+              <p className="tabular text-right">
+                <span className="text-lg font-bold">× {item.qty}</span>
+                <span className="block text-sm text-muted-foreground">
+                  {formatPaise(item.price * item.qty)}
+                </span>
+              </p>
+            </li>
+          ))}
+        </ul>
+        <dl className="tabular mt-4 grid gap-1.5 border-t pt-3 text-sm">
+          <Row label="Items total" value={formatPaise(order.amounts.subtotal)} />
+          <Row label="Delivery fee" value={formatPaise(order.amounts.deliveryFee)} />
+          {order.amounts.expressFee > 0 && (
+            <Row label="Express" value={formatPaise(order.amounts.expressFee)} />
+          )}
+          <div className="flex justify-between text-base font-bold">
+            <dt>Total</dt>
+            <dd>{formatPaise(order.amounts.total)}</dd>
+          </div>
+        </dl>
+      </Panel>
+    </AdminPage>
+  );
+}
+
+function PaymentPanel({ order }: { order: AdminOrder }) {
+  const { payment } = order;
+
+  return (
+    <Panel title="Payment">
+      <dl className="grid gap-1.5 text-sm">
+        <Row label="Method" value={PAYMENT_METHOD_LABEL[payment.method]} />
+        <Row
+          label="Status"
+          value={
+            payment.collectedVia
+              ? `Collected: ${COLLECTED_VIA_LABEL[payment.collectedVia]}`
+              : PAYMENT_STATUS_LABEL[payment.status]
+          }
+        />
+        {payment.utr && <Row label="UTR" value={payment.utr} />}
+      </dl>
+    </Panel>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-4">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-right font-medium">{value}</dd>
+    </div>
+  );
+}

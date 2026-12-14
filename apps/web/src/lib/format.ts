@@ -26,3 +26,6 @@ export function formatPhone(phone: string): string {
   const digits = phone.replace(/^\+91/, "");
   return digits.length === 10 ? `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` : phone;
 }
+
+/** "1 order", "3 orders" */
+export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;

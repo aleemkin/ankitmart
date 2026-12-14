@@ -1,7 +1,16 @@
-import { useMutation } from "@tanstack/react-query";
+// What every admin request shares: cache keys and login.
+// Each section keeps its own requests in its own queries.ts.
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AdminSession } from "#shared";
 import { adminApi } from "@/lib/api.ts";
 import { adminSession } from "@/lib/session.ts";
+
+export const adminKeys = {
+  all: ["admin"] as const,
+  orders: (filter: object) => ["admin", "orders", filter] as const,
+  order: (id: string) => ["admin", "order", id] as const,
+};
 
 export function useAdminLogin() {
   return useMutation({
@@ -13,8 +22,12 @@ export function useAdminLogin() {
 }
 
 export function useAdminLogout() {
+  const client = useQueryClient();
   return useMutation({
     mutationFn: () => adminApi.post("/admin/auth/logout", { client: "web" }),
-    onSettled: () => adminSession.clear(),
+    onSettled: () => {
+      adminSession.clear();
+      client.removeQueries({ queryKey: adminKeys.all });
+    },
   });
 }

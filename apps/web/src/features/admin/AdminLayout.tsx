@@ -1,13 +1,14 @@
 import { ExternalLink, Menu } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, Navigate, Outlet } from "react-router";
+import { Link, Navigate, Outlet, useLocation } from "react-router";
 import { Brand } from "@/components/brand.tsx";
 import { PageSpinner } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet.tsx";
 import { adminSession } from "@/lib/session.ts";
 import { useSessionStatus } from "@/lib/session-hooks.ts";
-import { LogoutButton } from "./layout/Nav.tsx";
+import { MobileTabs } from "./layout/MobileTabs.tsx";
+import { LogoutButton, NavList } from "./layout/Nav.tsx";
 
 export function RequireAdmin() {
   const status = useSessionStatus(adminSession);
@@ -21,6 +22,10 @@ export function RequireAdmin() {
 
 export function AdminLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: close the menu whenever the page changes
+  useEffect(() => setMenuOpen(false), [pathname]);
 
   return (
     <div data-admin className="flex min-h-dvh flex-col bg-muted">
@@ -52,20 +57,24 @@ export function AdminLayout() {
       <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[15rem_1fr]">
         {/*
           The sidebar stays put while the page scrolls: pinned under the header (3.5rem plus its
-          1px border) and exactly as tall as the rest of the screen.
+          1px border) and exactly as tall as the rest of the screen. If the menu doesn't fit, as in
+          a short window, it scrolls inside its own panel.
         */}
-        <aside className="sticky top-[calc(3.5rem+1px)] hidden h-[calc(100dvh-3.5rem-1px)] flex-col self-start border-r bg-card p-4 lg:flex">
+        <aside className="sticky top-[calc(3.5rem+1px)] hidden h-[calc(100dvh-3.5rem-1px)] flex-col gap-4 self-start overflow-y-auto overscroll-contain border-r bg-card p-4 lg:flex">
+          <NavList />
           <div className="mt-auto">
             <LogoutButton />
           </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <main className="flex-1 bg-muted pb-6">
+          <main className="flex-1 bg-muted pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6">
             <Outlet />
           </main>
         </div>
       </div>
+
+      <MobileTabs onMore={() => setMenuOpen(true)} />
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="left" className="w-72 gap-0 p-0">
@@ -76,7 +85,8 @@ export function AdminLayout() {
               </div>
             </SheetTitle>
           </SheetHeader>
-          <div className="flex flex-1 flex-col p-4">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+            <NavList />
             <div className="mt-auto">
               <LogoutButton />
             </div>
