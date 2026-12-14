@@ -1,12 +1,34 @@
-import { ChevronRight, Zap } from "lucide-react";
+import { Banknote, ChevronRight, Smartphone, Zap } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
-import type { AdminOrder } from "#shared";
+import { toast } from "sonner";
+import type { AdminOrder, CollectedVia } from "#shared";
 import { formatPaise } from "#shared";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog.tsx";
+import { Textarea } from "@/components/ui/textarea.tsx";
 import { formatDay, plural } from "@/lib/format.ts";
 import { COLLECTED_VIA_LABEL } from "@/lib/labels.ts";
 import { istToday } from "@/lib/time.ts";
 import { cn } from "@/lib/utils.ts";
 import { StatusBadge } from "../../shop/orders/StatusBadge.tsx";
+import { useDeliverOrder, useSetOrderStatus } from "./queries.ts";
 
 /** What the admin should do next with the payment, in a few words. */
 function paymentSummary(order: AdminOrder): { text: string; tone: "ok" | "todo" | "bad" } {
@@ -43,6 +65,177 @@ export function dueText(order: AdminOrder): string {
         ? `Overdue: ${formatDay(slot.date)}`
         : formatDay(slot.date);
   return `${day}, ${slot.label}`;
+}
+
+/** Opens the phone's map app (Organic Maps, OsmAnd, …) at the delivery pin. */
+export function geoLink(order: AdminOrder): string | null {
+  const location = order.address.location;
+  if (!location) return null;
+  const { lat, lng } = location;
+  return `geo:${lat},${lng}?q=${lat},${lng}(${encodeURIComponent(order.address.name)})`;
+}
+
+const NEXT: Partial<
+  Record<
+    AdminOrder["status"],
+    { label: string; status: "confirmed" | "packed" | "out_for_delivery" }
+  >
+> = {
+  placed: { label: "Confirm order", status: "confirmed" },
+  confirmed: { label: "Mark packed", status: "packed" },
+  packed: { label: "Out for delivery", status: "out_for_delivery" },
+};
+
+/** The one button that moves the order to its next step. */
+export function NextStepButton({ order, className }: { order: AdminOrder; className?: string }) {
+  const setStatus = useSetOrderStatus();
+  const [delivering, setDelivering] = useState(false);
+  const next = NEXT[order.status];
+
+  if (order.status === "out_for_delivery") {
+    return (
+      <>
+        <Button className={className} onClick={() => setDelivering(true)}>
+          Mark delivered
+        </Button>
+        <DeliverDialog order={order} open={delivering} onOpenChange={setDelivering} />
+      </>
+    );
+  }
+  if (!next) return null;
+  return (
+    <Button
+      className={className}
+      disabled={setStatus.isPending}
+      onClick={() =>
+        setStatus.mutate(
+          { id: order.id, status: next.status },
+          { onSuccess: () => toast.success(`${order.orderNo}: ${next.label.toLowerCase()}`) },
+        )
+      }
+    >
+      {setStatus.isPending ? "Saving…" : next.label}
+    </Button>
+  );
+}
+
+/** Marking delivered asks how the money was collected, unless it was paid by UPI already. */
+function DeliverDialog({
+  order,
+  open,
+  onOpenChange,
+}: {
+  order: AdminOrder;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const deliver = useDeliverOrder();
+  const paidOnline = order.payment.status === "verified" || order.payment.status === "submitted";
+  const done = (collectedVia?: CollectedVia) =>
+    deliver.mutate(
+      { id: order.id, collectedVia },
+      {
+        onSuccess: () => {
+          onOpenChange(false);
+          toast.success(`${order.orderNo} delivered`);
+        },
+      },
+    );
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Deliver {order.orderNo}</DialogTitle>
+          <DialogDescription>
+            {paidOnline
+              ? "Paid by UPI. Confirm the order was handed over."
+              : `How was ${formatPaise(order.amounts.total)} collected?`}
+          </DialogDescription>
+        </DialogHeader>
+        {paidOnline ? (
+          <Button size="lg" disabled={deliver.isPending} onClick={() => done()}>
+            Mark delivered
+          </Button>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              size="lg"
+              variant="outline"
+              disabled={deliver.isPending}
+              onClick={() => done("cash")}
+              className="h-16 flex-col gap-1"
+            >
+              <Banknote className="size-5" aria-hidden />
+              Cash
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              disabled={deliver.isPending}
+              onClick={() => done("upi")}
+              className="h-16 flex-col gap-1"
+            >
+              <Smartphone className="size-5" aria-hidden />
+              UPI at the door
+            </Button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Cancelling needs a reason, which the customer sees. Stock goes back at once. */
+export function CancelDialog({
+  order,
+  open,
+  onOpenChange,
+}: {
+  order: AdminOrder;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const setStatus = useSetOrderStatus();
+  const [reason, setReason] = useState("");
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Cancel {order.orderNo}?</AlertDialogTitle>
+          <AlertDialogDescription>The items go back in stock.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <Textarea
+          aria-label="Reason, shown to the customer"
+          placeholder="Reason, shown to the customer"
+          maxLength={200}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep order</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-white hover:bg-destructive/90"
+            disabled={!reason.trim() || setStatus.isPending}
+            onClick={(event) => {
+              event.preventDefault();
+              setStatus.mutate(
+                { id: order.id, status: "cancelled", reason: reason.trim() },
+                {
+                  onSuccess: () => {
+                    onOpenChange(false);
+                    toast.success(`${order.orderNo} cancelled`);
+                  },
+                },
+              );
+            }}
+          >
+            Cancel order
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 }
 
 /** An order in a list: who, where, when and how it's paid. */

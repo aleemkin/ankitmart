@@ -1,4 +1,5 @@
-import { ArrowLeft, XCircle } from "lucide-react";
+import { ArrowLeft, Navigation, Phone, XCircle } from "lucide-react";
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 import type { AdminOrder } from "#shared";
 import { formatPaise } from "#shared";
@@ -10,16 +11,19 @@ import { ProductImage } from "../../shop/catalog/ProductCard.tsx";
 import { OrderTimeline } from "../../shop/orders/OrderTimeline.tsx";
 import { StatusBadge } from "../../shop/orders/StatusBadge.tsx";
 import { AdminPage, Panel } from "../ui.tsx";
-import { dueText } from "./OrderActions.tsx";
+import { CancelDialog, dueText, geoLink, NextStepButton } from "./OrderActions.tsx";
 import { useAdminOrder } from "./queries.ts";
 
 export function OrderDetailPage() {
   const { id = "" } = useParams();
   const query = useAdminOrder(id);
+  const [cancelling, setCancelling] = useState(false);
 
   if (query.isPending) return <PageSpinner />;
   if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
   const order = query.data;
+  const open = order.status !== "delivered" && order.status !== "cancelled";
+  const geo = geoLink(order);
 
   return (
     <AdminPage
@@ -45,6 +49,20 @@ export function OrderDetailPage() {
         </Notice>
       )}
 
+      {open && (
+        <div className="flex flex-wrap gap-2">
+          <NextStepButton order={order} className="flex-1 sm:flex-none" />
+          <Button
+            variant="outline"
+            className="border-destructive/40 text-destructive hover:bg-destructive/5 hover:text-destructive"
+            onClick={() => setCancelling(true)}
+          >
+            Cancel order
+          </Button>
+          <CancelDialog order={order} open={cancelling} onOpenChange={setCancelling} />
+        </div>
+      )}
+
       <PaymentPanel order={order} />
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -62,6 +80,24 @@ export function OrderDetailPage() {
             {order.address.line1}
             {order.address.landmark ? `, ${order.address.landmark}` : ""} – {order.address.pincode}
           </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {order.address.phone && (
+              <Button variant="outline" size="sm" asChild>
+                <a href={`tel:${order.address.phone}`}>
+                  <Phone className="size-4" aria-hidden />
+                  Call
+                </a>
+              </Button>
+            )}
+            {geo && (
+              <Button variant="outline" size="sm" asChild>
+                <a href={geo}>
+                  <Navigation className="size-4" aria-hidden />
+                  Navigate
+                </a>
+              </Button>
+            )}
+          </div>
         </Panel>
         <Panel title="Status">
           <OrderTimeline order={order} />

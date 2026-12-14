@@ -1,5 +1,17 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { AdminOrder, AdminOrderPage, OrderStatus } from "#shared";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import type {
+  AdminOrder,
+  AdminOrderPage,
+  AdminStatusBody,
+  CollectedVia,
+  OrderStatus,
+} from "#shared";
 import { adminApi } from "@/lib/api.ts";
 import { adminKeys } from "../queries.ts";
 
@@ -23,3 +35,25 @@ export const useAdminOrder = (id: string) =>
     queryKey: adminKeys.order(id),
     queryFn: () => adminApi.get<AdminOrder>(`/admin/orders/${id}`),
   });
+
+/** Every order action returns the updated order; the lists refresh around it. */
+function useOrderAction<T>(run: (vars: T) => Promise<AdminOrder>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    onSuccess: (order) => {
+      client.setQueryData(adminKeys.order(order.id), order);
+      void client.invalidateQueries({ queryKey: ["admin", "orders"] });
+    },
+  });
+}
+
+export const useSetOrderStatus = () =>
+  useOrderAction(({ id, ...body }: AdminStatusBody & { id: string }) =>
+    adminApi.patch<AdminOrder>(`/admin/orders/${id}/status`, body),
+  );
+
+export const useDeliverOrder = () =>
+  useOrderAction(({ id, collectedVia }: { id: string; collectedVia?: CollectedVia | undefined }) =>
+    adminApi.post<AdminOrder>(`/admin/orders/${id}/deliver`, collectedVia ? { collectedVia } : {}),
+  );
