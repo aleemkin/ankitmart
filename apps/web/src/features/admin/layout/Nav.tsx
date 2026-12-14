@@ -1,4 +1,4 @@
-import { ListOrdered, LogOut } from "lucide-react";
+import { ListOrdered, LogOut, Truck } from "lucide-react";
 import { NavLink } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -7,7 +7,10 @@ import { useAdminLogout } from "../queries.ts";
 const NAV = [
   {
     group: "Orders",
-    items: [{ to: "/admin/orders", label: "Orders", icon: ListOrdered }],
+    items: [
+      { to: "/admin", label: "Today", icon: Truck, end: true },
+      { to: "/admin/orders", label: "Orders", icon: ListOrdered },
+    ],
   },
 ];
 
@@ -21,6 +24,7 @@ export function NavList() {
             <NavLink
               key={item.to}
               to={item.to}
+              end={item.end}
               className={({ isActive }) =>
                 cn(
                   "flex min-h-11 items-center gap-3 rounded-lg px-3 font-semibold transition-colors hover:bg-accent focus-ring",

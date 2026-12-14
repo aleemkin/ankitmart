@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import type {
   AdminOrder,
+  AdminOrderList,
   AdminOrderPage,
   AdminStatusBody,
   CollectedVia,
@@ -14,6 +15,13 @@ import type {
 } from "#shared";
 import { adminApi } from "@/lib/api.ts";
 import { adminKeys } from "../queries.ts";
+
+export const useTodaysDeliveries = () =>
+  useQuery({
+    queryKey: adminKeys.today,
+    queryFn: () => adminApi.get<AdminOrderList>("/admin/deliveries/today"),
+    refetchInterval: 30_000,
+  });
 
 export function useAdminOrders(filter: {
   status?: OrderStatus | undefined;
@@ -44,6 +52,7 @@ function useOrderAction<T>(run: (vars: T) => Promise<AdminOrder>) {
     onSuccess: (order) => {
       client.setQueryData(adminKeys.order(order.id), order);
       void client.invalidateQueries({ queryKey: ["admin", "orders"] });
+      void client.invalidateQueries({ queryKey: adminKeys.today });
     },
   });
 }

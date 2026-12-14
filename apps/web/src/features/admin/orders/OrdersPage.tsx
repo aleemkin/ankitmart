@@ -87,7 +87,7 @@ export function OrdersPage() {
         <ul className="grid gap-3">
           {orders.map((order) => (
             <li key={order.id}>
-              <AdminOrderCard order={order} />
+              <AdminOrderCard order={order} actions={false} />
             </li>
           ))}
         </ul>

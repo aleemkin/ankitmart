@@ -1,9 +1,12 @@
-import { ListOrdered, Menu } from "lucide-react";
+import { ListOrdered, Menu, Truck } from "lucide-react";
 import { NavLink } from "react-router";
 import { cn } from "@/lib/utils.ts";
 
 export function MobileTabs({ onMore }: { onMore: () => void }) {
-  const tabs = [{ to: "/admin/orders", label: "Orders", icon: ListOrdered }];
+  const tabs = [
+    { to: "/admin", label: "Today", icon: Truck, end: true },
+    { to: "/admin/orders", label: "Orders", icon: ListOrdered },
+  ];
   const tab =
     "group flex h-16 w-full flex-col items-center justify-center gap-0.5 text-xs font-semibold text-muted-foreground transition-colors focus-visible:outline-none";
   const pill =
@@ -13,10 +16,14 @@ export function MobileTabs({ onMore }: { onMore: () => void }) {
       aria-label="Admin tabs"
       className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      <ul className="grid grid-cols-2">
+      <ul className="grid grid-cols-3">
         {tabs.map((t) => (
           <li key={t.to}>
-            <NavLink to={t.to} className={({ isActive }) => cn(tab, isActive && "text-primary")}>
+            <NavLink
+              to={t.to}
+              end={t.end}
+              className={({ isActive }) => cn(tab, isActive && "text-primary")}
+            >
               {({ isActive }) => (
                 <>
                   <span className={cn(pill, isActive && "bg-secondary")}>

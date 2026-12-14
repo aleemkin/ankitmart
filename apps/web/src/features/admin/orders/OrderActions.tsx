@@ -1,4 +1,4 @@
-import { Banknote, ChevronRight, Smartphone, Zap } from "lucide-react";
+import { Banknote, ChevronRight, Navigation, Phone, Smartphone, Zap } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -23,7 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog.tsx";
 import { Textarea } from "@/components/ui/textarea.tsx";
-import { formatDay, plural } from "@/lib/format.ts";
+import { formatDay, formatPhone, plural } from "@/lib/format.ts";
 import { COLLECTED_VIA_LABEL } from "@/lib/labels.ts";
 import { istToday } from "@/lib/time.ts";
 import { cn } from "@/lib/utils.ts";
@@ -66,6 +66,8 @@ export function dueText(order: AdminOrder): string {
         : formatDay(slot.date);
   return `${day}, ${slot.label}`;
 }
+
+const telLink = (phone: string) => `tel:${phone}`;
 
 /** Opens the phone's map app (Organic Maps, OsmAnd, …) at the delivery pin. */
 export function geoLink(order: AdminOrder): string | null {
@@ -238,9 +240,17 @@ export function CancelDialog({
   );
 }
 
-/** An order in a list: who, where, when and how it's paid. */
-export function AdminOrderCard({ order }: { order: AdminOrder }) {
+/** An order in a list: who, where, when, how it's paid, and what to do next. */
+export function AdminOrderCard({
+  order,
+  actions = true,
+}: {
+  order: AdminOrder;
+  actions?: boolean;
+}) {
   const pay = paymentSummary(order);
+  const geo = geoLink(order);
+  const open = order.status !== "delivered" && order.status !== "cancelled";
   return (
     <article className="rounded-xl border bg-card">
       <Link
@@ -291,6 +301,30 @@ export function AdminOrderCard({ order }: { order: AdminOrder }) {
         </div>
         <ChevronRight className="mt-1 size-5 shrink-0 text-muted-foreground" aria-hidden />
       </Link>
+      {actions && open && (
+        <div className="flex flex-wrap gap-2 border-t p-3">
+          {order.address.phone && (
+            <Button variant="outline" size="sm" asChild>
+              <a
+                href={telLink(order.address.phone)}
+                aria-label={`Call ${formatPhone(order.address.phone)}`}
+              >
+                <Phone className="size-4" aria-hidden />
+                Call
+              </a>
+            </Button>
+          )}
+          {geo && (
+            <Button variant="outline" size="sm" asChild>
+              <a href={geo}>
+                <Navigation className="size-4" aria-hidden />
+                Navigate
+              </a>
+            </Button>
+          )}
+          <NextStepButton order={order} className="ml-auto h-9" />
+        </div>
+      )}
     </article>
   );
 }

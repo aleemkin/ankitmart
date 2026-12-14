@@ -8,6 +8,7 @@ import { adminSession } from "@/lib/session.ts";
 
 export const adminKeys = {
   all: ["admin"] as const,
+  today: ["admin", "today"] as const,
   orders: (filter: object) => ["admin", "orders", filter] as const,
   order: (id: string) => ["admin", "order", id] as const,
 };
