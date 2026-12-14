@@ -4,7 +4,7 @@ import { env } from "./env.ts";
 export type SessionStatus = "checking" | "in" | "out";
 
 /**
- * The customer's login in this browser. The access token lives only in
+ * One login in this browser: the customer's or the admin's. The access token lives only in
  * memory. The refresh token is an httpOnly cookie that JavaScript can't read; the browser sends
  * it to the API by itself. A note in localStorage says a login may exist, so the site doesn't
  * ask the API on every visit by someone who never logged in.
@@ -117,3 +117,4 @@ function writeHint(key: string, on: boolean): void {
 }
 
 export const customerSession = new Session("/auth/refresh", "am_logged_in");
+export const adminSession = new Session("/admin/auth/refresh", "am_admin_logged_in");

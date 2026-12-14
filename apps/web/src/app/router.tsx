@@ -87,4 +87,10 @@ export const router = createBrowserRouter([
     ErrorBoundary: RouteError,
     lazy: lazyPage(() => import("@/features/shop/auth/LoginPage.tsx"), "LoginPage"),
   },
+  {
+    // The admin panel is a separate download, so customers never load admin code.
+    path: "/admin/*",
+    ErrorBoundary: RouteError,
+    lazy: lazyPage(() => import("@/features/admin/AdminApp.tsx"), "AdminApp"),
+  },
 ]);

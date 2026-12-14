@@ -273,6 +273,12 @@
   }
 }
 
+/* The admin panel is grey, not the shop's cream: colour the page behind it too, so scrolling past
+   the end (the bounce on phones) shows no cream strip. */
+body:has([data-admin]) {
+  background-color: var(--muted);
+}
+
 /* The keyboard focus outline for custom controls (shadcn components have their own). */
 @utility focus-ring {
   @apply focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none;

@@ -20,7 +20,7 @@ Every setting has a working default for development. To change one, copy `apps/a
 
 **Phone login in development** uses the Firebase Auth emulator, so no real SMS is sent and nothing needs setting up: run `pnpm emulators` in its own terminal, then log in with any Indian mobile number. The emulator prints the 6-digit code in its terminal. (Setting a real Firebase project in the `.env` files turns this off.)
 
-**The admin account** is created with a command (run it again to change the password; that logs the admin out everywhere):
+**The admin panel** is at http://localhost:5173/admin. Create the admin account first (run it again to change the password; that logs the admin out everywhere):
 
 ```sh
 ADMIN_USERNAME=ankit ADMIN_PASSWORD='a long password' pnpm admin:set
@@ -46,7 +46,7 @@ The OpenAPI spec of the running API is at http://localhost:4000/openapi.json (no
 
 ```
 apps/api/    the API: one folder per module in src/modules (routes, service, model)
-apps/web/    the website
+apps/web/    the website and the admin panel
 shared/      zod schemas, types and money helpers used by both: import them from "#shared"
 seed/        the sample shop for development (pnpm db:seed)
 docs/        requirements and tech stack
@@ -57,6 +57,7 @@ docs/        requirements and tech stack
 `apps/web/src`:
 
 - `features/shop/…`: the customer pages, one folder per feature (catalog, cart, checkout, orders, account, location…). Each feature keeps its requests in its own `queries.ts`; `features/shop/queries.ts` holds what they share (cache keys, settings, the logged-in customer).
+- `features/admin/…`: the admin panel, a separate download (customers never load it), laid out the same way.
 - `components/ui/`: shadcn/ui components. `components/`: the app's own shared pieces (`Field`, `Price`, `EmptyState`, …).
 - `lib/api.ts`: the HTTP client. It sends the access token, refreshes it once when it expires, and turns every error into an `ApiProblem` whose message can be shown as is.
 

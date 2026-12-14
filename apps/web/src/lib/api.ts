@@ -1,7 +1,7 @@
 import ky, { isHTTPError, isNetworkError, isTimeoutError, type KyInstance } from "ky";
 import type { ErrorCode, FieldIssue } from "#shared";
 import { env } from "./env.ts";
-import { customerSession, type Session } from "./session.ts";
+import { adminSession, customerSession, type Session } from "./session.ts";
 
 /** An error from the API, with a message that can be shown to the customer as is. */
 export class ApiProblem extends Error {
@@ -107,3 +107,5 @@ export function createApi(http: KyInstance) {
 
 /** Calls made by the shop, as the logged-in customer (or anonymously). */
 export const api = createApi(createHttp(customerSession));
+/** Calls made by the admin panel. */
+export const adminApi = createApi(createHttp(adminSession));

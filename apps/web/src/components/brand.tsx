@@ -8,10 +8,13 @@ import { cn } from "@/lib/utils.ts";
 export function Brand({
   className,
   markClassName,
+  label,
   tone = "light",
 }: {
   className?: string;
   markClassName?: string;
+  /** Shown after the name, such as "Admin". */
+  label?: string;
   tone?: "light" | "dark";
 }) {
   return (
@@ -28,6 +31,7 @@ export function Brand({
           <span className="font-extrabold">Ankit</span>
           <span className={cn("font-medium", tone === "dark" && "text-[#b84c00]")}>mart</span>
         </span>
+        {label && <span className="text-sm font-semibold">{label}</span>}
       </span>
     </span>
   );
