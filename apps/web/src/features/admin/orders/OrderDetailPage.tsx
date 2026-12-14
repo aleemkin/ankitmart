@@ -25,11 +25,13 @@ import { StatusBadge } from "../../shop/orders/StatusBadge.tsx";
 import { AdminPage, Panel } from "../ui.tsx";
 import { CancelDialog, dueText, geoLink, NextStepButton } from "./OrderActions.tsx";
 import { useAdminOrder, useRejectPayment, useVerifyPayment } from "./queries.ts";
+import { RefundDialog } from "./RefundsPage.tsx";
 
 export function OrderDetailPage() {
   const { id = "" } = useParams();
   const query = useAdminOrder(id);
   const [cancelling, setCancelling] = useState(false);
+  const [refunding, setRefunding] = useState(false);
 
   if (query.isPending) return <PageSpinner />;
   if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
@@ -76,6 +78,30 @@ export function OrderDetailPage() {
       )}
 
       <PaymentPanel order={order} />
+
+      {order.payment.refund && (
+        <Panel title="Refund">
+          {order.payment.refund.status === "pending" ? (
+            <div className="grid gap-3">
+              <p>
+                Send{" "}
+                <span className="tabular font-semibold">{formatPaise(order.amounts.total)}</span>{" "}
+                back to the customer by UPI, then mark it done.
+              </p>
+              <Button className="justify-self-start" onClick={() => setRefunding(true)}>
+                Mark refund sent
+              </Button>
+              <RefundDialog order={order} open={refunding} onOpenChange={setRefunding} />
+            </div>
+          ) : (
+            <p>
+              Sent
+              {order.payment.refund.doneAt ? ` ${formatDateTime(order.payment.refund.doneAt)}` : ""}
+              {order.payment.refund.note ? ` · ${order.payment.refund.note}` : ""}
+            </p>
+          )}
+        </Panel>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <Panel title="Customer">

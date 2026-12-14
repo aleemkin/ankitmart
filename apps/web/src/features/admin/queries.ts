@@ -11,6 +11,7 @@ export const adminKeys = {
   today: ["admin", "today"] as const,
   orders: (filter: object) => ["admin", "orders", filter] as const,
   order: (id: string) => ["admin", "order", id] as const,
+  refunds: ["admin", "refunds"] as const,
 };
 
 export function useAdminLogin() {

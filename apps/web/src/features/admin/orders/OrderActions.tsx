@@ -200,12 +200,15 @@ export function CancelDialog({
 }) {
   const setStatus = useSetOrderStatus();
   const [reason, setReason] = useState("");
+  const paid = order.payment.status === "submitted" || order.payment.status === "verified";
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Cancel {order.orderNo}?</AlertDialogTitle>
-          <AlertDialogDescription>The items go back in stock.</AlertDialogDescription>
+          <AlertDialogDescription>
+            The items go back in stock.{paid ? " The UPI payment will show under Refunds." : ""}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <Textarea
           aria-label="Reason, shown to the customer"

@@ -44,6 +44,12 @@ export const useAdminOrder = (id: string) =>
     queryFn: () => adminApi.get<AdminOrder>(`/admin/orders/${id}`),
   });
 
+export const useRefunds = () =>
+  useQuery({
+    queryKey: adminKeys.refunds,
+    queryFn: () => adminApi.get<AdminOrderList>("/admin/refunds"),
+  });
+
 /** Every order action returns the updated order; the lists refresh around it. */
 function useOrderAction<T>(run: (vars: T) => Promise<AdminOrder>) {
   const client = useQueryClient();
@@ -53,6 +59,7 @@ function useOrderAction<T>(run: (vars: T) => Promise<AdminOrder>) {
       client.setQueryData(adminKeys.order(order.id), order);
       void client.invalidateQueries({ queryKey: ["admin", "orders"] });
       void client.invalidateQueries({ queryKey: adminKeys.today });
+      void client.invalidateQueries({ queryKey: adminKeys.refunds });
     },
   });
 }
@@ -72,3 +79,8 @@ export const useVerifyPayment = () =>
 
 export const useRejectPayment = () =>
   useOrderAction((id: string) => adminApi.post<AdminOrder>(`/admin/orders/${id}/payment/reject`));
+
+export const useMarkRefunded = () =>
+  useOrderAction(({ id, note }: { id: string; note?: string | undefined }) =>
+    adminApi.post<AdminOrder>(`/admin/orders/${id}/refund`, note ? { note } : {}),
+  );

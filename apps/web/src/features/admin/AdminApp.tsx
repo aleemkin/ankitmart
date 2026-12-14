@@ -3,6 +3,7 @@ import { AdminLayout, RequireAdmin } from "./AdminLayout.tsx";
 import { AdminLoginPage } from "./AdminLoginPage.tsx";
 import { OrderDetailPage } from "./orders/OrderDetailPage.tsx";
 import { OrdersPage } from "./orders/OrdersPage.tsx";
+import { RefundsPage } from "./orders/RefundsPage.tsx";
 import { TodayPage } from "./orders/TodayPage.tsx";
 
 /** ankitmart.in/admin: the shop's admin panel, downloaded only when opened. */
@@ -15,6 +16,7 @@ export function AdminApp() {
           <Route index element={<TodayPage />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="orders/:id" element={<OrderDetailPage />} />
+          <Route path="refunds" element={<RefundsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/admin" replace />} />

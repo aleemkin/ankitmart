@@ -1,4 +1,4 @@
-import { ListOrdered, LogOut, Truck } from "lucide-react";
+import { ListOrdered, LogOut, RotateCcw, Truck } from "lucide-react";
 import { NavLink } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -10,6 +10,7 @@ const NAV = [
     items: [
       { to: "/admin", label: "Today", icon: Truck, end: true },
       { to: "/admin/orders", label: "Orders", icon: ListOrdered },
+      { to: "/admin/refunds", label: "Refunds", icon: RotateCcw },
     ],
   },
 ];

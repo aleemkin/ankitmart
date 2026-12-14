@@ -1,12 +1,17 @@
 import { ListOrdered, Menu, Truck } from "lucide-react";
-import { NavLink } from "react-router";
+import { NavLink, useLocation } from "react-router";
 import { cn } from "@/lib/utils.ts";
 
 export function MobileTabs({ onMore }: { onMore: () => void }) {
+  const { pathname } = useLocation();
   const tabs = [
     { to: "/admin", label: "Today", icon: Truck, end: true },
     { to: "/admin/orders", label: "Orders", icon: ListOrdered },
   ];
+  // Pages reached from the More menu light up More.
+  const inMore =
+    pathname !== "/admin" &&
+    !tabs.some((t) => !t.end && (pathname === t.to || pathname.startsWith(`${t.to}/`)));
   const tab =
     "group flex h-16 w-full flex-col items-center justify-center gap-0.5 text-xs font-semibold text-muted-foreground transition-colors focus-visible:outline-none";
   const pill =
@@ -36,8 +41,13 @@ export function MobileTabs({ onMore }: { onMore: () => void }) {
           </li>
         ))}
         <li>
-          <button type="button" onClick={onMore} className={tab}>
-            <span className={pill}>
+          <button
+            type="button"
+            onClick={onMore}
+            aria-current={inMore ? "page" : undefined}
+            className={cn(tab, inMore && "text-primary")}
+          >
+            <span className={cn(pill, inMore && "bg-secondary")}>
               <Menu className="size-5" aria-hidden />
             </span>
             More
