@@ -21,6 +21,13 @@ export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
 /** A delivery date such as "2026-12-19" → "Sat, 19 Dec" */
 export const formatDay = (date: string) => weekdayDate.format(new Date(`${date}T00:00:00Z`));
 
+/** "12% off", or null when there's no discount. */
+export function discountLabel(price: number, mrp: number): string | null {
+  if (mrp <= 0 || price >= mrp) return null;
+  const percent = Math.floor(((mrp - price) / mrp) * 100);
+  return percent >= 1 ? `${percent}% off` : null;
+}
+
 /** "+91 98765 43210" */
 export function formatPhone(phone: string): string {
   const digits = phone.replace(/^\+91/, "");

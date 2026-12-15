@@ -1,5 +1,6 @@
 import { PackagePlus, Search } from "lucide-react";
 import { useDeferredValue, useState } from "react";
+import { Link } from "react-router";
 import { formatPaise } from "#shared";
 import { EmptyState, LoadError, PageSpinner } from "@/components/states.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -27,6 +28,14 @@ export function ProductsPage() {
     <AdminPage
       title="Products"
       subtitle={query.data ? plural(query.data.pages[0]?.total ?? 0, "product") : undefined}
+      actions={
+        <Button asChild>
+          <Link to="/admin/products/new">
+            <PackagePlus className="size-5" aria-hidden />
+            Add product
+          </Link>
+        </Button>
+      }
     >
       <div className="grid gap-2 sm:grid-cols-[1fr_14rem]">
         <div className="relative">
@@ -64,7 +73,7 @@ export function ProductsPage() {
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : products.length === 0 ? (
         <EmptyState icon={PackagePlus} title={search ? "No products match" : "No products yet"}>
-          {search && "Try another name."}
+          {search ? "Try another name." : "Add your first product to start selling."}
         </EmptyState>
       ) : (
         <ul className="divide-y overflow-hidden rounded-xl border bg-card">
@@ -72,7 +81,10 @@ export function ProductsPage() {
             const lowStock = product.variants.some((v) => v.isActive && v.stock <= 3);
             return (
               <li key={product.id}>
-                <div className="flex items-center gap-3 p-3">
+                <Link
+                  to={`/admin/products/${product.id}`}
+                  className="flex items-center gap-3 p-3 hover:bg-accent/50 focus-visible:bg-accent focus-visible:outline-none"
+                >
                   <ProductImage
                     src={product.images[0]?.sm}
                     alt=""
@@ -109,7 +121,7 @@ export function ProductsPage() {
                     </p>
                   </div>
                   {lowStock && <span className="sr-only">Low stock</span>}
-                </div>
+                </Link>
               </li>
             );
           })}

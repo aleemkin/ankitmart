@@ -1,0 +1,85 @@
+import type { UseFormReturn } from "react-hook-form";
+import type { Variant } from "#shared";
+import { Field } from "@/components/field.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { Input } from "@/components/ui/input.tsx";
+import { Label } from "@/components/ui/label.tsx";
+import { Switch } from "@/components/ui/switch.tsx";
+import { discountLabel } from "@/lib/format.ts";
+import { parseRupees } from "../../ui.tsx";
+import type { Values } from "./form-values.ts";
+
+/**
+ * One size of the product. A saved size (`variant`) shows its stock; a new one asks for its
+ * starting stock and can be removed until it's saved.
+ */
+export function VariantFields({
+  form,
+  index,
+  variant,
+  onRemove,
+}: {
+  form: UseFormReturn<Values>;
+  index: number;
+  variant: Variant | undefined;
+  onRemove?: () => void;
+}) {
+  const { register, watch, setValue, formState } = form;
+  const errors = formState.errors.variants?.[index];
+  const mrp = parseRupees(watch(`variants.${index}.mrp`));
+  const price = parseRupees(watch(`variants.${index}.price`));
+  const off = mrp !== null && price !== null ? discountLabel(price, mrp) : null;
+
+  return (
+    <fieldset className="grid gap-3 rounded-lg border p-3">
+      <legend className="sr-only">Size {index + 1}</legend>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_8rem_8rem]">
+        <Field label="Size" className="col-span-2 sm:col-span-1" error={errors?.label?.message}>
+          <Input placeholder="500 g" maxLength={30} {...register(`variants.${index}.label`)} />
+        </Field>
+        <Field label="MRP (₹)" error={errors?.mrp?.message}>
+          <Input inputMode="decimal" {...register(`variants.${index}.mrp`)} />
+        </Field>
+        <Field
+          label="Price (₹)"
+          error={errors?.price?.message}
+          {...(off && !errors?.price && { hint: off })}
+        >
+          <Input inputMode="decimal" {...register(`variants.${index}.price`)} />
+        </Field>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {variant ? (
+          <p className="text-sm">
+            In stock: <span className="tabular text-base font-bold">{variant.stock}</span>
+          </p>
+        ) : (
+          <Field label="Starting stock" className="w-36" error={errors?.stock?.message}>
+            <Input inputMode="numeric" {...register(`variants.${index}.stock`)} />
+          </Field>
+        )}
+        <div className="flex items-center gap-2">
+          <Switch
+            id={`variant-active-${index}`}
+            checked={watch(`variants.${index}.isActive`)}
+            onCheckedChange={(on) =>
+              setValue(`variants.${index}.isActive`, on, { shouldDirty: true })
+            }
+          />
+          <Label htmlFor={`variant-active-${index}`}>On sale</Label>
+          {onRemove && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-destructive"
+              onClick={onRemove}
+            >
+              Remove
+            </Button>
+          )}
+        </div>
+      </div>
+    </fieldset>
+  );
+}

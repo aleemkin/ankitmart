@@ -13,6 +13,7 @@ export const adminKeys = {
   order: (id: string) => ["admin", "order", id] as const,
   refunds: ["admin", "refunds"] as const,
   products: (filter: object) => ["admin", "products", filter] as const,
+  product: (id: string) => ["admin", "product", id] as const,
   categories: ["admin", "categories"] as const,
   pincodes: ["admin", "pincodes"] as const,
 };

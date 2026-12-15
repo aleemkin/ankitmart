@@ -159,7 +159,7 @@ function AddPincodeDialog({ onClose }: { onClose: () => void }) {
               <div className="flex items-center gap-3">
                 <RadioGroupItem id="pin-none" value="none" />
                 <Label htmlFor="pin-none" className="text-base font-normal">
-                  None for now
+                  None for now (add it to products one by one)
                 </Label>
               </div>
             </RadioGroup>

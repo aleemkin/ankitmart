@@ -29,12 +29,34 @@ export function AdminPage({
   );
 }
 
-/** A white panel with a heading. */
-export function Panel({ title, children }: { title: string; children: ReactNode }) {
+/** A white panel with an optional heading. */
+export function Panel({
+  title,
+  children,
+  actions,
+}: {
+  title?: string;
+  children: ReactNode;
+  actions?: ReactNode;
+}) {
   return (
     <section className="rounded-xl border bg-card p-4">
-      <h2 className="mb-3 text-base font-semibold">{title}</h2>
+      {(title || actions) && (
+        <div className="mb-3 flex items-center justify-between gap-2">
+          {title && <h2 className="text-base font-semibold">{title}</h2>}
+          {actions}
+        </div>
+      )}
       {children}
     </section>
   );
 }
+
+/** Rupees typed by the admin ↔ paise stored by the API. */
+export const toRupees = (paise: number) => (paise / 100).toString();
+export const parseRupees = (text: string): number | null => {
+  const value = Number(text);
+  return text.trim() !== "" && Number.isFinite(value) && value >= 0
+    ? Math.round(value * 100)
+    : null;
+};
