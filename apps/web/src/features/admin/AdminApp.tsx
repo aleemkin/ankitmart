@@ -3,6 +3,7 @@ import { AdminLayout, RequireAdmin } from "./AdminLayout.tsx";
 import { AdminLoginPage } from "./AdminLoginPage.tsx";
 import { CategoriesPage } from "./catalog/CategoriesPage.tsx";
 import { PincodesPage } from "./catalog/PincodesPage.tsx";
+import { ProductsPage } from "./catalog/ProductsPage.tsx";
 import { OrderDetailPage } from "./orders/OrderDetailPage.tsx";
 import { OrdersPage } from "./orders/OrdersPage.tsx";
 import { RefundsPage } from "./orders/RefundsPage.tsx";
@@ -19,6 +20,7 @@ export function AdminApp() {
           <Route path="orders" element={<OrdersPage />} />
           <Route path="orders/:id" element={<OrderDetailPage />} />
           <Route path="refunds" element={<RefundsPage />} />
+          <Route path="products" element={<ProductsPage />} />
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="pincodes" element={<PincodesPage />} />
         </Route>

@@ -1,4 +1,4 @@
-import { ListOrdered, Menu, Truck } from "lucide-react";
+import { ListOrdered, Menu, Package, Truck } from "lucide-react";
 import { NavLink, useLocation } from "react-router";
 import { cn } from "@/lib/utils.ts";
 
@@ -7,6 +7,7 @@ export function MobileTabs({ onMore }: { onMore: () => void }) {
   const tabs = [
     { to: "/admin", label: "Today", icon: Truck, end: true },
     { to: "/admin/orders", label: "Orders", icon: ListOrdered },
+    { to: "/admin/products", label: "Products", icon: Package },
   ];
   // Pages reached from the More menu light up More.
   const inMore =
@@ -21,7 +22,7 @@ export function MobileTabs({ onMore }: { onMore: () => void }) {
       aria-label="Admin tabs"
       className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      <ul className="grid grid-cols-3">
+      <ul className="grid grid-cols-4">
         {tabs.map((t) => (
           <li key={t.to}>
             <NavLink

@@ -12,6 +12,7 @@ export const adminKeys = {
   orders: (filter: object) => ["admin", "orders", filter] as const,
   order: (id: string) => ["admin", "order", id] as const,
   refunds: ["admin", "refunds"] as const,
+  products: (filter: object) => ["admin", "products", filter] as const,
   categories: ["admin", "categories"] as const,
   pincodes: ["admin", "pincodes"] as const,
 };

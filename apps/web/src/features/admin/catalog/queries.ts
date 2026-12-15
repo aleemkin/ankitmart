@@ -1,5 +1,6 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  AdminProductPage,
   Category,
   CategoryInput,
   CategoryList,
@@ -12,6 +13,17 @@ import type {
 } from "#shared";
 import { adminApi } from "@/lib/api.ts";
 import { adminKeys, useRefresh } from "../queries.ts";
+
+export function useAdminProducts(filter: { q?: string; categoryId?: string }) {
+  return useInfiniteQuery({
+    queryKey: adminKeys.products(filter),
+    queryFn: ({ pageParam }) =>
+      adminApi.get<AdminProductPage>("/admin/products", { ...filter, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+    placeholderData: keepPreviousData,
+  });
+}
 
 export function useUpload() {
   return useMutation({
@@ -52,7 +64,7 @@ export function useCreatePincode() {
   return useMutation({
     mutationFn: (body: CreatePincodeBody) => adminApi.post<Pincode>("/admin/pincodes", body),
     meta: { quiet: true },
-    onSuccess: () => refresh(adminKeys.pincodes),
+    onSuccess: () => refresh(adminKeys.pincodes, ["admin", "products"]),
   });
 }
 
