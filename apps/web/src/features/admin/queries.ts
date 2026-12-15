@@ -16,6 +16,7 @@ export const adminKeys = {
   product: (id: string) => ["admin", "product", id] as const,
   categories: ["admin", "categories"] as const,
   pincodes: ["admin", "pincodes"] as const,
+  banners: ["admin", "banners"] as const,
 };
 
 /** After any change, refresh what the admin sees (the lists are small). */

@@ -12,18 +12,22 @@ export interface UploadedImage {
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 
-/** One image, such as a category picture. */
+/** One image, such as a category picture or a banner. */
 export function SingleImageField({
   kind,
   value,
   onChange,
   label,
+  hint,
+  aspect = "aspect-square",
   error,
 }: {
   kind: UploadKind;
   value: UploadedImage | null;
   onChange: (image: UploadedImage | null) => void;
   label: string;
+  hint?: string;
+  aspect?: string;
   error?: string | undefined;
 }) {
   const upload = useUpload();
@@ -35,7 +39,8 @@ export function SingleImageField({
       </span>
       <label
         className={cn(
-          "relative flex aspect-square cursor-pointer items-center justify-center overflow-hidden rounded-lg border-2 border-dashed bg-muted text-muted-foreground has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
+          "relative flex cursor-pointer items-center justify-center overflow-hidden rounded-lg border-2 border-dashed bg-muted text-muted-foreground has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
+          aspect,
           error && "border-destructive",
         )}
       >
@@ -72,7 +77,11 @@ export function SingleImageField({
           Remove image
         </Button>
       )}
-      {error && <p className="text-sm font-medium text-destructive">{error}</p>}
+      {error ? (
+        <p className="text-sm font-medium text-destructive">{error}</p>
+      ) : (
+        hint && <p className="text-sm text-muted-foreground">{hint}</p>
+      )}
     </div>
   );
 }

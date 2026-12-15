@@ -8,6 +8,12 @@ const dateTime = new Intl.DateTimeFormat("en-IN", {
   hour: "numeric",
   minute: "2-digit",
 });
+const dateOnly = new Intl.DateTimeFormat("en-IN", {
+  timeZone: IST,
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
 const weekdayDate = new Intl.DateTimeFormat("en-IN", {
   timeZone: "UTC",
   weekday: "short",
@@ -17,6 +23,9 @@ const weekdayDate = new Intl.DateTimeFormat("en-IN", {
 
 /** "19 Dec, 5:30 pm" */
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
+
+/** "19 Dec 2026" */
+export const formatDate = (iso: string) => dateOnly.format(new Date(iso));
 
 /** A delivery date such as "2026-12-19" → "Sat, 19 Dec" */
 export const formatDay = (date: string) => weekdayDate.format(new Date(`${date}T00:00:00Z`));

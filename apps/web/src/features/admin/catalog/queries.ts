@@ -8,6 +8,9 @@ import {
 import type {
   AdminProduct,
   AdminProductPage,
+  Banner,
+  BannerInput,
+  BannerList,
   Category,
   CategoryInput,
   CategoryList,
@@ -118,5 +121,23 @@ export function useUpdatePincode() {
     mutationFn: ({ code, ...body }: UpdatePincodeBody & { code: string }) =>
       adminApi.patch<Pincode>(`/admin/pincodes/${code}`, body),
     onSuccess: () => refresh(adminKeys.pincodes),
+  });
+}
+
+export const useAdminBanners = () =>
+  useQuery({
+    queryKey: adminKeys.banners,
+    queryFn: () => adminApi.get<BannerList>("/admin/banners"),
+  });
+
+export function useSaveBanner() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string | undefined; input: BannerInput }) =>
+      id
+        ? adminApi.put<Banner>(`/admin/banners/${id}`, input)
+        : adminApi.post<Banner>("/admin/banners", input),
+    meta: { quiet: true },
+    onSuccess: () => refresh(adminKeys.banners),
   });
 }

@@ -3,7 +3,7 @@ import { problemOf } from "@/lib/api.ts";
 
 export type Errors = Record<string, string>;
 
-/** Field errors from a zod check, keyed by path. */
+/** Field errors from a zod check, keyed by path such as "link.value". */
 export function issuesOf(error: z.ZodError): Errors {
   const errors: Errors = {};
   for (const issue of error.issues) {

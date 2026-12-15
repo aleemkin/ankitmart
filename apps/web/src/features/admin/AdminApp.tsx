@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router";
 import { AdminLayout, RequireAdmin } from "./AdminLayout.tsx";
 import { AdminLoginPage } from "./AdminLoginPage.tsx";
+import { BannersPage } from "./catalog/BannersPage.tsx";
 import { CategoriesPage } from "./catalog/CategoriesPage.tsx";
 import { PincodesPage } from "./catalog/PincodesPage.tsx";
 import { ProductFormPage } from "./catalog/ProductFormPage.tsx";
@@ -26,6 +27,7 @@ export function AdminApp() {
           <Route path="products/:id" element={<ProductFormPage />} />
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="pincodes" element={<PincodesPage />} />
+          <Route path="banners" element={<BannersPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/admin" replace />} />

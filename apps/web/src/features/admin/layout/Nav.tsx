@@ -1,4 +1,13 @@
-import { LayoutGrid, ListOrdered, LogOut, MapPin, Package, RotateCcw, Truck } from "lucide-react";
+import {
+  Image,
+  LayoutGrid,
+  ListOrdered,
+  LogOut,
+  MapPin,
+  Package,
+  RotateCcw,
+  Truck,
+} from "lucide-react";
 import { NavLink } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -19,6 +28,7 @@ const NAV = [
       { to: "/admin/products", label: "Products", icon: Package },
       { to: "/admin/categories", label: "Categories", icon: LayoutGrid },
       { to: "/admin/pincodes", label: "Pincodes", icon: MapPin },
+      { to: "/admin/banners", label: "Banners", icon: Image },
     ],
   },
 ];
