@@ -15,6 +15,8 @@ import type {
   Pincode,
   PincodeList,
   ProductInput,
+  StockAdjustBody,
+  StockResult,
   UpdatePincodeBody,
   UploadKind,
   UploadResult,
@@ -50,6 +52,18 @@ export function useSaveProduct(id: string | undefined) {
     meta: { quiet: true },
     onSuccess: (product) => {
       client.setQueryData(adminKeys.product(product.id), product);
+      void client.invalidateQueries({ queryKey: ["admin", "products"] });
+    },
+  });
+}
+
+export function useAdjustStock(productId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ variantId, ...body }: StockAdjustBody & { variantId: string }) =>
+      adminApi.post<StockResult>(`/admin/products/${productId}/variants/${variantId}/stock`, body),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: adminKeys.product(productId) });
       void client.invalidateQueries({ queryKey: ["admin", "products"] });
     },
   });

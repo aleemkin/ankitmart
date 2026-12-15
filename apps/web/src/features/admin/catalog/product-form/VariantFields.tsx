@@ -8,20 +8,23 @@ import { Switch } from "@/components/ui/switch.tsx";
 import { discountLabel } from "@/lib/format.ts";
 import { parseRupees } from "../../ui.tsx";
 import type { Values } from "./form-values.ts";
+import { StockControl } from "./StockControl.tsx";
 
 /**
- * One size of the product. A saved size (`variant`) shows its stock; a new one asks for its
- * starting stock and can be removed until it's saved.
+ * One size of the product. A saved size (`variant`) shows its live stock control; a new one
+ * asks for its starting stock and can be removed until it's saved.
  */
 export function VariantFields({
   form,
   index,
   variant,
+  productId,
   onRemove,
 }: {
   form: UseFormReturn<Values>;
   index: number;
   variant: Variant | undefined;
+  productId: string;
   onRemove?: () => void;
 }) {
   const { register, watch, setValue, formState } = form;
@@ -50,9 +53,7 @@ export function VariantFields({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         {variant ? (
-          <p className="text-sm">
-            In stock: <span className="tabular text-base font-bold">{variant.stock}</span>
-          </p>
+          <StockControl productId={productId} variant={variant} />
         ) : (
           <Field label="Starting stock" className="w-36" error={errors?.stock?.message}>
             <Input inputMode="numeric" {...register(`variants.${index}.stock`)} />

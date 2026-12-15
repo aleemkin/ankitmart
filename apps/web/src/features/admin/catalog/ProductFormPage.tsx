@@ -36,7 +36,7 @@ export function ProductFormPage() {
   if (failed?.error)
     return <LoadError error={failed.error} onRetry={() => void failed.refetch()} />;
 
-  // Keyed by id only: refreshing the product must not wipe unsaved edits.
+  // Keyed by id only: a stock change refreshes the product, but must not wipe unsaved edits.
   return (
     <ProductForm
       key={id ?? "new"}
@@ -206,6 +206,7 @@ function ProductForm({
                 form={form}
                 index={index}
                 variant={product?.variants.find((v) => v.id === field.id)}
+                productId={product?.id ?? ""}
                 {...(!field.id &&
                   variants.fields.length > 1 && { onRemove: () => variants.remove(index) })}
               />
