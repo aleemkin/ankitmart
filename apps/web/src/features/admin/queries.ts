@@ -13,6 +13,7 @@ export const adminKeys = {
   order: (id: string) => ["admin", "order", id] as const,
   refunds: ["admin", "refunds"] as const,
   categories: ["admin", "categories"] as const,
+  pincodes: ["admin", "pincodes"] as const,
 };
 
 /** After any change, refresh what the admin sees (the lists are small). */
