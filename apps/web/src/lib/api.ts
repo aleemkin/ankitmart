@@ -100,8 +100,12 @@ export function createApi(http: KyInstance) {
       call<T>(() => http.get(path, { searchParams: searchParams(query) }).json()),
     post: <T>(path: string, json?: unknown) =>
       call<T>(() => http.post(path, { json: json ?? {} }).json()),
+    put: <T>(path: string, json: unknown) => call<T>(() => http.put(path, { json }).json()),
     patch: <T>(path: string, json: unknown) => call<T>(() => http.patch(path, { json }).json()),
     delete: <T>(path: string) => call<T>(() => http.delete(path).json()),
+    /** multipart/form-data, for images. */
+    upload: <T>(path: string, form: FormData, query?: Query) =>
+      call<T>(() => http.post(path, { body: form, searchParams: searchParams(query) }).json()),
   };
 }
 

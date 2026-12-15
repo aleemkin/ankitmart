@@ -1,4 +1,4 @@
-// What every admin request shares: cache keys and login.
+// What every admin request shares: cache keys, refreshing and login.
 // Each section keeps its own requests in its own queries.ts.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -12,7 +12,15 @@ export const adminKeys = {
   orders: (filter: object) => ["admin", "orders", filter] as const,
   order: (id: string) => ["admin", "order", id] as const,
   refunds: ["admin", "refunds"] as const,
+  categories: ["admin", "categories"] as const,
 };
+
+/** After any change, refresh what the admin sees (the lists are small). */
+export function useRefresh() {
+  const client = useQueryClient();
+  return (...keys: (readonly unknown[])[]) =>
+    Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })));
+}
 
 export function useAdminLogin() {
   return useMutation({
