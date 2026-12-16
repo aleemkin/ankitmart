@@ -1,4 +1,4 @@
-import { ExternalLink, Menu } from "lucide-react";
+import { ExternalLink, Menu, Store } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Navigate, Outlet, useLocation } from "react-router";
 import { Brand } from "@/components/brand.tsx";
@@ -9,6 +9,7 @@ import { adminSession } from "@/lib/session.ts";
 import { useSessionStatus } from "@/lib/session-hooks.ts";
 import { MobileTabs } from "./layout/MobileTabs.tsx";
 import { LogoutButton, NavList } from "./layout/Nav.tsx";
+import { useAdminSettings } from "./pages/queries.ts";
 
 export function RequireAdmin() {
   const status = useSessionStatus(adminSession);
@@ -23,6 +24,7 @@ export function RequireAdmin() {
 export function AdminLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
+  const settings = useAdminSettings();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: close the menu whenever the page changes
   useEffect(() => setMenuOpen(false), [pathname]);
@@ -68,6 +70,15 @@ export function AdminLayout() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
+          {settings.data && !settings.data.storeOpen && (
+            <Link
+              to="/admin/settings"
+              className="flex items-center gap-2 bg-warning px-4 py-2 text-sm font-semibold text-warning-foreground"
+            >
+              <Store className="size-4" aria-hidden />
+              The shop is closed. Customers can't place orders. Tap to change.
+            </Link>
+          )}
           <main className="flex-1 bg-muted pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6">
             <Outlet />
           </main>

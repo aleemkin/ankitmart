@@ -11,6 +11,7 @@ import { OrderDetailPage } from "./orders/OrderDetailPage.tsx";
 import { OrdersPage } from "./orders/OrdersPage.tsx";
 import { RefundsPage } from "./orders/RefundsPage.tsx";
 import { TodayPage } from "./orders/TodayPage.tsx";
+import { SettingsPage } from "./pages/SettingsPage.tsx";
 
 /** ankitmart.in/admin: the shop's admin panel, downloaded only when opened. */
 export function AdminApp() {
@@ -30,6 +31,7 @@ export function AdminApp() {
           <Route path="pincodes" element={<PincodesPage />} />
           <Route path="banners" element={<BannersPage />} />
           <Route path="slots" element={<SlotsPage />} />
+          <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/admin" replace />} />

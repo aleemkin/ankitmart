@@ -9,7 +9,7 @@ export function MobileTabs({ onMore }: { onMore: () => void }) {
     { to: "/admin/orders", label: "Orders", icon: ListOrdered },
     { to: "/admin/products", label: "Products", icon: Package },
   ];
-  // Pages reached from the More menu light up More.
+  // Pages reached from the More menu (categories, pincodes, settings…) light up More.
   const inMore =
     pathname !== "/admin" &&
     !tabs.some((t) => !t.end && (pathname === t.to || pathname.startsWith(`${t.to}/`)));

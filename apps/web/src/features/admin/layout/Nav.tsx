@@ -7,6 +7,7 @@ import {
   MapPin,
   Package,
   RotateCcw,
+  Settings,
   Truck,
 } from "lucide-react";
 import { NavLink } from "react-router";
@@ -32,6 +33,10 @@ const NAV = [
       { to: "/admin/banners", label: "Banners", icon: Image },
       { to: "/admin/slots", label: "Delivery slots", icon: CalendarClock },
     ],
+  },
+  {
+    group: "Shop",
+    items: [{ to: "/admin/settings", label: "Settings", icon: Settings }],
   },
 ];
 

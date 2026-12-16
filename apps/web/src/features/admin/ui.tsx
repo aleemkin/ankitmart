@@ -33,14 +33,16 @@ export function AdminPage({
 export function Panel({
   title,
   children,
+  className,
   actions,
 }: {
   title?: string;
   children: ReactNode;
+  className?: string;
   actions?: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border bg-card p-4">
+    <section className={cn("rounded-xl border bg-card p-4", className)}>
       {(title || actions) && (
         <div className="mb-3 flex items-center justify-between gap-2">
           {title && <h2 className="text-base font-semibold">{title}</h2>}

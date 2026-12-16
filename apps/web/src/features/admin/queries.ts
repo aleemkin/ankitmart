@@ -18,6 +18,7 @@ export const adminKeys = {
   pincodes: ["admin", "pincodes"] as const,
   banners: ["admin", "banners"] as const,
   slots: ["admin", "slots"] as const,
+  settings: ["admin", "settings"] as const,
 };
 
 /** After any change, refresh what the admin sees (the lists are small). */
