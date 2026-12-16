@@ -9,6 +9,7 @@ import { adminSession } from "@/lib/session.ts";
 import { useSessionStatus } from "@/lib/session-hooks.ts";
 import { MobileTabs } from "./layout/MobileTabs.tsx";
 import { LogoutButton, NavList } from "./layout/Nav.tsx";
+import { Notifications } from "./layout/Notifications.tsx";
 import { useAdminSettings } from "./pages/queries.ts";
 
 export function RequireAdmin() {
@@ -52,6 +53,7 @@ export function AdminLayout() {
                 View shop
               </a>
             </Button>
+            <Notifications />
           </div>
         </div>
       </header>

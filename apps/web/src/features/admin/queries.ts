@@ -1,8 +1,8 @@
-// What every admin request shares: cache keys, refreshing and login.
+// What every admin request shares: cache keys, refreshing, login and notifications.
 // Each section keeps its own requests in its own queries.ts.
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { AdminSession } from "#shared";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { AdminNotificationList, AdminSession } from "#shared";
 import { adminApi } from "@/lib/api.ts";
 import { adminSession } from "@/lib/session.ts";
 
@@ -12,6 +12,7 @@ export const adminKeys = {
   orders: (filter: object) => ["admin", "orders", filter] as const,
   order: (id: string) => ["admin", "order", id] as const,
   refunds: ["admin", "refunds"] as const,
+  notifications: ["admin", "notifications"] as const,
   products: (filter: object) => ["admin", "products", filter] as const,
   product: (id: string) => ["admin", "product", id] as const,
   categories: ["admin", "categories"] as const,
@@ -46,5 +47,23 @@ export function useAdminLogout() {
       adminSession.clear();
       client.removeQueries({ queryKey: adminKeys.all });
     },
+  });
+}
+
+export const useAdminNotifications = () =>
+  useQuery({
+    queryKey: adminKeys.notifications,
+    queryFn: () => adminApi.get<AdminNotificationList>("/admin/notifications"),
+    // The panel checks for new orders about every 30 seconds while it's open.
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
+  });
+
+export function useDismissNotification() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (id: string | "all") =>
+      adminApi.delete(id === "all" ? "/admin/notifications" : `/admin/notifications/${id}`),
+    onSuccess: () => refresh(adminKeys.notifications),
   });
 }
