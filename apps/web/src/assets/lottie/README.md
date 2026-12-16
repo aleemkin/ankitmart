@@ -15,6 +15,8 @@ attribution needed). Recoloured to the shop's colours, with layer names stripped
 | `location.json` | No saved addresses; admin: no pincodes | `https://assets-v2.lottiefiles.com/a/437ec9a2-1153-11ee-a488-2f13a9047703/BQ1jr0DzAr.lottie` |
 | `all-done.json` | Admin: nothing left today, no refunds | `https://assets-v2.lottiefiles.com/a/ac84f4ca-116d-11ee-82b0-0781c06c26fa/60JBzC9y9h.lottie` |
 | `calendar.json` | Admin: no delivery slots | `https://assets-v2.lottiefiles.com/a/43a64fce-1151-11ee-8209-6fb57a434973/MDWUKcsI7h.lottie` |
+| `market.json` | Home page, top card beside the banners | Supplied by the shop owner |
+| `delivery.json` | Home page, bottom card beside the banners | Supplied by the shop owner |
 
 To add one: download the `.lottie` (a zip), take the JSON from its `animations/` folder, check it
 has no image assets or expressions (the light player can't play expressions), and swap its colours

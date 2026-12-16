@@ -10,13 +10,14 @@ import {
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { cn } from "@/lib/utils.ts";
 import { useBanners } from "../catalog/queries.ts";
-import { ShoppingList } from "./ShoppingList.tsx";
+import { SideCard } from "./SideCard.tsx";
 
 /**
  * Every slide has the banners' own shape, so nothing is cut off and the page never jumps while
- * swiping: the 2:1 picture on phones and tablets, the 4:1 desktop picture on wide screens.
+ * swiping. Every screen size shows the 2:1 phone picture: on wide screens the banners are as tall
+ * as the two cards beside them, which is that shape, so the 4:1 wide picture isn't used.
  */
-const FRAME = "aspect-[2/1] lg:aspect-[4/1]";
+const FRAME = "aspect-[2/1]";
 
 /**
  * The top of the home page: the admin's banners in one carousel and, on wide screens, a
@@ -120,7 +121,13 @@ export function HeroCarousel() {
           </div>
         )}
       </section>
-      <ShoppingList />
+      {/* Two cards stacked beside the banners, sharing their height between them. */}
+      <div className="relative hidden lg:block">
+        <div className="absolute inset-0 grid grid-rows-2 gap-4">
+          <SideCard art="market" />
+          <SideCard art="delivery" />
+        </div>
+      </div>
     </div>
   );
 }
@@ -129,7 +136,6 @@ export function HeroCarousel() {
 function BannerSlide({ banner }: { banner: Banner }) {
   const picture = (className: string, alt: string) => (
     <picture>
-      <source media="(min-width: 1024px)" srcSet={banner.image.desktop.url} />
       <img
         src={banner.image.mobile.url}
         alt={alt}

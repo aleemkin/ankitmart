@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils.ts";
 /**
  * The site's animations (src/assets/lottie, recoloured to the shop's colours; sources in the
  * README there). Each one, and the player, loads only when a page shows it.
- * `loop: false` plays once and holds the last frame, for ones that draw something in.
+ * `loop: false` plays once and holds the last frame, for ones that draw something in. `still` is
+ * the point (0 to 1) shown to people who ask for less motion; the last frame by default.
  */
 const ART = {
   "empty-cart": { load: () => import("@/assets/lottie/empty-cart.json"), loop: false },
@@ -15,17 +16,20 @@ const ART = {
   location: { load: () => import("@/assets/lottie/location.json"), loop: true },
   "all-done": { load: () => import("@/assets/lottie/all-done.json"), loop: false },
   calendar: { load: () => import("@/assets/lottie/calendar.json"), loop: true },
+  market: { load: () => import("@/assets/lottie/market.json"), loop: true, still: 0.5 },
+  delivery: { load: () => import("@/assets/lottie/delivery.json"), loop: true, still: 0.5 },
 } satisfies Record<string, Art>;
 
 interface Art {
   load: () => Promise<{ default: object }>;
   loop: boolean;
+  still?: number;
 }
 
 export type LottieName = keyof typeof ART;
 
 /**
- * A Lottie animation, decorative only. People who ask for less motion see its last frame. If it
+ * A Lottie animation, decorative only. People who ask for less motion see one frame, still. If it
  * can't load (offline, or an old page after a deploy) it shows `fallback`.
  */
 export function LottieArt({
@@ -57,7 +61,10 @@ export function LottieArt({
           // The player writes into the data it's given; the imported module is shared.
           animationData: structuredClone(data),
         });
-        if (still) animation.goToAndStop(animation.totalFrames - 1, true);
+        if (still) {
+          const at = Math.round((animation.totalFrames - 1) * (art.still ?? 1));
+          animation.goToAndStop(at, true);
+        }
         destroy = () => animation.destroy();
       })
       .catch(() => {

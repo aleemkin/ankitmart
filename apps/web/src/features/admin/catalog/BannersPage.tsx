@@ -168,7 +168,7 @@ function BannerDialog({ banner, onClose }: { banner: Banner | undefined; onClose
             <SingleImageField
               kind="banner_mobile"
               label="Phone picture"
-              hint="Shown 2:1, such as 1200 × 600"
+              hint="Shown 2:1 on every screen, such as 1656 × 828"
               aspect="aspect-[2/1]"
               value={mobile}
               onChange={setMobile}

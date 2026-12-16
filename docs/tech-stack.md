@@ -56,7 +56,7 @@ What the app is built with, and what is left out on purpose. What it does is in 
 | Fonts | Plus Jakarta Sans (text), Fraunces (headings) and Montserrat (the logo's name), self-hosted with Fontsource |
 | Brand | The shop's logo from ankitmart.in (`apps/web/public/brand`). Green `#23754a` is the main colour, on a cream background `#fbf7f0`; orange `#b9520b` marks offers. Every colour is a token in `apps/web/src/index.css`. |
 | UPI QR code | `qrcode.react` |
-| Animations (empty states) | `lottie-web` (its light SVG player), loaded only on pages that show one |
+| Animations (empty states, home page cards) | `lottie-web` (its light SVG player), loaded only on pages that show one |
 | Phone login | Firebase JS SDK, loaded only on the login page |
 | Package manager | pnpm |
 | Lint / format | Biome |

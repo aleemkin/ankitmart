@@ -117,22 +117,22 @@ async function replacePhotos() {
 }
 
 /**
- * The demo banners: designed images in banners/, each a Commons photo (credited in
- * CREDITS.md) with its headline in the website's fonts. Each opens its category.
+ * The demo banners: designed 2:1 images in banners/. Every screen size shows the same picture,
+ * so each file is saved as both the phone and the wide picture. Each opens its category.
  */
 const BANNERS = [
-  { file: "vegetables", title: "Fresh vegetables for every meal", category: "fruits-vegetables" },
-  { file: "staples", title: "Monthly staples in one order", category: "staples" },
-  { file: "household", title: "Home cleaning essentials", category: "household" },
+  { file: "groceries", title: "Fresh picks. Daily staples.", category: "fruits-vegetables" },
+  { file: "pantry", title: "The heart of home cooking", category: "staples" },
+  { file: "snacks", title: "A little crunch between meals", category: "snacks" },
 ];
 
 async function addBanners() {
-  const image = (name: string) => readFile(new URL(`./banners/${name}.jpg`, import.meta.url));
   for (const [index, banner] of BANNERS.entries()) {
+    const image = await readFile(new URL(`./banners/${banner.file}.webp`, import.meta.url));
     await Banner.create({
       title: banner.title,
-      mobileImageId: await saveImage("banner_mobile", await image(`${banner.file}-mobile`)),
-      desktopImageId: await saveImage("banner_desktop", await image(`${banner.file}-desktop`)),
+      mobileImageId: await saveImage("banner_mobile", image),
+      desktopImageId: await saveImage("banner_desktop", image),
       link: { type: "category", value: banner.category },
       sortOrder: index,
     });
