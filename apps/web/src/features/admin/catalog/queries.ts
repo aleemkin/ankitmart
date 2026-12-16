@@ -18,6 +18,9 @@ import type {
   Pincode,
   PincodeList,
   ProductInput,
+  Slot,
+  SlotInput,
+  SlotList,
   StockAdjustBody,
   StockResult,
   UpdatePincodeBody,
@@ -139,5 +142,20 @@ export function useSaveBanner() {
         : adminApi.post<Banner>("/admin/banners", input),
     meta: { quiet: true },
     onSuccess: () => refresh(adminKeys.banners),
+  });
+}
+
+export const useAdminSlots = () =>
+  useQuery({ queryKey: adminKeys.slots, queryFn: () => adminApi.get<SlotList>("/admin/slots") });
+
+export function useSaveSlot() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string | undefined; input: SlotInput }) =>
+      id
+        ? adminApi.put<Slot>(`/admin/slots/${id}`, input)
+        : adminApi.post<Slot>("/admin/slots", input),
+    meta: { quiet: true },
+    onSuccess: () => refresh(adminKeys.slots),
   });
 }

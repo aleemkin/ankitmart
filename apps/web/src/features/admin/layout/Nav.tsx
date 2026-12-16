@@ -1,4 +1,5 @@
 import {
+  CalendarClock,
   Image,
   LayoutGrid,
   ListOrdered,
@@ -29,6 +30,7 @@ const NAV = [
       { to: "/admin/categories", label: "Categories", icon: LayoutGrid },
       { to: "/admin/pincodes", label: "Pincodes", icon: MapPin },
       { to: "/admin/banners", label: "Banners", icon: Image },
+      { to: "/admin/slots", label: "Delivery slots", icon: CalendarClock },
     ],
   },
 ];
