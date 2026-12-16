@@ -53,7 +53,7 @@ export function BannersPage() {
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : items.length === 0 ? (
-        <EmptyState icon={Image} title="No banners yet">
+        <EmptyState icon={Image} art="empty-box" title="No banners yet">
           Banners show offers and news on the home page.
         </EmptyState>
       ) : (

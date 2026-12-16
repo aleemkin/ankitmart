@@ -36,7 +36,7 @@ export function CategoriesPage() {
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : items.length === 0 ? (
-        <EmptyState icon={LayoutGrid} title="No categories yet">
+        <EmptyState icon={LayoutGrid} art="empty-box" title="No categories yet">
           Categories group products, such as Staples or Dairy.
         </EmptyState>
       ) : (

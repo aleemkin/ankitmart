@@ -48,7 +48,7 @@ export function PincodesPage() {
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : items.length === 0 ? (
-        <EmptyState icon={MapPin} title="No pincodes yet">
+        <EmptyState icon={MapPin} art="location" title="No pincodes yet">
           Add the pincodes you deliver to, so customers there can order.
         </EmptyState>
       ) : (

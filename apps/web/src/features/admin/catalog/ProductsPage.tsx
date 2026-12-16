@@ -72,7 +72,11 @@ export function ProductsPage() {
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : products.length === 0 ? (
-        <EmptyState icon={PackagePlus} title={search ? "No products match" : "No products yet"}>
+        <EmptyState
+          icon={PackagePlus}
+          art={search ? "no-results" : "empty-box"}
+          title={search ? "No products match" : "No products yet"}
+        >
           {search ? "Try another name." : "Add your first product to start selling."}
         </EmptyState>
       ) : (

@@ -82,7 +82,7 @@ export function OrdersPage() {
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : orders.length === 0 ? (
-        <EmptyState icon={Inbox} title="No orders here" />
+        <EmptyState icon={Inbox} art="empty-box" title="No orders here" />
       ) : (
         <ul className="grid gap-3">
           {orders.map((order) => (

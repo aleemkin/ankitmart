@@ -25,7 +25,7 @@ export function SearchPage() {
           emptyText="Check the spelling, or try a shorter word. Or browse a category below."
         />
       ) : (
-        <EmptyState icon={Search} title="What are you looking for?">
+        <EmptyState icon={Search} art="search-start" title="What are you looking for?">
           Search by product name, such as atta, milk or detergent.
         </EmptyState>
       )}

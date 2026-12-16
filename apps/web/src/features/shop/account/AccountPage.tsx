@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { PersonName } from "#shared";
 import { Field } from "@/components/field.tsx";
 import { Page, PageHeader } from "@/components/page.tsx";
-import { LoadError, PageSpinner } from "@/components/states.tsx";
+import { EmptyState, LoadError, PageSpinner } from "@/components/states.tsx";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -67,7 +67,19 @@ export function AccountPage() {
         ) : addresses.isError ? (
           <LoadError error={addresses.error} onRetry={() => void addresses.refetch()} />
         ) : addresses.data.items.length === 0 ? (
-          <p className="text-muted-foreground">No saved addresses yet.</p>
+          <EmptyState
+            compact
+            icon={MapPinPlus}
+            art="location"
+            title="No saved addresses yet"
+            action={
+              <Button variant="outline" asChild>
+                <Link to="/account/addresses/new">Add an address</Link>
+              </Button>
+            }
+          >
+            Save your home or office once, and checkout takes a tap.
+          </EmptyState>
         ) : (
           <ul className="divide-y">
             {addresses.data.items.map((address) => (

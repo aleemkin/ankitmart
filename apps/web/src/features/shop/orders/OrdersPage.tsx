@@ -21,6 +21,7 @@ export function OrdersPage() {
       {orders.length === 0 ? (
         <EmptyState
           icon={Package}
+          art="empty-box"
           title="No orders yet"
           action={
             <Button asChild>
@@ -28,7 +29,7 @@ export function OrdersPage() {
             </Button>
           }
         >
-          Your orders and their status will show here.
+          Once you place an order, you can follow it here, from packing to your door.
         </EmptyState>
       ) : (
         <ul className="grid gap-3">

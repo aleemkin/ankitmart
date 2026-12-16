@@ -42,7 +42,7 @@ export function ProductGrid({
   const products = query.data.pages.flatMap((page) => page.items);
   if (products.length === 0) {
     return (
-      <EmptyState icon={PackageSearch} title={emptyTitle}>
+      <EmptyState icon={PackageSearch} art={q ? "no-results" : "empty-box"} title={emptyTitle}>
         {emptyText}
       </EmptyState>
     );

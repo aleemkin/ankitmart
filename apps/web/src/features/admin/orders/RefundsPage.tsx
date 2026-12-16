@@ -33,7 +33,7 @@ export function RefundsPage() {
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : items.length === 0 ? (
-        <EmptyState icon={CheckCircle2} title="No refunds to send" />
+        <EmptyState icon={CheckCircle2} art="all-done" title="No refunds to send" />
       ) : (
         <ul className="grid gap-3">
           {items.map((order) => (

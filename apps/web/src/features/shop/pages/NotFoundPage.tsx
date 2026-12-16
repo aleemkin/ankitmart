@@ -8,12 +8,14 @@ export function NotFoundPage() {
     <EmptyState
       pageTitle
       icon={SearchX}
+      art="not-found"
       title="Page not found"
       action={
         <Button asChild>
           <Link to="/">Go to the shop</Link>
         </Button>
       }
+      className="min-h-[60vh] justify-center"
     >
       The link may be old, or the page has moved.
     </EmptyState>

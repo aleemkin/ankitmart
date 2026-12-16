@@ -24,7 +24,7 @@ export function TodayPage() {
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : items.length === 0 ? (
-        <EmptyState icon={PartyPopper} title="All done for today">
+        <EmptyState icon={PartyPopper} art="all-done" title="All done for today">
           New orders show up here by themselves.
         </EmptyState>
       ) : (

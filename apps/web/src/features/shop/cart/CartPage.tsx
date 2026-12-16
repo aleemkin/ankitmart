@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { cn } from "@/lib/utils.ts";
 import { ProductImage } from "../catalog/ProductCard.tsx";
+import { CategoryGrid } from "../home/CategoryGrid.tsx";
 import { deliveryLocation, locationPrompt } from "../location/location.ts";
 import { useLoggedIn } from "../queries.ts";
 import { type CartItem, cart, MAX_QTY } from "./cart.ts";
@@ -21,10 +22,11 @@ export function CartPage() {
 
   if (items.length === 0) {
     return (
-      <Page narrow>
+      <Page>
         <EmptyState
           pageTitle
           icon={ShoppingCart}
+          art="empty-cart"
           title="Your cart is empty"
           action={
             <Button asChild>
@@ -34,6 +36,12 @@ export function CartPage() {
         >
           Add groceries and daily needs, and we'll bring them to your door.
         </EmptyState>
+        <section aria-labelledby="cart-browse" className="grid gap-3 border-t pt-6">
+          <h2 id="cart-browse" className="text-base font-semibold">
+            Shop by category
+          </h2>
+          <CategoryGrid />
+        </section>
       </Page>
     );
   }

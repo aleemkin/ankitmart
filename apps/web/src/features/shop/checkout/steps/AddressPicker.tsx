@@ -1,6 +1,7 @@
 import { Home, MapPinPlus } from "lucide-react";
 import { Link } from "react-router";
 import type { Address } from "#shared";
+import { EmptyState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Choice } from "./Step.tsx";
 
@@ -23,10 +24,16 @@ export function AddressPicker({
   );
   if (addresses.length === 0) {
     return (
-      <div className="grid gap-3 rounded-xl border border-dashed p-4">
-        <p className="text-muted-foreground">Add the address we should deliver to.</p>
-        {addLink}
-      </div>
+      <EmptyState
+        compact
+        icon={MapPinPlus}
+        art="location"
+        title="Where should we deliver?"
+        action={addLink}
+        className="rounded-xl border border-dashed"
+      >
+        Add your address, and pin it on the map so we find you easily.
+      </EmptyState>
     );
   }
   return (

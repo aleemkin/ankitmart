@@ -40,7 +40,7 @@ export function SlotsPage() {
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : items.length === 0 ? (
-        <EmptyState icon={CalendarClock} title="No delivery slots yet">
+        <EmptyState icon={CalendarClock} art="calendar" title="No delivery slots yet">
           Add slots such as "7–9 AM" and "5–7 PM".
         </EmptyState>
       ) : (

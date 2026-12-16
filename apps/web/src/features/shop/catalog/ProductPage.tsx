@@ -42,6 +42,7 @@ export function ProductPage() {
       return (
         <EmptyState
           icon={PackageX}
+          art="empty-box"
           title="This product isn't available"
           action={
             <Button asChild>

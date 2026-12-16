@@ -37,13 +37,16 @@ export function OrderPage() {
     return query.error.status === 404 ? (
       <EmptyState
         icon={PackageX}
+        art="empty-box"
         title="Order not found"
         action={
           <Button asChild>
             <Link to="/orders">Your orders</Link>
           </Button>
         }
-      />
+      >
+        It may belong to another account, or the link is incomplete.
+      </EmptyState>
     ) : (
       <LoadError error={query.error} onRetry={() => void query.refetch()} />
     );

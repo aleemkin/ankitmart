@@ -51,7 +51,11 @@ export function CustomersPage() {
       ) : query.isError ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
       ) : customers.length === 0 ? (
-        <EmptyState icon={Users} title={search ? "No customers match" : "No customers yet"} />
+        <EmptyState
+          icon={Users}
+          art={search ? "no-results" : "empty-box"}
+          title={search ? "No customers match" : "No customers yet"}
+        />
       ) : (
         <ul className="divide-y overflow-hidden rounded-xl border bg-card">
           {customers.map((c) => (
