@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Settings,
   Truck,
+  Users,
 } from "lucide-react";
 import { NavLink } from "react-router";
 import { Button } from "@/components/ui/button.tsx";
@@ -36,7 +37,10 @@ const NAV = [
   },
   {
     group: "Shop",
-    items: [{ to: "/admin/settings", label: "Settings", icon: Settings }],
+    items: [
+      { to: "/admin/customers", label: "Customers", icon: Users },
+      { to: "/admin/settings", label: "Settings", icon: Settings },
+    ],
   },
 ];
 

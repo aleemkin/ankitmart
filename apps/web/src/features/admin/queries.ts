@@ -18,6 +18,7 @@ export const adminKeys = {
   pincodes: ["admin", "pincodes"] as const,
   banners: ["admin", "banners"] as const,
   slots: ["admin", "slots"] as const,
+  customers: (q: string) => ["admin", "customers", q] as const,
   settings: ["admin", "settings"] as const,
 };
 
