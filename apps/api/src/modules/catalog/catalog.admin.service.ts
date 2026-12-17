@@ -265,14 +265,12 @@ export async function listAllBanners(): Promise<BannerDoc[]> {
 }
 
 export async function createBanner(input: BannerInput): Promise<BannerDoc> {
-  await assertImages([input.mobileImageId], "banner_mobile");
-  await assertImages([input.desktopImageId], "banner_desktop");
+  await assertImages([input.imageId], "banner");
   return (await Banner.create(input)).toObject();
 }
 
 export async function updateBanner(id: Types.ObjectId, input: BannerInput): Promise<BannerDoc> {
-  await assertImages([input.mobileImageId], "banner_mobile");
-  await assertImages([input.desktopImageId], "banner_desktop");
+  await assertImages([input.imageId], "banner");
   const { startsAt, endsAt, title, ...rest } = input;
   const banner = await Banner.findByIdAndUpdate(
     id,

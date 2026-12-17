@@ -21,10 +21,9 @@ const SIZES: Record<UploadKind, Size[]> = {
     { name: "lg", width: 960, height: 960, fit: "contain" },
   ],
   category: [{ name: "md", width: 256, height: 256, fit: "contain" }],
-  // Banners have a fixed aspect ratio. The 2:1 picture shows on every screen, up to 828px wide
-  // on desktop, so it's kept at twice that for sharp high-resolution screens.
-  banner_mobile: [{ name: "md", width: 1656, height: 828, fit: "cover" }],
-  banner_desktop: [{ name: "md", width: 2400, height: 600, fit: "cover" }],
+  // One 2:1 banner picture for every screen. It shows up to 828px wide on desktop, so it's kept
+  // at twice that for sharp high-resolution screens.
+  banner: [{ name: "md", width: 1656, height: 828, fit: "cover" }],
 };
 
 const TRANSPARENT = { r: 255, g: 255, b: 255, alpha: 0 };

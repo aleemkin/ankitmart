@@ -76,9 +76,8 @@ export const toAdminProduct = (p: ProductDoc): AdminProduct => ({
 
 export const toBanner = (b: BannerDoc): BannerDto => ({
   id: String(b._id),
-  image: { mobile: singleImage(b.mobileImageId), desktop: singleImage(b.desktopImageId) },
+  image: singleImage(b.imageId),
   ...(b.title && { title: b.title }),
-  link: { type: b.link.type, ...(b.link.value && { value: b.link.value }) },
   sortOrder: b.sortOrder,
   isActive: b.isActive,
   ...(b.startsAt && { startsAt: iso(b.startsAt) }),

@@ -58,8 +58,8 @@ The tech stack is in [tech-stack.md](tech-stack.md).
 
 ## Carousel (banners)
 
-- Banners are managed by the admin: images
-- Upload: `multer` → `sharp` (fixed aspect ratio, WebP, mobile and desktop sizes) → saved on disk (a Docker volume).
+- Banners are managed by the admin. Each is **one 2:1 picture** shown on every screen size (1656 × 828), and it's **not a link**: tapping it does nothing.
+- Upload: `multer` → `sharp` (fixed 2:1 aspect ratio, WebP) → saved on disk (a Docker volume).
 - Images are served from `GET /media/*` with long-lived cache headers, so browsers and the app keep them after the first load.
 - Website: shadcn/ui Carousel (built on Embla). App: `PageView` with a timer and dot indicators, no extra package.
 
@@ -144,8 +144,7 @@ Product   { name, slug (unique), description, categoryId, images[],
             pincodes[] (indexed), isActive,
             variants: [{ _id, label:'500 g', mrp, price, stock, isActive }] }
 
-Banner    { image:{mobile,desktop}, title?, link:{ type:'none'|'category'|'product'|'url', value },
-            sortOrder, isActive, startsAt?, endsAt? }
+Banner    { image, title?, sortOrder, isActive, startsAt?, endsAt? }   // one 2:1 picture, not a link
 
 Slot      { label:'5–7 PM', startTime:'17:00', isActive }
 

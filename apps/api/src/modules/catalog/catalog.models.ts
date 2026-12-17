@@ -106,10 +106,8 @@ export const Product = model<ProductDoc>("Product", productSchema);
 
 export interface BannerDoc {
   _id: Types.ObjectId;
-  mobileImageId: string;
-  desktopImageId: string;
+  imageId: string;
   title?: string;
-  link: { type: "none" | "category" | "product" | "url"; value?: string };
   sortOrder: number;
   isActive: boolean;
   startsAt?: Date;
@@ -119,13 +117,8 @@ export interface BannerDoc {
 export const Banner = model<BannerDoc>(
   "Banner",
   new Schema<BannerDoc>({
-    mobileImageId: { type: String, required: true },
-    desktopImageId: { type: String, required: true },
+    imageId: { type: String, required: true },
     title: { type: String, trim: true },
-    link: {
-      type: { type: String, enum: ["none", "category", "product", "url"], default: "none" },
-      value: { type: String },
-    },
     sortOrder: { type: Number, default: 0 },
     isActive: { type: Boolean, default: true },
     startsAt: { type: Date },

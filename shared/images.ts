@@ -1,14 +1,12 @@
 import { z } from "zod";
 
-export const UploadKind = z
-  .enum(["product", "category", "banner_mobile", "banner_desktop"])
-  .meta({ id: "UploadKind" });
+export const UploadKind = z.enum(["product", "category", "banner"]).meta({ id: "UploadKind" });
 export type UploadKind = z.infer<typeof UploadKind>;
 
 /** The id of an uploaded image, such as "product/0b6c…". Returned by `POST /admin/uploads`. */
 export const ImageId = z
   .string()
-  .regex(/^(product|category|banner_mobile|banner_desktop)\/[0-9a-f-]{36}$/, "Invalid image id");
+  .regex(/^(product|category|banner)\/[0-9a-f-]{36}$/, "Invalid image id");
 
 export const UploadResult = z.object({ id: z.string(), url: z.url() }).meta({ id: "UploadResult" });
 export type UploadResult = z.infer<typeof UploadResult>;

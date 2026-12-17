@@ -1,5 +1,4 @@
-import { type ReactNode, useEffect, useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useState } from "react";
 import type { Banner } from "#shared";
 import {
   Carousel,
@@ -13,15 +12,14 @@ import { useBanners } from "../catalog/queries.ts";
 import { SideCard } from "./SideCard.tsx";
 
 /**
- * Every slide has the banners' own shape, so nothing is cut off and the page never jumps while
- * swiping. Every screen size shows the 2:1 phone picture: on wide screens the banners are as tall
- * as the two cards beside them, which is that shape, so the 4:1 wide picture isn't used.
+ * Every slide has the banners' own 2:1 shape, so nothing is cut off and the page never jumps while
+ * swiping. The same picture shows on every screen size.
  */
 const FRAME = "aspect-[2/1]";
 
 /**
- * The top of the home page: the admin's banners in one carousel and, on wide screens, a
- * shopping list ticking itself off beside it.
+ * The top of the home page: the admin's banners in one carousel and, on wide screens, two
+ * animated cards stacked beside it.
  * Slides move on by themselves every few seconds and can be swiped; there are no buttons.
  */
 export function HeroCarousel() {
@@ -132,50 +130,18 @@ export function HeroCarousel() {
   );
 }
 
-/** An admin banner, filling the whole slide edge to edge. */
+/** An admin banner, filling the whole slide edge to edge. Banners are pictures, not links. */
 function BannerSlide({ banner }: { banner: Banner }) {
-  const picture = (className: string, alt: string) => (
-    <picture>
-      <img
-        src={banner.image.mobile.url}
-        alt={alt}
-        width={1200}
-        height={600}
-        loading="lazy"
-        className={className}
-      />
-    </picture>
-  );
   return (
-    <BannerLink banner={banner}>
-      <div className={cn("relative overflow-hidden rounded-[2rem] bg-muted", FRAME)}>
-        {picture("size-full object-cover", banner.title ?? "")}
-      </div>
-    </BannerLink>
+    <div className={cn("overflow-hidden rounded-[2rem] bg-muted", FRAME)}>
+      <img
+        src={banner.image.url}
+        alt={banner.title ?? ""}
+        width={1656}
+        height={828}
+        loading="lazy"
+        className="size-full object-cover"
+      />
+    </div>
   );
-}
-
-function BannerLink({ banner, children }: { banner: Banner; children: ReactNode }) {
-  const { type, value } = banner.link;
-  const className = "block rounded-[2rem] focus-ring";
-  if (type === "category" && value)
-    return (
-      <Link to={`/c/${value}`} className={className}>
-        {children}
-      </Link>
-    );
-  if (type === "product" && value)
-    return (
-      <Link to={`/p/${value}`} className={className}>
-        {children}
-      </Link>
-    );
-  if (type === "url" && value) {
-    return (
-      <a href={value} target="_blank" rel="noopener noreferrer" className={className}>
-        {children}
-      </a>
-    );
-  }
-  return <div>{children}</div>;
 }

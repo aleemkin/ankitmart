@@ -615,7 +615,7 @@
           "imageId": {
             "type": "string",
             "nullable": true,
-            "pattern": "^(product|category|banner_mobile|banner_desktop)\\/[0-9a-f-]{36}$"
+            "pattern": "^(product|category|banner)\\/[0-9a-f-]{36}$"
           },
           "sortOrder": {
             "type": "integer",
@@ -803,7 +803,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^(product|category|banner_mobile|banner_desktop)\\/[0-9a-f-]{36}$"
+              "pattern": "^(product|category|banner)\\/[0-9a-f-]{36}$"
             },
             "maxItems": 8,
             "default": []
@@ -919,25 +919,10 @@
             "pattern": "^[a-f0-9]{24}$"
           },
           "image": {
-            "type": "object",
-            "properties": {
-              "mobile": {
-                "$ref": "#/components/schemas/ImageRef"
-              },
-              "desktop": {
-                "$ref": "#/components/schemas/ImageRef"
-              }
-            },
-            "required": [
-              "mobile",
-              "desktop"
-            ]
+            "$ref": "#/components/schemas/ImageRef"
           },
           "title": {
             "type": "string"
-          },
-          "link": {
-            "$ref": "#/components/schemas/BannerLink"
           },
           "sortOrder": {
             "type": "integer"
@@ -957,52 +942,20 @@
         "required": [
           "id",
           "image",
-          "link",
           "sortOrder",
           "isActive"
-        ]
-      },
-      "BannerLink": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "$ref": "#/components/schemas/BannerLinkType"
-          },
-          "value": {
-            "type": "string",
-            "maxLength": 300
-          }
-        },
-        "required": [
-          "type"
-        ]
-      },
-      "BannerLinkType": {
-        "type": "string",
-        "enum": [
-          "none",
-          "category",
-          "product",
-          "url"
         ]
       },
       "BannerInput": {
         "type": "object",
         "properties": {
-          "mobileImageId": {
+          "imageId": {
             "type": "string",
-            "pattern": "^(product|category|banner_mobile|banner_desktop)\\/[0-9a-f-]{36}$"
-          },
-          "desktopImageId": {
-            "type": "string",
-            "pattern": "^(product|category|banner_mobile|banner_desktop)\\/[0-9a-f-]{36}$"
+            "pattern": "^(product|category|banner)\\/[0-9a-f-]{36}$"
           },
           "title": {
             "type": "string",
             "maxLength": 80
-          },
-          "link": {
-            "$ref": "#/components/schemas/BannerLink"
           },
           "sortOrder": {
             "type": "integer",
@@ -1022,8 +975,7 @@
           }
         },
         "required": [
-          "mobileImageId",
-          "desktopImageId"
+          "imageId"
         ]
       },
       "SlotList": {
@@ -1327,8 +1279,7 @@
         "enum": [
           "product",
           "category",
-          "banner_mobile",
-          "banner_desktop"
+          "banner"
         ]
       },
       "AdminOrderPage": {

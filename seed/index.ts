@@ -6,6 +6,7 @@
 // 100 products in 8 categories (the list is in catalog.ts), pincodes 400001 and 400005,
 // delivery slots, banners, and settings with UPI and Express on. Never runs in production.
 import { readFile, rm } from "node:fs/promises";
+import path from "node:path";
 import { config, isProduction, mediaDir } from "@ankitmart/api/config.ts";
 import { connectDb, disconnectDb } from "@ankitmart/api/lib/db.ts";
 import { slugify } from "@ankitmart/api/lib/mongo.ts";
@@ -116,14 +117,11 @@ async function replacePhotos() {
   console.log(`Replaced ${count} photos; everything else is unchanged.`);
 }
 
-/**
- * The demo banners: designed 2:1 images in banners/. Every screen size shows the same picture,
- * so each file is saved as both the phone and the wide picture. Each opens its category.
- */
+/** The demo banners: designed 2:1 images in banners/, one picture for every screen size. */
 const BANNERS = [
-  { file: "groceries", title: "Fresh picks. Daily staples.", category: "fruits-vegetables" },
-  { file: "pantry", title: "The heart of home cooking", category: "staples" },
-  { file: "snacks", title: "A little crunch between meals", category: "snacks" },
+  { file: "groceries", title: "Fresh picks. Daily staples." },
+  { file: "pantry", title: "The heart of home cooking" },
+  { file: "snacks", title: "A little crunch between meals" },
 ];
 
 async function addBanners() {
@@ -131,9 +129,7 @@ async function addBanners() {
     const image = await readFile(new URL(`./banners/${banner.file}.webp`, import.meta.url));
     await Banner.create({
       title: banner.title,
-      mobileImageId: await saveImage("banner_mobile", image),
-      desktopImageId: await saveImage("banner_desktop", image),
-      link: { type: "category", value: banner.category },
+      imageId: await saveImage("banner", image),
       sortOrder: index,
     });
   }
@@ -152,6 +148,9 @@ try {
 
   if (process.argv.includes("--banners")) {
     await Banner.deleteMany({});
+    // Their pictures go too, including ones from before banners had a single picture.
+    for (const kind of ["banner", "banner_mobile", "banner_desktop"])
+      await rm(path.join(mediaDir, kind), { recursive: true, force: true });
     await addBanners();
     console.log(`Replaced the banners with the ${BANNERS.length} demo banners.`);
   } else if (process.argv.includes("--photos")) {
