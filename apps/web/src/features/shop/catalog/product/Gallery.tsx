@@ -3,17 +3,20 @@ import { type PointerEvent, type ReactNode, type RefObject, useRef, useState } f
 import type { Product } from "#shared";
 import { cn } from "@/lib/utils.ts";
 import { OfferTag, ProductImage } from "../ProductCard.tsx";
+import { PhotoViewer } from "./PhotoViewer.tsx";
 
 /**
  * The photos: a strip to swipe on phones, with thumbnails down the side on wide screens and small
  * arrows to step through them. With a mouse on a wide screen, a lens follows the cursor and a zoom
- * card beside the photo shows that spot magnified.
+ * card beside the photo shows that spot magnified. On touch screens, tapping a photo opens it full
+ * screen to pinch and zoom.
  */
 export function Gallery({ product, off }: { product: Product; off: number }) {
   const scroller = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [zoom, setZoom] = useState<Zoom | null>(null);
+  const [viewing, setViewing] = useState<number | null>(null);
   const images = product.images;
   const go = (i: number) => {
     const el = scroller.current;
@@ -64,6 +67,7 @@ export function Gallery({ product, off }: { product: Product; off: number }) {
                   eager={i === 0}
                   frame={frame}
                   onZoom={setZoom}
+                  onOpen={() => setViewing(i)}
                 />
               </div>
             ))
@@ -109,6 +113,7 @@ export function Gallery({ product, off }: { product: Product; off: number }) {
         )}
       </div>
       {zoom && <ZoomCard zoom={zoom} />}
+      <PhotoViewer product={product} start={viewing} onClose={() => setViewing(null)} />
     </div>
   );
 }
@@ -156,8 +161,8 @@ type Zoom = {
 
 /**
  * A product photo that, with a mouse on a wide screen, shows a lens over the spot the zoom card
- * magnifies. The lens is the card's size divided by the zoom, and stays inside the photo. Touch
- * screens keep the plain photo, so swiping still works.
+ * magnifies. The lens is the card's size divided by the zoom, and stays inside the photo. On touch
+ * screens a tap opens the full-screen viewer instead; swiping the strip still works.
  */
 function ZoomImage({
   src,
@@ -165,12 +170,14 @@ function ZoomImage({
   eager,
   frame,
   onZoom,
+  onOpen,
 }: {
   src: string;
   alt: string;
   eager: boolean;
   frame: RefObject<HTMLDivElement | null>;
   onZoom: (zoom: Zoom | null) => void;
+  onOpen: () => void;
 }) {
   const [lens, setLens] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
 
@@ -193,10 +200,13 @@ function ZoomImage({
   };
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the tap only opens the touch-screen viewer; the photo itself is not a control.
+    // biome-ignore lint/a11y/useKeyWithClickEvents: as above, keyboards have the photo arrows instead.
     <div
       onPointerEnter={follow}
       onPointerMove={follow}
       onPointerLeave={leave}
+      onClick={() => window.matchMedia("(hover: none)").matches && onOpen()}
       className="relative lg:cursor-crosshair"
     >
       <img
