@@ -1,10 +1,12 @@
 import { describe, expect, test } from "vitest";
+import { istDate } from "../src/lib/time.ts";
 import { Order } from "../src/modules/orders/order.model.ts";
 import { SettingsModel } from "../src/modules/settings/settings.model.ts";
 import {
   addAddress,
   api,
   bearer,
+  customer,
   loginAdmin,
   loginUser,
   OTHER_PINCODE,
@@ -13,16 +15,6 @@ import {
   seedShop,
   stockOf,
 } from "./helpers.ts";
-
-/** A customer with an address, in a seeded shop. */
-async function customer() {
-  const shop = await seedShop();
-  const user = await loginUser();
-  const addressId = await addAddress(user.token);
-  const place = (body: ReturnType<typeof orderBody>) =>
-    api().post("/orders").set(bearer(user.token)).send(body);
-  return { shop, user, addressId, place };
-}
 
 describe("POST /cart/quote", () => {
   test("marks lines that can't be ordered as they are", async () => {
@@ -416,6 +408,53 @@ describe("admin order flow", () => {
     await api().delete(`/admin/notifications/${list.body.items[0].id}`).set(bearer(admin.token));
     const after = await api().get("/admin/notifications").set(bearer(admin.token));
     expect(after.body.items).toEqual([]);
+  });
+
+  test("a sent UTR and a customer's cancel are noticed too, and Remove all clears the list", async () => {
+    const { shop, user, addressId, place } = await customer();
+    const admin = await loginAdmin();
+    const order = await place(
+      orderBody(addressId, String(shop.slot._id), [shop.salt1kg()], { paymentMethod: "upi" }),
+    );
+    await api()
+      .post(`/orders/${order.body.id}/payment`)
+      .set(bearer(user.token))
+      .send({ utr: "123412341234" });
+    await api().post(`/orders/${order.body.id}/cancel`).set(bearer(user.token)).send({});
+    const notices = async () =>
+      (await api().get("/admin/notifications").set(bearer(admin.token))).body.items.map(
+        (n: { type: string }) => n.type,
+      );
+
+    expect(await notices()).toEqual(["customer_cancelled", "utr_submitted", "new_order"]);
+    await api().delete("/admin/notifications").set(bearer(admin.token));
+    expect(await notices()).toEqual([]);
+  });
+});
+
+describe("the admin's order list", () => {
+  test("filters by status and delivery date, and says who ordered", async () => {
+    const { shop, addressId, place } = await customer();
+    const admin = await loginAdmin();
+    const slotId = String(shop.slot._id);
+    const first = await place(orderBody(addressId, slotId, [shop.salt1kg()]));
+    const second = await place(
+      orderBody(addressId, slotId, [shop.salt1kg()], { delivery: { type: "express" } }),
+    );
+    await api()
+      .patch(`/admin/orders/${first.body.id}/status`)
+      .set(bearer(admin.token))
+      .send({ status: "confirmed" });
+    const ids = async (query: string) =>
+      (await api().get(`/admin/orders${query}`).set(bearer(admin.token))).body.items.map(
+        (o: { id: string }) => o.id,
+      );
+
+    expect(await ids("")).toEqual([second.body.id, first.body.id]);
+    expect(await ids("?status=confirmed")).toEqual([first.body.id]);
+    expect(await ids(`?date=${istDate()}`)).toEqual([second.body.id]);
+    const one = await api().get(`/admin/orders/${first.body.id}`).set(bearer(admin.token));
+    expect(one.body.customer).toMatchObject({ name: "Asha Rao", phone: "+919876543210" });
   });
 });
 

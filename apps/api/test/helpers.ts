@@ -143,3 +143,13 @@ export async function stockOf(productId: unknown, variantIndex = 0): Promise<num
   const product = await Product.findById(productId).lean();
   return product?.variants[variantIndex]?.stock ?? -1;
 }
+
+/** A customer with an address, in a seeded shop. */
+export async function customer(settings: Partial<typeof DEFAULT_SETTINGS> = {}) {
+  const shop = await seedShop(settings);
+  const user = await loginUser();
+  const addressId = await addAddress(user.token);
+  const place = (body: ReturnType<typeof orderBody>) =>
+    api().post("/orders").set(bearer(user.token)).send(body);
+  return { shop, user, addressId, place };
+}
