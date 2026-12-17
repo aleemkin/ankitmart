@@ -31,7 +31,7 @@ defineRoute(mediaRouter, {
   status: 201,
   handler: async ({ query, file }) => {
     // `upload` already refused a request without a file.
-    const id = await saveImage(query.kind, (file as NonNullable<typeof file>).buffer);
+    const id = await saveImage(query.kind, file as Buffer);
     return { id, url: previewUrl(query.kind, id) };
   },
 });

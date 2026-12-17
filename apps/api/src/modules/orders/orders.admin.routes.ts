@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { z } from "zod";
 import {
   AdminOrder,
   AdminOrderList,
@@ -7,11 +6,9 @@ import {
   AdminOrderQuery,
   AdminStatusBody,
   DeliverBody,
-  Id,
   RefundDoneBody,
 } from "#shared";
-import { objectId } from "../../lib/mongo.ts";
-import { defineRoute } from "../../lib/route.ts";
+import { ById, defineRoute } from "../../lib/route.ts";
 import { toAdminOrder, toAdminOrders } from "./order.mapper.ts";
 import {
   changeStatus,
@@ -27,9 +24,7 @@ import {
 
 export const ordersAdminRouter = Router();
 
-const ById = z.object({ id: Id });
 const tags = ["Admin: orders"];
-const orderId = (id: string) => objectId(id, "Order");
 
 defineRoute(ordersAdminRouter, {
   method: "get",
@@ -73,7 +68,7 @@ defineRoute(ordersAdminRouter, {
   auth: "admin",
   params: ById,
   response: AdminOrder,
-  handler: async ({ params }) => toAdminOrder(await getOrder(orderId(params.id))),
+  handler: async ({ params }) => toAdminOrder(await getOrder(params.id)),
 });
 
 defineRoute(ordersAdminRouter, {
@@ -85,7 +80,7 @@ defineRoute(ordersAdminRouter, {
   params: ById,
   body: AdminStatusBody,
   response: AdminOrder,
-  handler: async ({ params, body }) => toAdminOrder(await changeStatus(orderId(params.id), body)),
+  handler: async ({ params, body }) => toAdminOrder(await changeStatus(params.id, body)),
 });
 
 defineRoute(ordersAdminRouter, {
@@ -98,7 +93,7 @@ defineRoute(ordersAdminRouter, {
   body: DeliverBody,
   response: AdminOrder,
   handler: async ({ params, body }) =>
-    toAdminOrder(await markDelivered(orderId(params.id), body.collectedVia)),
+    toAdminOrder(await markDelivered(params.id, body.collectedVia)),
 });
 
 defineRoute(ordersAdminRouter, {
@@ -109,7 +104,7 @@ defineRoute(ordersAdminRouter, {
   auth: "admin",
   params: ById,
   response: AdminOrder,
-  handler: async ({ params }) => toAdminOrder(await verifyPayment(orderId(params.id))),
+  handler: async ({ params }) => toAdminOrder(await verifyPayment(params.id)),
 });
 
 defineRoute(ordersAdminRouter, {
@@ -120,7 +115,7 @@ defineRoute(ordersAdminRouter, {
   auth: "admin",
   params: ById,
   response: AdminOrder,
-  handler: async ({ params }) => toAdminOrder(await rejectPayment(orderId(params.id))),
+  handler: async ({ params }) => toAdminOrder(await rejectPayment(params.id)),
 });
 
 defineRoute(ordersAdminRouter, {
@@ -132,6 +127,5 @@ defineRoute(ordersAdminRouter, {
   params: ById,
   body: RefundDoneBody,
   response: AdminOrder,
-  handler: async ({ params, body }) =>
-    toAdminOrder(await markRefundDone(orderId(params.id), body.note)),
+  handler: async ({ params, body }) => toAdminOrder(await markRefundDone(params.id, body.note)),
 });

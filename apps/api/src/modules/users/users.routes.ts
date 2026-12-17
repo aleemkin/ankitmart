@@ -1,18 +1,15 @@
 import { Router } from "express";
-import { z } from "zod";
 import {
   AccountDeletionStatus,
   Address,
   AddressInput,
   AddressList,
   FcmTokenBody,
-  Id,
   Me,
   Ok,
   UpdateMeBody,
 } from "#shared";
-import { objectId } from "../../lib/mongo.ts";
-import { defineRoute } from "../../lib/route.ts";
+import { ById, defineRoute } from "../../lib/route.ts";
 import {
   createAddress,
   deleteAccount,
@@ -29,8 +26,6 @@ import {
 
 export const usersRouter = Router();
 
-const AddressParams = z.object({ id: Id });
-
 defineRoute(usersRouter, {
   method: "get",
   path: "/me",
@@ -38,7 +33,7 @@ defineRoute(usersRouter, {
   tags: ["Account"],
   auth: "user",
   response: Me,
-  handler: async ({ auth }) => toMe(await getMe(objectId(auth.userId))),
+  handler: async ({ auth }) => toMe(await getMe(auth.userId)),
 });
 
 defineRoute(usersRouter, {
@@ -49,7 +44,7 @@ defineRoute(usersRouter, {
   auth: "user",
   body: UpdateMeBody,
   response: Me,
-  handler: async ({ auth, body }) => toMe(await updateName(objectId(auth.userId), body.name)),
+  handler: async ({ auth, body }) => toMe(await updateName(auth.userId, body.name)),
 });
 
 defineRoute(usersRouter, {
@@ -61,7 +56,7 @@ defineRoute(usersRouter, {
   body: FcmTokenBody,
   response: Ok,
   handler: async ({ auth, body }) => {
-    await savePushToken(objectId(auth.userId), body.token);
+    await savePushToken(auth.userId, body.token);
     return { ok: true };
   },
 });
@@ -73,7 +68,7 @@ defineRoute(usersRouter, {
   tags: ["Account"],
   auth: "user",
   response: AccountDeletionStatus,
-  handler: ({ auth }) => deletionStatus(objectId(auth.userId)),
+  handler: ({ auth }) => deletionStatus(auth.userId),
 });
 
 defineRoute(usersRouter, {
@@ -84,7 +79,7 @@ defineRoute(usersRouter, {
   auth: "user",
   response: Ok,
   handler: async ({ auth }) => {
-    await deleteAccount(objectId(auth.userId));
+    await deleteAccount(auth.userId);
     return { ok: true };
   },
 });
@@ -99,7 +94,7 @@ defineRoute(usersRouter, {
   auth: "user",
   response: AddressList,
   handler: async ({ auth }) => ({
-    items: (await listAddresses(objectId(auth.userId))).map(toAddress),
+    items: (await listAddresses(auth.userId)).map(toAddress),
   }),
 });
 
@@ -112,7 +107,7 @@ defineRoute(usersRouter, {
   body: AddressInput,
   response: Address,
   status: 201,
-  handler: async ({ auth, body }) => toAddress(await createAddress(objectId(auth.userId), body)),
+  handler: async ({ auth, body }) => toAddress(await createAddress(auth.userId, body)),
 });
 
 defineRoute(usersRouter, {
@@ -121,11 +116,11 @@ defineRoute(usersRouter, {
   summary: "Change a saved address",
   tags: ["Account"],
   auth: "user",
-  params: AddressParams,
+  params: ById,
   body: AddressInput.partial(),
   response: Address,
   handler: async ({ auth, params, body }) =>
-    toAddress(await updateAddress(objectId(auth.userId), objectId(params.id, "Address"), body)),
+    toAddress(await updateAddress(auth.userId, params.id, body)),
 });
 
 defineRoute(usersRouter, {
@@ -134,10 +129,10 @@ defineRoute(usersRouter, {
   summary: "Delete a saved address",
   tags: ["Account"],
   auth: "user",
-  params: AddressParams,
+  params: ById,
   response: Ok,
   handler: async ({ auth, params }) => {
-    await deleteAddress(objectId(auth.userId), objectId(params.id, "Address"));
+    await deleteAddress(auth.userId, params.id);
     return { ok: true };
   },
 });

@@ -1,5 +1,4 @@
-import mongoose, { type ClientSession, Types } from "mongoose";
-import { notFound } from "./errors.ts";
+import mongoose, { type ClientSession } from "mongoose";
 
 /** Runs `fn` in a MongoDB transaction. Retries automatically on transient write conflicts. */
 export function inTransaction<T>(fn: (session: ClientSession) => Promise<T>): Promise<T> {
@@ -14,12 +13,6 @@ export function isDuplicateKey(err: unknown, field?: string): boolean {
   if (!field) return true;
   const keyPattern = "keyPattern" in err ? (err.keyPattern as Record<string, unknown>) : {};
   return field in keyPattern;
-}
-
-/** Turns an id from the URL into an ObjectId, or answers 404 if it can't be one. */
-export function objectId(id: string, what = "Page"): Types.ObjectId {
-  if (!Types.ObjectId.isValid(id)) throw notFound(what);
-  return new Types.ObjectId(id);
 }
 
 /** Escapes text for use inside a regular expression, for search boxes. */

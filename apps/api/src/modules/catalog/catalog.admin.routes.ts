@@ -11,7 +11,6 @@ import {
   CategoryInput,
   CategoryList,
   CreatePincodeBody,
-  Id,
   Pincode,
   PincodeCode,
   PincodeList,
@@ -23,8 +22,7 @@ import {
   StockResult,
   UpdatePincodeBody,
 } from "#shared";
-import { objectId } from "../../lib/mongo.ts";
-import { defineRoute } from "../../lib/route.ts";
+import { ById, defineRoute, IdParam } from "../../lib/route.ts";
 import {
   adjustStock,
   createBanner,
@@ -49,13 +47,8 @@ import { toAdminProduct, toBanner, toCategory, toSlot } from "./catalog.service.
 
 export const catalogAdminRouter = Router();
 
-const ById = z.object({ id: Id });
-const toPincode = (p: PincodeDoc) => ({
-  code: p.code,
-  area: p.area,
-  isActive: p.isActive,
-  pin: p.pin ? { lat: p.pin.lat, lng: p.pin.lng } : null,
-});
+const tags = ["Admin: catalog"];
+const toPincode = (p: PincodeDoc) => ({ ...p, pin: p.pin ?? null });
 
 // ── Pincodes ─────────────────────────────────────────────────────────────────────────────────
 
@@ -63,7 +56,7 @@ defineRoute(catalogAdminRouter, {
   method: "get",
   path: "/admin/pincodes",
   summary: "All pincodes, including switched-off ones",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
   response: PincodeList,
   handler: async () => ({ items: (await listPincodes()).map(toPincode) }),
@@ -73,7 +66,7 @@ defineRoute(catalogAdminRouter, {
   method: "post",
   path: "/admin/pincodes",
   summary: "Add a pincode, optionally to every product",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
   body: CreatePincodeBody,
   response: Pincode,
@@ -85,7 +78,7 @@ defineRoute(catalogAdminRouter, {
   method: "patch",
   path: "/admin/pincodes/:code",
   summary: "Rename a pincode's area, switch it on or off, or pin it on the map",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
   params: z.object({ code: PincodeCode }),
   body: UpdatePincodeBody,
@@ -99,7 +92,7 @@ defineRoute(catalogAdminRouter, {
   method: "get",
   path: "/admin/categories",
   summary: "All categories, including switched-off ones",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
   response: CategoryList,
   handler: async () => ({ items: (await listAllCategories()).map(toCategory) }),
@@ -109,7 +102,7 @@ defineRoute(catalogAdminRouter, {
   method: "post",
   path: "/admin/categories",
   summary: "Add a category",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
   body: CategoryInput,
   response: Category,
@@ -121,13 +114,12 @@ defineRoute(catalogAdminRouter, {
   method: "put",
   path: "/admin/categories/:id",
   summary: "Save a category",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
   params: ById,
   body: CategoryInput,
   response: Category,
-  handler: async ({ params, body }) =>
-    toCategory(await updateCategory(objectId(params.id, "Category"), body)),
+  handler: async ({ params, body }) => toCategory(await updateCategory(params.id, body)),
 });
 
 // ── Products ─────────────────────────────────────────────────────────────────────────────────
@@ -136,7 +128,7 @@ defineRoute(catalogAdminRouter, {
   method: "get",
   path: "/admin/products",
   summary: "All products, 20 per page",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
   query: AdminProductQuery,
   response: AdminProductPage,
@@ -150,19 +142,18 @@ defineRoute(catalogAdminRouter, {
   method: "get",
   path: "/admin/products/:id",
   summary: "One product, with switched-off sizes",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
   params: ById,
   response: AdminProduct,
-  handler: async ({ params }) =>
-    toAdminProduct(await getProductById(objectId(params.id, "Product"))),
+  handler: async ({ params }) => toAdminProduct(await getProductById(params.id)),
 });
 
 defineRoute(catalogAdminRouter, {
   method: "post",
   path: "/admin/products",
   summary: "Add a product",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
   body: ProductInput,
   response: AdminProduct,
@@ -174,30 +165,25 @@ defineRoute(catalogAdminRouter, {
   method: "put",
   path: "/admin/products/:id",
   summary: "Save a product. Stock is changed only with the stock route",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
   params: ById,
   body: ProductInput,
   response: AdminProduct,
-  handler: async ({ params, body }) =>
-    toAdminProduct(await updateProduct(objectId(params.id, "Product"), body)),
+  handler: async ({ params, body }) => toAdminProduct(await updateProduct(params.id, body)),
 });
 
 defineRoute(catalogAdminRouter, {
   method: "post",
   path: "/admin/products/:id/variants/:variantId/stock",
   summary: "Add or remove stock that isn't in an order, or set it to 0",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
-  params: z.object({ id: Id, variantId: Id }),
+  params: z.object({ id: IdParam, variantId: IdParam }),
   body: StockAdjustBody,
   response: StockResult,
   handler: async ({ params, body }) => ({
-    stock: await adjustStock(
-      objectId(params.id, "Product"),
-      objectId(params.variantId, "Product"),
-      body,
-    ),
+    stock: await adjustStock(params.id, params.variantId, body),
   }),
 });
 
@@ -207,7 +193,7 @@ defineRoute(catalogAdminRouter, {
   method: "get",
   path: "/admin/banners",
   summary: "All banners, including switched-off and expired ones",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
   response: BannerList,
   handler: async () => ({ items: (await listAllBanners()).map(toBanner) }),
@@ -217,7 +203,7 @@ defineRoute(catalogAdminRouter, {
   method: "post",
   path: "/admin/banners",
   summary: "Add a banner",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
   body: BannerInput,
   response: Banner,
@@ -229,13 +215,12 @@ defineRoute(catalogAdminRouter, {
   method: "put",
   path: "/admin/banners/:id",
   summary: "Save a banner",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
   params: ById,
   body: BannerInput,
   response: Banner,
-  handler: async ({ params, body }) =>
-    toBanner(await updateBanner(objectId(params.id, "Banner"), body)),
+  handler: async ({ params, body }) => toBanner(await updateBanner(params.id, body)),
 });
 
 // ── Slots ────────────────────────────────────────────────────────────────────────────────────
@@ -244,7 +229,7 @@ defineRoute(catalogAdminRouter, {
   method: "get",
   path: "/admin/slots",
   summary: "All delivery slots, including switched-off ones",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
   response: SlotList,
   handler: async () => ({ items: (await listAllSlots()).map(toSlot) }),
@@ -254,7 +239,7 @@ defineRoute(catalogAdminRouter, {
   method: "post",
   path: "/admin/slots",
   summary: "Add a delivery slot",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
   body: SlotInput,
   response: Slot,
@@ -266,10 +251,10 @@ defineRoute(catalogAdminRouter, {
   method: "put",
   path: "/admin/slots/:id",
   summary: "Save a delivery slot",
-  tags: ["Admin: catalog"],
+  tags,
   auth: "admin",
   params: ById,
   body: SlotInput,
   response: Slot,
-  handler: async ({ params, body }) => toSlot(await updateSlot(objectId(params.id, "Slot"), body)),
+  handler: async ({ params, body }) => toSlot(await updateSlot(params.id, body)),
 });

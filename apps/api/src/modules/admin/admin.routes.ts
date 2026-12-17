@@ -1,19 +1,16 @@
 import { Router } from "express";
-import { z } from "zod";
 import {
   AdminNotificationList,
   Customer,
   CustomerPage,
   CustomerQuery,
   FcmTokenBody,
-  Id,
   LatLng,
   LocationUpdateResult,
   Ok,
   UpdateCustomerBody,
 } from "#shared";
-import { objectId } from "../../lib/mongo.ts";
-import { defineRoute } from "../../lib/route.ts";
+import { ById, defineRoute } from "../../lib/route.ts";
 import { listCustomers, setBlocked } from "./customers.service.ts";
 import { stopSharingLocation, updateAdminLocation } from "./location.service.ts";
 import {
@@ -26,8 +23,6 @@ import {
 
 export const adminRouter = Router();
 
-const ById = z.object({ id: Id });
-
 defineRoute(adminRouter, {
   method: "post",
   path: "/admin/fcm-token",
@@ -37,7 +32,7 @@ defineRoute(adminRouter, {
   body: FcmTokenBody,
   response: Ok,
   handler: async ({ auth, body }) => {
-    await addPushToken("admin", objectId(auth.adminId), body.token);
+    await addPushToken("admin", auth.adminId, body.token);
     return { ok: true };
   },
 });
@@ -63,7 +58,7 @@ defineRoute(adminRouter, {
   params: ById,
   response: Ok,
   handler: async ({ params }) => {
-    await dismissAdminNotification(objectId(params.id, "Notice"));
+    await dismissAdminNotification(params.id);
     return { ok: true };
   },
 });
@@ -129,5 +124,5 @@ defineRoute(adminRouter, {
   params: ById,
   body: UpdateCustomerBody,
   response: Customer,
-  handler: ({ params, body }) => setBlocked(objectId(params.id, "Customer"), body.isBlocked),
+  handler: ({ params, body }) => setBlocked(params.id, body.isBlocked),
 });

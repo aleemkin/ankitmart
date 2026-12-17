@@ -1,20 +1,20 @@
 import type { Request, RequestHandler, Response, Router } from "express";
+import { Types } from "mongoose";
 import multer from "multer";
 import { z } from "zod";
-import { ApiError, type FieldIssue } from "#shared";
+import { ApiError, type FieldIssue, Id } from "#shared";
 import { type AdminAuth, type AuthKind, authenticate, type UserAuth } from "../middleware/auth.ts";
 import { AppError } from "./errors.ts";
 import { registry } from "./openapi.ts";
 
+/** An id in the URL, as an ObjectId ready for the database. */
+export const IdParam = Id.transform((id) => new Types.ObjectId(id));
+/** The params of a route such as `/orders/:id`. */
+export const ById = z.object({ id: IdParam });
+
 type Method = "get" | "post" | "put" | "patch" | "delete";
 type Input<S> = S extends z.ZodType ? z.output<S> : undefined;
 type AuthOf<A> = A extends "user" ? UserAuth : A extends "admin" ? AdminAuth : undefined;
-
-interface UploadedFile {
-  buffer: Buffer;
-  mimetype: string;
-  size: number;
-}
 
 interface RouteContext<P, Q, B, A> {
   params: P;
@@ -23,7 +23,7 @@ interface RouteContext<P, Q, B, A> {
   /** Who is logged in. Set when the route has `auth`. */
   auth: AuthOf<A>;
   /** The uploaded image. Set when the route has `upload`. */
-  file: UploadedFile | undefined;
+  file: Buffer | undefined;
   req: Request;
   res: Response;
 }
@@ -88,15 +88,11 @@ export function defineRoute<
     }
 
     const ctx = {
-      params: parseInput(def.params, req.params),
-      query: parseInput(def.query, req.query),
-      body: parseInput(def.body, req.body ?? {}),
+      params: def.params && parseInput(def.params, req.params),
+      query: def.query && parseInput(def.query, req.query),
+      body: def.body && parseInput(def.body, req.body ?? {}),
       auth: res.locals.auth,
-      file: req.file && {
-        buffer: req.file.buffer,
-        mimetype: req.file.mimetype,
-        size: req.file.size,
-      },
+      file: req.file?.buffer,
       req,
       res,
     } as RouteContext<Input<P>, Input<Q>, Input<B>, A>;
@@ -131,8 +127,7 @@ function imageUpload(field: string): RequestHandler {
   }).single(field);
 }
 
-function parseInput(schema: z.ZodType | undefined, value: unknown): unknown {
-  if (!schema) return undefined;
+function parseInput<S extends z.ZodType>(schema: S, value: unknown): z.output<S> {
   const result = schema.safeParse(value);
   if (result.success) return result.data;
 

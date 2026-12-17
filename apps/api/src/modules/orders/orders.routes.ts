@@ -1,10 +1,8 @@
 import { Router } from "express";
-import { z } from "zod";
 import {
   CancelOrderBody,
   CartQuote,
   CartQuoteBody,
-  Id,
   Order,
   OrderPage,
   PageQuery,
@@ -12,9 +10,8 @@ import {
   SubmitPaymentBody,
   Tracking,
 } from "#shared";
-import { objectId } from "../../lib/mongo.ts";
 import { orderLimit } from "../../lib/rate-limit.ts";
-import { defineRoute } from "../../lib/route.ts";
+import { ById, defineRoute } from "../../lib/route.ts";
 import { trackOrder } from "../admin/location.service.ts";
 import { placeOrder, quoteCart } from "./checkout.service.ts";
 import { toOrders } from "./order.mapper.ts";
@@ -22,7 +19,6 @@ import { cancelMyOrder, getMyOrder, listMyOrders, submitUpiPayment } from "./ord
 
 export const ordersRouter = Router();
 
-const ById = z.object({ id: Id });
 const one = async (order: Parameters<typeof toOrders>[0][number]) => {
   const [result] = await toOrders([order]);
   if (!result) throw new Error("Order wasn't mapped");
@@ -49,7 +45,7 @@ defineRoute(ordersRouter, {
   body: PlaceOrderBody,
   response: Order,
   status: 201,
-  handler: async ({ auth, body }) => one((await placeOrder(objectId(auth.userId), body)).order),
+  handler: async ({ auth, body }) => one((await placeOrder(auth.userId, body)).order),
 });
 
 defineRoute(ordersRouter, {
@@ -61,7 +57,7 @@ defineRoute(ordersRouter, {
   query: PageQuery,
   response: OrderPage,
   handler: async ({ auth, query }) => {
-    const page = await listMyOrders(objectId(auth.userId), query.page);
+    const page = await listMyOrders(auth.userId, query.page);
     return { ...page, items: await toOrders(page.items) };
   },
 });
@@ -74,8 +70,7 @@ defineRoute(ordersRouter, {
   auth: "user",
   params: ById,
   response: Order,
-  handler: async ({ auth, params }) =>
-    one(await getMyOrder(objectId(auth.userId), objectId(params.id, "Order"))),
+  handler: async ({ auth, params }) => one(await getMyOrder(auth.userId, params.id)),
 });
 
 defineRoute(ordersRouter, {
@@ -88,7 +83,7 @@ defineRoute(ordersRouter, {
   body: SubmitPaymentBody,
   response: Order,
   handler: async ({ auth, params, body }) =>
-    one(await submitUpiPayment(objectId(auth.userId), objectId(params.id, "Order"), body.utr)),
+    one(await submitUpiPayment(auth.userId, params.id, body.utr)),
 });
 
 defineRoute(ordersRouter, {
@@ -101,7 +96,7 @@ defineRoute(ordersRouter, {
   body: CancelOrderBody,
   response: Order,
   handler: async ({ auth, params, body }) =>
-    one(await cancelMyOrder(objectId(auth.userId), objectId(params.id, "Order"), body.reason)),
+    one(await cancelMyOrder(auth.userId, params.id, body.reason)),
 });
 
 defineRoute(ordersRouter, {
@@ -112,5 +107,5 @@ defineRoute(ordersRouter, {
   auth: "user",
   params: ById,
   response: Tracking,
-  handler: ({ auth, params }) => trackOrder(objectId(auth.userId), objectId(params.id, "Order")),
+  handler: ({ auth, params }) => trackOrder(auth.userId, params.id),
 });

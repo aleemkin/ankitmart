@@ -1,4 +1,5 @@
 import type { RequestHandler } from "express";
+import { Types } from "mongoose";
 import { unauthorized } from "../lib/errors.ts";
 import { Session } from "../modules/auth/session.model.ts";
 import { verifyAccessToken } from "../modules/auth/tokens.ts";
@@ -6,15 +7,11 @@ import { verifyAccessToken } from "../modules/auth/tokens.ts";
 export type AuthKind = "user" | "admin";
 
 export interface UserAuth {
-  kind: "user";
-  userId: string;
-  sessionId: string;
+  userId: Types.ObjectId;
 }
 
 export interface AdminAuth {
-  kind: "admin";
-  adminId: string;
-  sessionId: string;
+  adminId: Types.ObjectId;
 }
 
 /**
@@ -36,10 +33,9 @@ export function authenticate(kind: AuthKind): RequestHandler {
     });
     if (!alive) throw unauthorized();
 
+    const id = new Types.ObjectId(claims.sub);
     res.locals.auth =
-      kind === "user"
-        ? ({ kind, userId: claims.sub, sessionId: claims.sid } satisfies UserAuth)
-        : ({ kind, adminId: claims.sub, sessionId: claims.sid } satisfies AdminAuth);
+      kind === "user" ? ({ userId: id } satisfies UserAuth) : ({ adminId: id } satisfies AdminAuth);
     next();
   };
 }
