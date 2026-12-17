@@ -7,7 +7,11 @@ import { cn } from "@/lib/utils.ts";
 import { useCategories } from "../catalog/queries.ts";
 import { useSettings } from "../queries.ts";
 
-/** The shop's footer: categories, account links and the ordering terms from Settings. */
+/**
+ * The shop's footer: categories, account links and the ordering terms from Settings.
+ * Phones get their own short version (PhoneFooter): the bottom tabs already have Categories,
+ * Orders and Account, so it keeps only the name and the privacy link.
+ */
 export function Footer({
   hideOnPhones,
   roomForCartBar,
@@ -23,12 +27,12 @@ export function Footer({
   return (
     <footer
       className={cn(
-        "mt-12 mb-[4.25rem] border-t bg-card md:mb-0",
+        "mt-8 mb-[calc(4.25rem+env(safe-area-inset-bottom))] md:mt-12 md:mb-0 md:border-t md:bg-card",
         hideOnPhones && "max-md:hidden",
         roomForCartBar && "max-md:pb-16",
       )}
     >
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-10 pb-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1.6fr_1fr_1fr] lg:gap-10">
+      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-4 pt-10 pb-8 max-md:hidden lg:grid-cols-[1.4fr_1.6fr_1fr_1fr] lg:gap-10">
         <div className="grid content-start gap-3">
           <Brand tone="dark" markClassName="h-9" />
           <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
@@ -59,9 +63,6 @@ export function Footer({
             </li>
             <li>
               <FooterLink to="/privacy">Privacy</FooterLink>
-            </li>
-            <li>
-              <FooterLink to="/account/delete">Delete account</FooterLink>
             </li>
           </ul>
         </FooterColumn>
@@ -97,20 +98,56 @@ export function Footer({
           </FooterColumn>
         )}
       </div>
-      <div className="border-t bg-[#faf8f4]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-4 text-xs text-muted-foreground">
+      <div className="border-t bg-[#faf8f4] max-md:hidden">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-4 text-xs text-muted-foreground">
           <p>© {new Date().getFullYear()} Ankitmart</p>
           <p>All prices include taxes.</p>
         </div>
       </div>
+      <PhoneFooter />
     </footer>
   );
 }
 
-function FooterColumn({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * Phones: two rows on the page background with no lines, the logo, then the copyright beside the
+ * privacy link. Delete account isn't linked from the footer: it's on the Account page, and Google
+ * Play only needs its URL.
+ */
+function PhoneFooter() {
   return (
-    <nav aria-label={title} className="grid content-start gap-2">
-      <h2 className="font-sans text-sm font-bold tracking-normal text-ink">{title}</h2>
+    <div className="grid px-4 pt-2 pb-1.5 md:hidden">
+      {/* The mark has a white background; multiply lets the cream page show through it. */}
+      <Brand tone="dark" markClassName="h-7 mix-blend-multiply" />
+      <div className="flex items-baseline justify-between gap-3 text-[11px] text-muted-foreground">
+        <p>© {new Date().getFullYear()} Ankitmart · All prices include taxes.</p>
+        <Link
+          to="/privacy"
+          className="-mr-2 rounded px-2 py-2.5 text-ink-2 hover:underline focus-ring"
+        >
+          Privacy
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function FooterColumn({
+  title,
+  children,
+  className,
+  titleClassName,
+}: {
+  title: string;
+  children: ReactNode;
+  className?: string;
+  titleClassName?: string;
+}) {
+  return (
+    <nav aria-label={title} className={cn("grid content-start gap-2", className)}>
+      <h2 className={cn("font-sans text-sm font-bold tracking-normal text-ink", titleClassName)}>
+        {title}
+      </h2>
       {children}
     </nav>
   );

@@ -19,6 +19,7 @@ export function ShopLayout() {
   // Only while shopping: on forms, orders and the account page it would cover what's there.
   // Product pages have their own floating Add card in that spot instead.
   const showCartBar = count > 0 && isShoppingPage(pathname) && !pathname.startsWith("/p/");
+  const footerOnPhones = !isCheckoutPage(pathname);
 
   // Screen readers: say the new page was opened, and start reading from its content.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs on purpose each time the page changes
@@ -47,12 +48,13 @@ export function ShopLayout() {
       <main
         id="main"
         tabIndex={-1}
-        className={cn("flex-1 pb-24 outline-none md:pb-0", showCartBar && "max-md:pb-44")}
+        // The footer leaves room for the bars on phones; without it, the page has to.
+        className={cn("flex-1 outline-none", !footerOnPhones && "max-md:pb-24")}
       >
         <Outlet />
       </main>
       {/* On phones the cart and checkout bars would cover it; those pages link it elsewhere. */}
-      <Footer hideOnPhones={isCheckoutPage(pathname)} roomForCartBar={showCartBar} />
+      <Footer hideOnPhones={!footerOnPhones} roomForCartBar={showCartBar} />
       {showCartBar && <CartBar />}
       <BottomNav />
       <LocationDialog required={!location && !needsNoLocation(pathname)} />
