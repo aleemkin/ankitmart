@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button.tsx";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet.tsx";
 import { adminSession } from "@/lib/session.ts";
 import { useSessionStatus } from "@/lib/session-hooks.ts";
-import { MobileTabs } from "./layout/MobileTabs.tsx";
 import { LogoutButton, NavList } from "./layout/Nav.tsx";
 import { Notifications } from "./layout/Notifications.tsx";
 import { useAdminSettings } from "./pages/queries.ts";
@@ -81,13 +80,11 @@ export function AdminLayout() {
               The shop is closed. Customers can't place orders. Tap to change.
             </Link>
           )}
-          <main className="flex-1 bg-muted pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6">
+          <main className="flex-1 bg-muted pb-[calc(1.5rem+env(safe-area-inset-bottom))] lg:pb-6">
             <Outlet />
           </main>
         </div>
       </div>
-
-      <MobileTabs onMore={() => setMenuOpen(true)} />
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="left" className="w-72 gap-0 p-0">

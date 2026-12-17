@@ -9,8 +9,8 @@ import { useSettings } from "../queries.ts";
 
 /**
  * The shop's footer: categories, account links and the ordering terms from Settings.
- * Phones get their own short version (PhoneFooter): the bottom tabs already have Categories,
- * Orders and Account, so it keeps only the name and the privacy link.
+ * Phones get their own short version (PhoneFooter): just the name and the privacy link, since
+ * the header's profile icon leads to Account and Your orders.
  */
 export function Footer({
   hideOnPhones,
@@ -27,9 +27,9 @@ export function Footer({
   return (
     <footer
       className={cn(
-        "mt-8 mb-[calc(4.25rem+env(safe-area-inset-bottom))] md:mt-12 md:mb-0 md:border-t md:bg-card",
+        "mt-8 pb-[env(safe-area-inset-bottom)] md:mt-12 md:border-t md:bg-card",
         hideOnPhones && "max-md:hidden",
-        roomForCartBar && "max-md:pb-16",
+        roomForCartBar && "max-md:pb-[calc(5rem+env(safe-area-inset-bottom))]",
       )}
     >
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-4 pt-10 pb-8 max-md:hidden lg:grid-cols-[1.4fr_1.6fr_1fr_1fr] lg:gap-10">

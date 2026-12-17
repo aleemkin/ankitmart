@@ -23,7 +23,7 @@ export function FloatingAdd({
       aria-hidden={!show}
       inert={!show}
       className={cn(
-        "fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-xl items-center gap-3 rounded-[12px] border border-hairline bg-white p-2.5 shadow-[0_12px_32px_-12px_rgba(16,20,24,0.35)] transition-[opacity,translate] duration-200 md:bottom-6",
+        "fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-xl items-center gap-3 rounded-[12px] border border-hairline bg-white p-2.5 shadow-[0_12px_32px_-12px_rgba(16,20,24,0.35)] transition-[opacity,translate] duration-200 md:bottom-6",
         show ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0",
       )}
     >

@@ -177,7 +177,7 @@ export function CheckoutPage() {
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-16 z-20 border-t bg-card px-4 py-3 md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
         <Button
           size="lg"
           className="w-full"

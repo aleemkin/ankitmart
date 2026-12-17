@@ -1,4 +1,4 @@
-import { type Home, Package, User } from "lucide-react";
+import { CircleUserRound, type Home, Package, User } from "lucide-react";
 import { Link, NavLink } from "react-router";
 import { Brand, BrandMark } from "@/components/brand.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -8,7 +8,7 @@ import { SearchBox } from "./SearchBox.tsx";
 
 /**
  * The logo, where we deliver, search and the cart. On phones the search box sits on its own
- * row below, pinned while scrolling.
+ * row below, pinned while scrolling, and the cart and profile are bare icons.
  */
 export function Header({ browsing }: { browsing: boolean }) {
   return (
@@ -27,10 +27,18 @@ export function Header({ browsing }: { browsing: boolean }) {
           </Link>
           <LocationButton className="min-w-0 md:max-w-52 md:shrink-0 lg:max-w-64" />
           <SearchBox className="hidden min-w-0 flex-1 md:block" />
-          <nav aria-label="Account" className="ml-auto flex items-center gap-1 md:ml-0">
+          <nav aria-label="Account" className="ml-auto flex items-center md:ml-0 md:gap-1">
             <HeaderLink to="/orders" icon={Package} label="Orders" />
             <HeaderLink to="/account" icon={User} label="Account" />
             <CartButton />
+            {/* Phones: the profile icon opens the Account page, which also links Your orders. */}
+            <NavLink
+              to="/account"
+              aria-label="Account"
+              className="flex size-11 items-center justify-center rounded-full text-ink transition-colors hover:bg-muted focus-ring aria-[current=page]:text-secondary-foreground md:hidden"
+            >
+              <CircleUserRound className="size-6" aria-hidden />
+            </NavLink>
           </nav>
         </div>
       </header>

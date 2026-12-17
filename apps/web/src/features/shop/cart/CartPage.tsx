@@ -98,8 +98,8 @@ export function CartPage() {
         </aside>
       </div>
 
-      {/* Phones: the total and Checkout stay in reach above the tab bar. */}
-      <div className="fixed inset-x-0 bottom-16 z-20 border-t bg-card px-4 py-3 md:hidden">
+      {/* Phones: the total and Checkout stay in reach at the bottom of the screen. */}
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-xs text-muted-foreground">Total</p>

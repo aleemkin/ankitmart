@@ -314,7 +314,7 @@ function ProductForm({
           </div>
         </Panel>
 
-        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t bg-card p-3 lg:static lg:border-0 lg:bg-transparent lg:p-0">
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
           <Button type="submit" size="lg" className="w-full lg:w-auto" disabled={save.isPending}>
             {save.isPending ? "Saving…" : product ? "Save changes" : "Add product"}
           </Button>

@@ -27,7 +27,7 @@ export function ProductPage() {
   // Watches the Add button from when it appears (after loading) until it goes (React 19 ref cleanup).
   const addRef = useCallback((el: HTMLDivElement | null) => {
     if (!el) return;
-    // The bottom margin leaves out the strip the phone tab bar covers.
+    // The bottom margin leaves out the strip the floating Add card covers on phones.
     const observer = new IntersectionObserver(
       ([entry]) => setAddHidden(!!entry && !entry.isIntersecting),
       { rootMargin: "0px 0px -96px 0px" },

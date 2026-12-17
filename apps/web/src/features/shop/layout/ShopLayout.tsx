@@ -6,7 +6,7 @@ import { useCartCount } from "../cart/cart.ts";
 import { LocationDialog } from "../location/LocationDialog.tsx";
 import { deliveryLocation } from "../location/location.ts";
 import { useSettings } from "../queries.ts";
-import { BottomNav, CartBar } from "./BottomBars.tsx";
+import { CartBar } from "./BottomBars.tsx";
 import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
 import { isBrowsePage, isCheckoutPage, isShoppingPage, needsNoLocation } from "./page-kinds.ts";
@@ -56,7 +56,6 @@ export function ShopLayout() {
       {/* On phones the cart and checkout bars would cover it; those pages link it elsewhere. */}
       <Footer hideOnPhones={!footerOnPhones} roomForCartBar={showCartBar} />
       {showCartBar && <CartBar />}
-      <BottomNav />
       <LocationDialog required={!location && !needsNoLocation(pathname)} />
       <ScrollRestoration />
     </div>
