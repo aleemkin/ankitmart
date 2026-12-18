@@ -23,3 +23,8 @@ export const unauthorized = (message = "Please log in again") =>
   new AppError(401, "UNAUTHORIZED", message);
 export const notFound = (what = "Page") => new AppError(404, "NOT_FOUND", `${what} not found`);
 export const conflict = (message: string) => new AppError(409, "CONFLICT", message);
+/** A business rule refused the request. The message is shown to the customer or admin as is. */
+export const refused = (code: ErrorCode, message: string) => new AppError(409, code, message);
+/** One form field is wrong, so the message shows next to it. */
+export const invalidField = (path: string, message: string) =>
+  new AppError(400, "VALIDATION_FAILED", message, [{ path, message }]);

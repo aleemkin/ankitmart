@@ -4,7 +4,7 @@ import path from "node:path";
 import sharp from "sharp";
 import type { ImageRef, ProductImage, UploadKind } from "#shared";
 import { config, mediaDir } from "../../config.ts";
-import { AppError, badRequest } from "../../lib/errors.ts";
+import { badRequest, invalidField } from "../../lib/errors.ts";
 
 interface Size {
   name: string;
@@ -41,8 +41,7 @@ export async function saveImage(kind: UploadKind, buffer: Buffer): Promise<strin
         .toFile(path.join(mediaDir, `${id}-${size.name}.webp`));
     }
   } catch {
-    const message = "This image couldn't be read. Please try another one.";
-    throw new AppError(400, "VALIDATION_FAILED", message, [{ path: "image", message }]);
+    throw invalidField("image", "This image couldn't be read. Please try another one.");
   }
   return id;
 }

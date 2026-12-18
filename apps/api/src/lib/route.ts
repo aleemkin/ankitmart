@@ -4,7 +4,7 @@ import multer from "multer";
 import { z } from "zod";
 import { ApiError, type FieldIssue, Id } from "#shared";
 import { type AdminAuth, type AuthKind, authenticate, type UserAuth } from "../middleware/auth.ts";
-import { AppError } from "./errors.ts";
+import { AppError, invalidField } from "./errors.ts";
 import { registry } from "./openapi.ts";
 
 /** An id in the URL, as an ObjectId ready for the database. */
@@ -82,10 +82,7 @@ export function defineRoute<
   registerInSpec(def, status);
 
   const handle: RequestHandler = async (req, res) => {
-    if (def.upload && !req.file) {
-      const message = "Please choose an image";
-      throw new AppError(400, "VALIDATION_FAILED", message, [{ path: def.upload, message }]);
-    }
+    if (def.upload && !req.file) throw invalidField(def.upload, "Please choose an image");
 
     const ctx = {
       params: def.params && parseInput(def.params, req.params),
@@ -121,8 +118,7 @@ function imageUpload(field: string): RequestHandler {
     limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024, files: 1, fields: 0 },
     fileFilter: (_req, file, accept) => {
       if (IMAGE_TYPES.has(file.mimetype)) return accept(null, true);
-      const message = "Please choose a JPEG, PNG or WebP image";
-      accept(new AppError(400, "VALIDATION_FAILED", message, [{ path: field, message }]));
+      accept(invalidField(field, "Please choose a JPEG, PNG or WebP image"));
     },
   }).single(field);
 }

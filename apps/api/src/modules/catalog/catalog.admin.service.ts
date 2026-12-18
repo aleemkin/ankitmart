@@ -1,5 +1,6 @@
 import { type QueryFilter, Types } from "mongoose";
 import type {
+  AdminProductQuery,
   BannerInput,
   CategoryInput,
   CreatePincodeBody,
@@ -16,7 +17,7 @@ import {
   slugify,
   uniqueSlug,
 } from "../../lib/mongo.ts";
-import { type Paged, paged, pageWindow } from "../../lib/pagination.ts";
+import { findPage, type Paged } from "../../lib/pagination.ts";
 import { assertImages } from "../media/media.service.ts";
 import {
   Banner,
@@ -30,6 +31,7 @@ import {
   Slot,
   type SlotDoc,
 } from "./catalog.models.ts";
+import { productsByName } from "./catalog.service.ts";
 
 // ── Pincodes ─────────────────────────────────────────────────────────────────────────────────
 
@@ -93,25 +95,11 @@ const categorySlugTaken = async (slug: string) => Boolean(await Category.exists(
 
 // ── Products ─────────────────────────────────────────────────────────────────────────────────
 
-export async function listAllProducts(query: {
-  page: number;
-  q?: string | undefined;
-  categoryId?: string | undefined;
-}): Promise<Paged<ProductDoc>> {
+export async function listAllProducts(query: AdminProductQuery): Promise<Paged<ProductDoc>> {
   const filter: QueryFilter<ProductDoc> = {};
   if (query.q) filter.name = { $regex: escapeRegex(query.q), $options: "i" };
   if (query.categoryId) filter.categoryId = new Types.ObjectId(query.categoryId);
-  const { skip, limit } = pageWindow(query.page);
-  const [items, total] = await Promise.all([
-    Product.find(filter)
-      .collation({ locale: "en" })
-      .sort({ name: 1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-    Product.countDocuments(filter),
-  ]);
-  return paged(items, query.page, total);
+  return findPage(productsByName(filter), query.page);
 }
 
 export async function getProductById(id: Types.ObjectId): Promise<ProductDoc> {

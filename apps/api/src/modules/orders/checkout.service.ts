@@ -11,7 +11,7 @@ import type {
   QuoteBlocker,
   Settings,
 } from "#shared";
-import { AppError, notFound } from "../../lib/errors.ts";
+import { type AppError, conflict, notFound, refused } from "../../lib/errors.ts";
 import { inTransaction, isDuplicateKey } from "../../lib/mongo.ts";
 import { istDate } from "../../lib/time.ts";
 import { notifyAdmin } from "../admin/notifications.service.ts";
@@ -21,7 +21,6 @@ import { productImage } from "../media/media.service.ts";
 import { getSettings } from "../settings/settings.service.ts";
 import { Address } from "../users/address.model.ts";
 import { Order, type OrderDoc, type OrderItemDoc } from "./order.model.ts";
-import { refused } from "./orders.service.ts";
 
 /** The same product size added twice counts as one line with both quantities. */
 function mergeItems(items: CartItemInput[]): CartItemInput[] {
@@ -320,7 +319,7 @@ async function findByIdempotencyKey(
 ): Promise<OrderDoc | null> {
   const order = await Order.findOne({ idempotencyKey }).lean();
   if (order && !order.userId?.equals(userId)) {
-    throw new AppError(409, "CONFLICT", "Please start checkout again");
+    throw conflict("Please start checkout again");
   }
   return order;
 }

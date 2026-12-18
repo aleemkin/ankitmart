@@ -1,5 +1,5 @@
 import type { Settings, UpdateSettingsBody } from "#shared";
-import { AppError } from "../../lib/errors.ts";
+import { invalidField } from "../../lib/errors.ts";
 import { isDuplicateKey } from "../../lib/mongo.ts";
 import { DEFAULT_SETTINGS, SettingsModel } from "./settings.model.ts";
 
@@ -35,10 +35,10 @@ export async function updateSettings(patch: UpdateSettingsBody): Promise<Setting
   const next = { ...(await getSettings()), ...patch };
 
   if (next.upiEnabled && !next.upiVpa) {
-    throw settingsError("upiVpa", "Add the shop's UPI ID before turning on UPI payments");
+    throw invalidField("upiVpa", "Add the shop's UPI ID before turning on UPI payments");
   }
   if (!next.codEnabled && !next.upiEnabled) {
-    throw settingsError("codEnabled", "Keep at least one payment method on");
+    throw invalidField("codEnabled", "Keep at least one payment method on");
   }
 
   const updated = await SettingsModel.findOneAndUpdate(
@@ -48,8 +48,4 @@ export async function updateSettings(patch: UpdateSettingsBody): Promise<Setting
   );
   if (!updated) throw new Error("Settings disappeared while updating");
   return toSettings(updated);
-}
-
-function settingsError(path: string, message: string): AppError {
-  return new AppError(400, "VALIDATION_FAILED", message, [{ path, message }]);
 }

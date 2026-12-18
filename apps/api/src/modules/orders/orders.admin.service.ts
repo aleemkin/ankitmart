@@ -1,13 +1,13 @@
 import type { QueryFilter, Types } from "mongoose";
-import type { AdminStatusBody, CollectedVia, OrderStatus } from "#shared";
-import { AppError, notFound } from "../../lib/errors.ts";
-import { type Paged, paged, pageWindow } from "../../lib/pagination.ts";
+import type { AdminOrderQuery, AdminStatusBody, CollectedVia, OrderStatus } from "#shared";
+import { invalidField, notFound, refused } from "../../lib/errors.ts";
+import { findPage, type Paged } from "../../lib/pagination.ts";
 import { istDate } from "../../lib/time.ts";
 import { type CustomerEvent, notifyCustomer } from "../admin/notifications.service.ts";
 import { Order, type OrderDoc } from "./order.model.ts";
 import { cancelOrder } from "./orders.service.ts";
 
-const invalid = (message: string) => new AppError(409, "INVALID_STATE", message);
+const invalid = (message: string) => refused("INVALID_STATE", message);
 const OPEN: OrderStatus[] = ["placed", "confirmed", "packed", "out_for_delivery"];
 
 export async function getOrder(id: Types.ObjectId): Promise<OrderDoc> {
@@ -16,20 +16,11 @@ export async function getOrder(id: Types.ObjectId): Promise<OrderDoc> {
   return order;
 }
 
-export async function listOrders(query: {
-  page: number;
-  status?: OrderStatus | undefined;
-  date?: string | undefined;
-}): Promise<Paged<OrderDoc>> {
+export async function listOrders(query: AdminOrderQuery): Promise<Paged<OrderDoc>> {
   const filter: QueryFilter<OrderDoc> = {};
   if (query.status) filter.status = query.status;
   if (query.date) filter.deliveryDate = query.date;
-  const { skip, limit } = pageWindow(query.page);
-  const [items, total] = await Promise.all([
-    Order.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
-    Order.countDocuments(filter),
-  ]);
-  return paged(items, query.page, total);
+  return findPage(Order.find(filter).sort({ createdAt: -1 }), query.page);
 }
 
 /**
@@ -89,9 +80,7 @@ export async function markDelivered(
   const paidOnline =
     current.payment.status === "verified" || current.payment.status === "submitted";
   if (!paidOnline && !collectedVia) {
-    throw new AppError(400, "VALIDATION_FAILED", "Choose how the money was collected", [
-      { path: "collectedVia", message: "Choose how the money was collected" },
-    ]);
+    throw invalidField("collectedVia", "Choose how the money was collected");
   }
 
   const order = await Order.findOneAndUpdate(

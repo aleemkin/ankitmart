@@ -1,6 +1,6 @@
 import type { Types } from "mongoose";
 import type { LatLng, Tracking } from "#shared";
-import { AppError, notFound } from "../../lib/errors.ts";
+import { notFound, refused } from "../../lib/errors.ts";
 import { iso } from "../../lib/mongo.ts";
 import { Order } from "../orders/order.model.ts";
 import { fromGeoPoint } from "../users/address.model.ts";
@@ -31,7 +31,7 @@ export async function trackOrder(
   const order = await Order.findOne({ _id: orderId, userId }, { status: 1, address: 1 }).lean();
   if (!order) throw notFound("Order");
   if (order.status !== "out_for_delivery") {
-    throw new AppError(409, "INVALID_STATE", "You can track your order once it's out for delivery");
+    throw refused("INVALID_STATE", "You can track your order once it's out for delivery");
   }
 
   const destination = order.address.location ? fromGeoPoint(order.address.location) : null;

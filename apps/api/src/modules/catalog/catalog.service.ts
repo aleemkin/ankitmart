@@ -6,12 +6,13 @@ import type {
   DeliveryOptions,
   PincodeCheck,
   Product as ProductDto,
+  ProductQuery,
   ServedAreaList,
   Slot as SlotDto,
 } from "#shared";
 import { notFound } from "../../lib/errors.ts";
 import { escapeRegex, iso } from "../../lib/mongo.ts";
-import { type Paged, paged, pageWindow } from "../../lib/pagination.ts";
+import { findPage, type Paged } from "../../lib/pagination.ts";
 import { addDays, istDate, istTime } from "../../lib/time.ts";
 import { productImage, singleImage } from "../media/media.service.ts";
 import { getSettings } from "../settings/settings.service.ts";
@@ -127,38 +128,27 @@ async function visibleIn(pincode: string | undefined): Promise<QueryFilter<Produ
   return { ...base, pincodes: { $in: active.map((p) => p.code) } };
 }
 
+/** Products from A to Z, whether their names start with a capital letter or not. */
+export const productsByName = (filter: QueryFilter<ProductDoc>) =>
+  Product.find(filter).collation({ locale: "en" }).sort({ name: 1 });
+
 // ── Public catalog ───────────────────────────────────────────────────────────────────────────
 
 export async function listCategories(): Promise<CategoryDoc[]> {
   return Category.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean();
 }
 
-export async function listProducts(query: {
-  page: number;
-  pincode?: string | undefined;
-  category?: string | undefined;
-  q?: string | undefined;
-}): Promise<Paged<ProductDoc>> {
+export async function listProducts(query: ProductQuery): Promise<Paged<ProductDoc>> {
   const filter = await visibleIn(query.pincode);
 
   if (query.category) {
     const category = await Category.findOne({ slug: query.category, isActive: true }).lean();
-    if (!category) return paged([], query.page, 0);
+    if (!category) return { items: [], page: query.page, total: 0, hasMore: false };
     filter.categoryId = category._id;
   }
   if (query.q) filter.name = { $regex: escapeRegex(query.q), $options: "i" };
 
-  const { skip, limit } = pageWindow(query.page);
-  const [items, total] = await Promise.all([
-    Product.find(filter)
-      .collation({ locale: "en" })
-      .sort({ name: 1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-    Product.countDocuments(filter),
-  ]);
-  return paged(items, query.page, total);
+  return findPage(productsByName(filter), query.page);
 }
 
 export async function getProduct(slug: string, pincode: string | undefined): Promise<ProductDoc> {

@@ -1,24 +1,15 @@
 import type { Types } from "mongoose";
-import { CUSTOMER_CANCELLABLE, type ErrorCode, type OrderStatus } from "#shared";
-import { AppError, notFound } from "../../lib/errors.ts";
+import { CUSTOMER_CANCELLABLE, type OrderStatus } from "#shared";
+import { notFound, refused } from "../../lib/errors.ts";
 import { inTransaction, isDuplicateKey } from "../../lib/mongo.ts";
-import { type Paged, paged, pageWindow } from "../../lib/pagination.ts";
+import { findPage } from "../../lib/pagination.ts";
 import { notifyAdmin, notifyCustomer } from "../admin/notifications.service.ts";
 import { Product } from "../catalog/catalog.models.ts";
 import { Order, type OrderDoc, type StatusChangeDoc } from "./order.model.ts";
 
-/** A business rule refused the request. The message is shown to the customer as is. */
-export const refused = (code: ErrorCode, message: string) => new AppError(409, code, message);
-
 // ── The customer's orders ────────────────────────────────────────────────────────────────────
-export async function listMyOrders(userId: Types.ObjectId, page: number): Promise<Paged<OrderDoc>> {
-  const { skip, limit } = pageWindow(page);
-  const [items, total] = await Promise.all([
-    Order.find({ userId }).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
-    Order.countDocuments({ userId }),
-  ]);
-  return paged(items, page, total);
-}
+export const listMyOrders = (userId: Types.ObjectId, page: number) =>
+  findPage<OrderDoc>(Order.find({ userId }).sort({ createdAt: -1 }), page);
 
 export async function getMyOrder(
   userId: Types.ObjectId,
