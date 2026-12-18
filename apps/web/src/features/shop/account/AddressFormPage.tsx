@@ -4,10 +4,10 @@ import { Controller, useForm } from "react-hook-form";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import type { z } from "zod";
-import { AddressInput, type LatLng } from "#shared";
+import { AddressInput, type LatLng, PincodeCode } from "#shared";
 import { applyFieldErrors, Field } from "@/components/field.tsx";
 import { Page, PageHeader } from "@/components/page.tsx";
-import { PrefixedInput } from "@/components/prefixed-input.tsx";
+import { PhoneInput } from "@/components/phone-input.tsx";
 import { LoadError, Notice, PageSpinner, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
@@ -51,18 +51,11 @@ export function AddressFormPage() {
         location: env.mapCenter,
         isDefault: addresses.data.items.length === 0,
       };
-  return <AddressForm id={id} defaults={defaults} isNew={!existing} />;
+  return <AddressForm id={id} defaults={defaults} />;
 }
 
-function AddressForm({
-  id,
-  defaults,
-  isNew,
-}: {
-  id: string | undefined;
-  defaults: FormIn;
-  isNew: boolean;
-}) {
+function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormIn }) {
+  const isNew = !id;
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const save = useSaveAddress(id);
@@ -82,7 +75,7 @@ function AddressForm({
   const pincode = watch("pincode");
   useEffect(() => {
     setPincodeNote(undefined);
-    if (!/^[1-9]\d{5}$/.test(pincode)) return;
+    if (!PincodeCode.safeParse(pincode).success) return;
     let current = true;
     checkPincode(pincode)
       .then(
@@ -177,18 +170,7 @@ function AddressForm({
             name="phone"
             render={({ field }) => (
               <Field label="Their mobile number" error={errors.phone?.message}>
-                <PrefixedInput
-                  prefix="+91"
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel-national"
-                  maxLength={10}
-                  value={field.value.replace(/^\+91/, "")}
-                  onChange={(e) =>
-                    field.onChange(`+91${e.target.value.replace(/\D/g, "").slice(0, 10)}`)
-                  }
-                  onBlur={field.onBlur}
-                />
+                <PhoneInput value={field.value} onChange={field.onChange} onBlur={field.onBlur} />
               </Field>
             )}
           />
@@ -221,7 +203,7 @@ function AddressForm({
           )}
         </fieldset>
 
-        {(isNew ? true : !defaults.isDefault) && (
+        {(isNew || !defaults.isDefault) && (
           <Controller
             control={control}
             name="isDefault"

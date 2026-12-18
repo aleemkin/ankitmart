@@ -2,10 +2,10 @@ import type { ConfirmationResult } from "firebase/auth";
 import { ArrowLeft } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
-import { PersonName, type UserSession } from "#shared";
+import { PersonName, Phone, type UserSession } from "#shared";
 import { Brand } from "@/components/brand.tsx";
 import { Field } from "@/components/field.tsx";
-import { PrefixedInput } from "@/components/prefixed-input.tsx";
+import { PhoneInput } from "@/components/phone-input.tsx";
 import { Notice } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -31,7 +31,7 @@ export function LoginPage() {
   const updateName = useUpdateName();
 
   const [step, setStep] = useState<Step>("phone");
-  const [digits, setDigits] = useState("");
+  const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState<string>();
@@ -50,11 +50,9 @@ export function LoginPage() {
   // decides where to go, since a new customer first gives their name.
   if (status === "in" && step === "phone") return <Navigate to={next} replace />;
 
-  const phone = `+91${digits}`;
-
   const send = async (event?: FormEvent) => {
     event?.preventDefault();
-    if (!/^[6-9]\d{9}$/.test(digits)) {
+    if (!Phone.safeParse(phone).success) {
       setError("Enter your 10-digit mobile number");
       return;
     }
@@ -136,16 +134,11 @@ export function LoginPage() {
         {step === "phone" && (
           <form onSubmit={(e) => void send(e)} className="grid gap-4" noValidate>
             <Field label="Mobile number" error={error}>
-              <PrefixedInput
-                prefix="+91"
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel-national"
-                maxLength={10}
+              <PhoneInput
                 placeholder="98765 43210"
-                value={digits}
-                onChange={(e) => {
-                  setDigits(e.target.value.replace(/\D/g, "").slice(0, 10));
+                value={phone}
+                onChange={(next) => {
+                  setPhone(next);
                   setError(undefined);
                 }}
                 autoFocus
