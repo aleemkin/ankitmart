@@ -1,21 +1,20 @@
-import { ArrowLeft, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import { type AdminProduct, type Category, type Pincode, ProductInput } from "#shared";
+import type { AdminProduct, Category, Pincode } from "#shared";
+import { ProductInput } from "#shared";
 import { applyFieldErrors, Field } from "@/components/field.tsx";
 import { Panel } from "@/components/page.tsx";
 import { Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { Label } from "@/components/ui/label.tsx";
-import { Switch } from "@/components/ui/switch.tsx";
 import { Textarea } from "@/components/ui/textarea.tsx";
 import { problemOf } from "@/lib/api.ts";
-import { AdminPage, parseRupees } from "../ui.tsx";
+import { AdminPage, BackLink, parseRupees, SwitchRow } from "../ui.tsx";
 import { ProductImagesField } from "./ImageField.tsx";
 import { emptyVariant, toValues, type Values } from "./product-form/form-values.ts";
+import { PincodePicker } from "./product-form/PincodePicker.tsx";
 import { VariantFields } from "./product-form/VariantFields.tsx";
 import {
   useAdminCategories,
@@ -72,8 +71,6 @@ function ProductForm({
   // `keyName: "key"`: react-hook-form would otherwise put its own `id` on each row, hiding
   // the size's real id, which tells an existing size from a new one.
   const variants = useFieldArray({ control, name: "variants", keyName: "key" });
-  const chosenPincodes = watch("pincodes");
-  const images = watch("images");
 
   const onSubmit = handleSubmit((values) => {
     clearErrors();
@@ -135,14 +132,7 @@ function ProductForm({
   return (
     <AdminPage
       title={product ? product.name : "Add product"}
-      actions={
-        <Button variant="ghost" size="sm" asChild>
-          <Link to="/admin/products">
-            <ArrowLeft className="size-4" aria-hidden />
-            Products
-          </Link>
-        </Button>
-      }
+      actions={<BackLink to="/admin/products">Products</BackLink>}
     >
       {categories.length === 0 && (
         <Notice tone="warning">
@@ -188,7 +178,7 @@ function ProductForm({
 
         <Panel>
           <ProductImagesField
-            value={images}
+            value={watch("images")}
             onChange={(next) => setValue("images", next, { shouldDirty: true })}
           />
           {errors.images?.message && (
@@ -225,91 +215,20 @@ function ProductForm({
           </div>
         </Panel>
 
-        <Panel
-          title="Where it's sold"
-          actions={
-            <div className="flex gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() =>
-                  setValue(
-                    "pincodes",
-                    pincodes.map((p) => p.code),
-                    { shouldDirty: true },
-                  )
-                }
-              >
-                All
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setValue("pincodes", [], { shouldDirty: true })}
-              >
-                None
-              </Button>
-            </div>
-          }
-        >
-          {pincodes.length === 0 ? (
-            <Notice tone="warning">
-              Add the pincodes you deliver to first.{" "}
-              <Link to="/admin/pincodes" className="font-semibold underline">
-                Pincodes
-              </Link>
-            </Notice>
-          ) : (
-            <div className="grid gap-1 sm:grid-cols-2">
-              {pincodes.map((p) => {
-                const checked = chosenPincodes.includes(p.code);
-                return (
-                  <div key={p.code} className="flex min-h-11 items-center gap-3">
-                    <Checkbox
-                      id={`pin-${p.code}`}
-                      checked={checked}
-                      onCheckedChange={(on) =>
-                        setValue(
-                          "pincodes",
-                          on
-                            ? [...chosenPincodes, p.code]
-                            : chosenPincodes.filter((c) => c !== p.code),
-                          { shouldDirty: true },
-                        )
-                      }
-                    />
-                    <Label htmlFor={`pin-${p.code}`} className="text-base font-normal">
-                      <span className="tabular font-semibold">{p.code}</span> {p.area}
-                      {!p.isActive && (
-                        <span className="text-muted-foreground"> (switched off)</span>
-                      )}
-                    </Label>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          {errors.pincodes?.message && (
-            <p className="mt-1 text-sm font-medium text-destructive">{errors.pincodes.message}</p>
-          )}
-        </Panel>
+        <PincodePicker
+          pincodes={pincodes}
+          value={watch("pincodes")}
+          onChange={(codes) => setValue("pincodes", codes, { shouldDirty: true })}
+          error={errors.pincodes?.message}
+        />
 
         <Panel>
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="product-active" className="grid gap-0.5">
-              <span className="text-base font-semibold">Show in the shop</span>
-              <span className="text-sm font-normal text-muted-foreground">
-                Off hides the product without deleting it.
-              </span>
-            </Label>
-            <Switch
-              id="product-active"
-              checked={watch("isActive")}
-              onCheckedChange={(on) => setValue("isActive", on, { shouldDirty: true })}
-            />
-          </div>
+          <SwitchRow
+            label="Show in the shop"
+            hint="Off hides the product without deleting it."
+            checked={watch("isActive")}
+            onChange={(on) => setValue("isActive", on, { shouldDirty: true })}
+          />
         </Panel>
 
         <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">

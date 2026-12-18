@@ -1,18 +1,16 @@
 import { LayoutGrid, Plus, ShoppingBasket } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { type Category, CategoryInput } from "#shared";
 import { Field } from "@/components/field.tsx";
-import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
+import { EmptyState, QueryState } from "@/components/states.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { Label } from "@/components/ui/label.tsx";
-import { Switch } from "@/components/ui/switch.tsx";
 import { apiErrors, type Errors, issuesOf } from "../form-errors.ts";
-import { AdminPage } from "../ui.tsx";
+import { AdminPage, FormDialog, LIST, SwitchRow } from "../ui.tsx";
 import { SingleImageField, type UploadedImage } from "./ImageField.tsx";
+import { PositionField } from "./PositionField.tsx";
 import { useAdminCategories, useSaveCategory } from "./queries.ts";
 
 export function CategoriesPage() {
@@ -37,7 +35,7 @@ export function CategoriesPage() {
             Categories group products, such as Staples or Dairy.
           </EmptyState>
         ) : (
-          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+          <ul className={LIST}>
             {items.map((c) => (
               <li key={c.id}>
                 <button
@@ -95,8 +93,7 @@ function CategoryDialog({
   const [isActive, setIsActive] = useState(category?.isActive ?? true);
   const [errors, setErrors] = useState<Errors>({});
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
+  const submit = () => {
     const parsed = CategoryInput.safeParse({
       name,
       imageId: image?.id ?? null,
@@ -118,47 +115,27 @@ function CategoryDialog({
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{category ? "Edit category" : "Add category"}</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={submit} className="grid gap-4" noValidate>
-          {errors.form && <Notice tone="error">{errors.form}</Notice>}
-          <Field label="Name" error={errors.name}>
-            <Input
-              maxLength={40}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoFocus
-            />
-          </Field>
-          <div className="w-32">
-            <SingleImageField
-              kind="category"
-              label="Picture"
-              value={image}
-              onChange={setImage}
-              error={errors.imageId}
-            />
-          </div>
-          <Field label="Position" hint="Lower numbers come first." error={errors.sortOrder}>
-            <Input
-              inputMode="numeric"
-              className="w-24"
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value.replace(/[^\d-]/g, ""))}
-            />
-          </Field>
-          <div className="flex items-center gap-3">
-            <Switch id="category-active" checked={isActive} onCheckedChange={setIsActive} />
-            <Label htmlFor="category-active">Show in the shop</Label>
-          </div>
-          <Button type="submit" size="lg" disabled={save.isPending}>
-            {save.isPending ? "Saving…" : "Save"}
-          </Button>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      title={category ? "Edit category" : "Add category"}
+      error={errors.form}
+      saving={save.isPending}
+      onSubmit={submit}
+      onClose={onClose}
+    >
+      <Field label="Name" error={errors.name}>
+        <Input maxLength={40} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+      </Field>
+      <div className="w-32">
+        <SingleImageField
+          kind="category"
+          label="Picture"
+          value={image}
+          onChange={setImage}
+          error={errors.imageId}
+        />
+      </div>
+      <PositionField value={sortOrder} onChange={setSortOrder} error={errors.sortOrder} />
+      <SwitchRow label="Show in the shop" checked={isActive} onChange={setIsActive} />
+    </FormDialog>
   );
 }

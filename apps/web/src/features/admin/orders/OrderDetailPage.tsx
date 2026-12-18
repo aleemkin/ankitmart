@@ -1,6 +1,6 @@
-import { ArrowLeft, Navigation, Phone, XCircle } from "lucide-react";
+import { Navigation, Phone, XCircle } from "lucide-react";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { toast } from "sonner";
 import { type AdminOrder, formatPaise } from "#shared";
 import { Bill, BillRow } from "@/components/bill.tsx";
@@ -23,7 +23,7 @@ import { PAYMENT_METHOD_LABEL, paymentStatusText } from "@/lib/labels.ts";
 import { ProductImage } from "../../shop/catalog/ProductCard.tsx";
 import { OrderTimeline } from "../../shop/orders/OrderTimeline.tsx";
 import { StatusBadge } from "../../shop/orders/StatusBadge.tsx";
-import { AdminPage } from "../ui.tsx";
+import { AdminPage, BackLink } from "../ui.tsx";
 import { CancelDialog, dueText, geoLink, NextStepButton } from "./OrderActions.tsx";
 import { useAdminOrder, useRejectPayment, useVerifyPayment } from "./queries.ts";
 import { RefundDialog } from "./RefundsPage.tsx";
@@ -43,14 +43,7 @@ export function OrderDetailPage() {
     <AdminPage
       title={order.orderNo}
       subtitle={`Placed ${formatDateTime(order.createdAt)}`}
-      actions={
-        <Button variant="ghost" size="sm" asChild>
-          <Link to="/admin/orders">
-            <ArrowLeft className="size-4" aria-hidden />
-            Orders
-          </Link>
-        </Button>
-      }
+      actions={<BackLink to="/admin/orders">Orders</BackLink>}
     >
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={order.status} className="text-sm" />

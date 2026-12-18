@@ -1,20 +1,18 @@
 import { Image, Plus } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { type Banner, BannerInput } from "#shared";
 import { Field } from "@/components/field.tsx";
-import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
+import { EmptyState, QueryState } from "@/components/states.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { Label } from "@/components/ui/label.tsx";
-import { Switch } from "@/components/ui/switch.tsx";
 import { formatDate } from "@/lib/format.ts";
 import { istToday } from "@/lib/time.ts";
 import { apiErrors, type Errors, issuesOf } from "../form-errors.ts";
-import { AdminPage } from "../ui.tsx";
+import { AdminPage, FormDialog, SwitchRow } from "../ui.tsx";
 import { SingleImageField, type UploadedImage } from "./ImageField.tsx";
+import { PositionField } from "./PositionField.tsx";
 import { useAdminBanners, useSaveBanner } from "./queries.ts";
 
 export function BannersPage() {
@@ -102,8 +100,7 @@ function BannerDialog({ banner, onClose }: { banner: Banner | undefined; onClose
   const [until, setUntil] = useState(dayOf(banner?.endsAt));
   const [errors, setErrors] = useState<Errors>({});
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
+  const submit = () => {
     const parsed = BannerInput.safeParse({
       imageId: image?.id,
       ...(title.trim() && { title: title.trim() }),
@@ -126,50 +123,36 @@ function BannerDialog({ banner, onClose }: { banner: Banner | undefined; onClose
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] max-w-lg overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{banner ? "Edit banner" : "Add banner"}</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={submit} className="grid gap-4" noValidate>
-          {errors.form && <Notice tone="error">{errors.form}</Notice>}
-          <SingleImageField
-            kind="banner"
-            label="Picture"
-            hint="Shown 2:1 on every screen, such as 1656 × 828"
-            aspect="aspect-[2/1]"
-            value={image}
-            onChange={setImage}
-            error={errors.imageId}
-          />
-          <Field label="Title" optional hint="Read out by screen readers." error={errors.title}>
-            <Input maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Show from" optional error={errors.startsAt}>
-              <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-            </Field>
-            <Field label="Show until" optional error={errors.endsAt}>
-              <Input type="date" value={until} onChange={(e) => setUntil(e.target.value)} />
-            </Field>
-          </div>
-          <Field label="Position" hint="Lower numbers come first.">
-            <Input
-              inputMode="numeric"
-              className="w-24"
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value.replace(/[^\d-]/g, ""))}
-            />
-          </Field>
-          <div className="flex items-center gap-3">
-            <Switch id="banner-active" checked={isActive} onCheckedChange={setIsActive} />
-            <Label htmlFor="banner-active">Show on the home page</Label>
-          </div>
-          <Button type="submit" size="lg" disabled={save.isPending}>
-            {save.isPending ? "Saving…" : "Save"}
-          </Button>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      title={banner ? "Edit banner" : "Add banner"}
+      error={errors.form}
+      saving={save.isPending}
+      onSubmit={submit}
+      onClose={onClose}
+      className="max-w-lg"
+    >
+      <SingleImageField
+        kind="banner"
+        label="Picture"
+        hint="Shown 2:1 on every screen, such as 1656 × 828"
+        aspect="aspect-[2/1]"
+        value={image}
+        onChange={setImage}
+        error={errors.imageId}
+      />
+      <Field label="Title" optional hint="Read out by screen readers." error={errors.title}>
+        <Input maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Show from" optional error={errors.startsAt}>
+          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+        </Field>
+        <Field label="Show until" optional error={errors.endsAt}>
+          <Input type="date" value={until} onChange={(e) => setUntil(e.target.value)} />
+        </Field>
+      </div>
+      <PositionField value={sortOrder} onChange={setSortOrder} error={errors.sortOrder} />
+      <SwitchRow label="Show on the home page" checked={isActive} onChange={setIsActive} />
+    </FormDialog>
   );
 }

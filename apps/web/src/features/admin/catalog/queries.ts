@@ -2,17 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AdminProduct,
   AdminProductPage,
-  Banner,
   BannerInput,
   BannerList,
-  Category,
   CategoryInput,
   CategoryList,
   CreatePincodeBody,
   Pincode,
   PincodeList,
   ProductInput,
-  Slot,
   SlotInput,
   SlotList,
   StockAdjustBody,
@@ -24,6 +21,8 @@ import type {
 import { adminApi } from "@/lib/api.ts";
 import { usePagedQuery } from "@/lib/query.ts";
 import { adminKeys, useRefresh } from "../queries.ts";
+
+const PRODUCTS = ["admin", "products"];
 
 export const useAdminProducts = (filter: { q?: string; categoryId?: string }) =>
   usePagedQuery(adminKeys.products(filter), (page) =>
@@ -37,30 +36,29 @@ export const useAdminProduct = (id: string | undefined) =>
     enabled: Boolean(id),
   });
 
+/** Adds an item, or saves the one with this id. */
+const saveTo = <T>(path: string, id: string | undefined, input: unknown) =>
+  id ? adminApi.put<T>(`${path}/${id}`, input) : adminApi.post<T>(path, input);
+
 export function useSaveProduct(id: string | undefined) {
   const client = useQueryClient();
+  const refresh = useRefresh();
   return useMutation({
-    mutationFn: (input: ProductInput) =>
-      id
-        ? adminApi.put<AdminProduct>(`/admin/products/${id}`, input)
-        : adminApi.post<AdminProduct>("/admin/products", input),
+    mutationFn: (input: ProductInput) => saveTo<AdminProduct>("/admin/products", id, input),
     meta: { quiet: true },
     onSuccess: (product) => {
       client.setQueryData(adminKeys.product(product.id), product);
-      void client.invalidateQueries({ queryKey: ["admin", "products"] });
+      void refresh(PRODUCTS);
     },
   });
 }
 
 export function useAdjustStock(productId: string) {
-  const client = useQueryClient();
+  const refresh = useRefresh();
   return useMutation({
     mutationFn: ({ variantId, ...body }: StockAdjustBody & { variantId: string }) =>
       adminApi.post<StockResult>(`/admin/products/${productId}/variants/${variantId}/stock`, body),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: adminKeys.product(productId) });
-      void client.invalidateQueries({ queryKey: ["admin", "products"] });
-    },
+    onSuccess: () => void refresh(adminKeys.product(productId), PRODUCTS),
   });
 }
 
@@ -80,17 +78,32 @@ export const useAdminCategories = () =>
     queryFn: () => adminApi.get<CategoryList>("/admin/categories"),
   });
 
-export function useSaveCategory() {
+export const useAdminBanners = () =>
+  useQuery({
+    queryKey: adminKeys.banners,
+    queryFn: () => adminApi.get<BannerList>("/admin/banners"),
+  });
+
+export const useAdminSlots = () =>
+  useQuery({
+    queryKey: adminKeys.slots,
+    queryFn: () => adminApi.get<SlotList>("/admin/slots"),
+  });
+
+/** Saves a category, banner or slot. The form shows the error itself. */
+function useSaveItem<Input>(path: string, key: readonly string[]) {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: ({ id, input }: { id?: string | undefined; input: CategoryInput }) =>
-      id
-        ? adminApi.put<Category>(`/admin/categories/${id}`, input)
-        : adminApi.post<Category>("/admin/categories", input),
+    mutationFn: ({ id, input }: { id: string | undefined; input: Input }) =>
+      saveTo(path, id, input),
     meta: { quiet: true },
-    onSuccess: () => refresh(adminKeys.categories),
+    onSuccess: () => refresh(key),
   });
 }
+export const useSaveCategory = () =>
+  useSaveItem<CategoryInput>("/admin/categories", adminKeys.categories);
+export const useSaveBanner = () => useSaveItem<BannerInput>("/admin/banners", adminKeys.banners);
+export const useSaveSlot = () => useSaveItem<SlotInput>("/admin/slots", adminKeys.slots);
 
 export const useAdminPincodes = () =>
   useQuery({
@@ -103,7 +116,7 @@ export function useCreatePincode() {
   return useMutation({
     mutationFn: (body: CreatePincodeBody) => adminApi.post<Pincode>("/admin/pincodes", body),
     meta: { quiet: true },
-    onSuccess: () => refresh(adminKeys.pincodes, ["admin", "products"]),
+    onSuccess: () => refresh(adminKeys.pincodes, PRODUCTS),
   });
 }
 
@@ -113,38 +126,5 @@ export function useUpdatePincode() {
     mutationFn: ({ code, ...body }: UpdatePincodeBody & { code: string }) =>
       adminApi.patch<Pincode>(`/admin/pincodes/${code}`, body),
     onSuccess: () => refresh(adminKeys.pincodes),
-  });
-}
-
-export const useAdminBanners = () =>
-  useQuery({
-    queryKey: adminKeys.banners,
-    queryFn: () => adminApi.get<BannerList>("/admin/banners"),
-  });
-
-export function useSaveBanner() {
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: ({ id, input }: { id?: string | undefined; input: BannerInput }) =>
-      id
-        ? adminApi.put<Banner>(`/admin/banners/${id}`, input)
-        : adminApi.post<Banner>("/admin/banners", input),
-    meta: { quiet: true },
-    onSuccess: () => refresh(adminKeys.banners),
-  });
-}
-
-export const useAdminSlots = () =>
-  useQuery({ queryKey: adminKeys.slots, queryFn: () => adminApi.get<SlotList>("/admin/slots") });
-
-export function useSaveSlot() {
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: ({ id, input }: { id?: string | undefined; input: SlotInput }) =>
-      id
-        ? adminApi.put<Slot>(`/admin/slots/${id}`, input)
-        : adminApi.post<Slot>("/admin/slots", input),
-    meta: { quiet: true },
-    onSuccess: () => refresh(adminKeys.slots),
   });
 }

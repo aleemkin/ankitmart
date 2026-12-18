@@ -1,15 +1,14 @@
-import { PackagePlus, Search } from "lucide-react";
+import { PackagePlus } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { Link } from "react-router";
 import { formatPaise } from "#shared";
 import { EmptyState, QueryState, ShowMore } from "@/components/states.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Input } from "@/components/ui/input.tsx";
 import { plural } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import { ProductImage } from "../../shop/catalog/ProductCard.tsx";
-import { AdminPage } from "../ui.tsx";
+import { AdminPage, LIST, SearchInput } from "../ui.tsx";
 import { useAdminCategories, useAdminProducts } from "./queries.ts";
 
 export function ProductsPage() {
@@ -38,20 +37,12 @@ export function ProductsPage() {
       }
     >
       <div className="grid gap-2 sm:grid-cols-[1fr_14rem]">
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            type="search"
-            aria-label="Search products"
-            placeholder="Search by name"
-            className="pl-10"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-        </div>
+        <SearchInput
+          label="Search products"
+          placeholder="Search by name"
+          value={q}
+          onChange={setQ}
+        />
         <select
           aria-label="Category"
           value={categoryId}
@@ -77,7 +68,7 @@ export function ProductsPage() {
             {search ? "Try another name." : "Add your first product to start selling."}
           </EmptyState>
         ) : (
-          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+          <ul className={LIST}>
             {products.map((product) => {
               const lowStock = product.variants.some((v) => v.isActive && v.stock <= 3);
               return (

@@ -1,21 +1,14 @@
 import { CalendarClock, Plus } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { type Slot, SlotInput } from "#shared";
 import { Field } from "@/components/field.tsx";
-import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
+import { EmptyState, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
 import { apiErrors, type Errors, issuesOf } from "../form-errors.ts";
-import { AdminPage } from "../ui.tsx";
+import { AdminPage, FormDialog, LIST } from "../ui.tsx";
 import { useAdminSlots, useSaveSlot } from "./queries.ts";
 
 export function SlotsPage() {
@@ -41,7 +34,7 @@ export function SlotsPage() {
             Add slots such as "7–9 AM" and "5–7 PM".
           </EmptyState>
         ) : (
-          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+          <ul className={LIST}>
             {items.map(({ id, ...slot }) => (
               <li key={id} className="flex items-center gap-3 p-3">
                 <button
@@ -81,8 +74,7 @@ function SlotDialog({ slot, onClose }: { slot: Slot | undefined; onClose: () => 
   const [startTime, setStartTime] = useState(slot?.startTime ?? "");
   const [errors, setErrors] = useState<Errors>({});
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
+  const submit = () => {
     const parsed = SlotInput.safeParse({ label, startTime, isActive: slot?.isActive ?? true });
     if (!parsed.success) return setErrors(issuesOf(parsed.error));
     save.mutate(
@@ -98,38 +90,32 @@ function SlotDialog({ slot, onClose }: { slot: Slot | undefined; onClose: () => 
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{slot ? "Edit slot" : "Add slot"}</DialogTitle>
-          <DialogDescription>
-            Today's slot can't be picked once its start time has passed.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={submit} className="grid gap-4" noValidate>
-          {errors.form && <Notice tone="error">{errors.form}</Notice>}
-          <Field label="Label" error={errors.label}>
-            <Input
-              maxLength={30}
-              placeholder="5–7 PM"
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              autoFocus
-            />
-          </Field>
-          <Field label="Starts at" error={errors.startTime}>
-            <Input
-              type="time"
-              className="w-36"
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-            />
-          </Field>
-          <Button type="submit" size="lg" disabled={save.isPending}>
-            {save.isPending ? "Saving…" : "Save"}
-          </Button>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      title={slot ? "Edit slot" : "Add slot"}
+      description="Today's slot can't be picked once its start time has passed."
+      error={errors.form}
+      saving={save.isPending}
+      onSubmit={submit}
+      onClose={onClose}
+      className="max-w-sm"
+    >
+      <Field label="Label" error={errors.label}>
+        <Input
+          maxLength={30}
+          placeholder="5–7 PM"
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          autoFocus
+        />
+      </Field>
+      <Field label="Starts at" error={errors.startTime}>
+        <Input
+          type="time"
+          className="w-36"
+          value={startTime}
+          onChange={(e) => setStartTime(e.target.value)}
+        />
+      </Field>
+    </FormDialog>
   );
 }

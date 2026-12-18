@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
 import { cn } from "@/lib/utils.ts";
 import { apiErrors, type Errors, issuesOf } from "../form-errors.ts";
-import { AdminPage, parseRupees, toRupees } from "../ui.tsx";
+import { AdminPage, parseRupees, SwitchRow, toRupees } from "../ui.tsx";
 import { useAdminSettings, useSaveSettings } from "./queries.ts";
 
 export function SettingsPage() {
@@ -19,6 +19,9 @@ export function SettingsPage() {
   if (!query.data) return <QueryState query={query} />;
   return <SettingsForm settings={query.data} />;
 }
+
+/** The settings typed in rupees and saved in paise. */
+const MONEY = ["minOrderValue", "deliveryFee", "expressFee"] as const;
 
 function SettingsForm({ settings }: { settings: Settings }) {
   const save = useSaveSettings();
@@ -47,30 +50,29 @@ function SettingsForm({ settings }: { settings: Settings }) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const money: Errors = {};
-    const rupees = (key: "minOrderValue" | "deliveryFee" | "expressFee") => {
-      const paise = parseRupees(values[key]);
-      if (paise === null) money[key] = "Enter an amount in ₹, such as 20";
-      return paise ?? 0;
-    };
-    const patch = {
-      shopName: values.shopName,
+    const money = Object.fromEntries(MONEY.map((key) => [key, parseRupees(values[key])]));
+    const bad = MONEY.filter((key) => money[key] === null);
+    if (bad.length > 0)
+      return setErrors(
+        Object.fromEntries(bad.map((key) => [key, "Enter an amount in ₹, such as 20"])),
+      );
+    const parsed = UpdateSettingsBody.safeParse({
+      ...values,
+      ...money,
       upiVpa: values.upiVpa.trim(),
-      codEnabled: values.codEnabled,
-      upiEnabled: values.upiEnabled,
-      expressEnabled: values.expressEnabled,
-      minOrderValue: rupees("minOrderValue"),
-      deliveryFee: rupees("deliveryFee"),
-      expressFee: rupees("expressFee"),
-    };
-    if (Object.keys(money).length) return setErrors(money);
-    const parsed = UpdateSettingsBody.safeParse(patch);
+    });
     if (!parsed.success) return setErrors(issuesOf(parsed.error));
     save.mutate(parsed.data, {
       onSuccess: () => toast.success("Settings saved"),
       onError: (e) => setErrors(apiErrors(e)),
     });
   };
+
+  const rupeesField = (key: (typeof MONEY)[number], label: string, hint?: string) => (
+    <Field label={label} {...(hint && { hint })} error={errors[key]}>
+      <Input inputMode="decimal" value={values[key]} onChange={(e) => set(key, e.target.value)} />
+    </Field>
+  );
 
   return (
     <AdminPage title="Settings">
@@ -103,8 +105,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
         {errors.form && <Notice tone="error">{errors.form}</Notice>}
         <Panel title="Payments">
           <div className="grid gap-4">
-            <Toggle
-              id="upi-enabled"
+            <SwitchRow
               label="UPI payment (pay now)"
               hint="Customers scan a QR code and send the UTR."
               checked={values.upiEnabled}
@@ -121,8 +122,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
                 onChange={(e) => set("upiVpa", e.target.value)}
               />
             </Field>
-            <Toggle
-              id="cod-enabled"
+            <SwitchRow
               label="Pay on delivery"
               hint="Cash, or UPI scanned at the door."
               checked={values.codEnabled}
@@ -136,40 +136,21 @@ function SettingsForm({ settings }: { settings: Settings }) {
 
         <Panel title="Delivery">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Delivery fee (₹)" hint="0 means free" error={errors.deliveryFee}>
-              <Input
-                inputMode="decimal"
-                value={values.deliveryFee}
-                onChange={(e) => set("deliveryFee", e.target.value)}
-              />
-            </Field>
-            <Field
-              label="Minimum order (₹)"
-              hint="Items total needed to order. 0 means none."
-              error={errors.minOrderValue}
-            >
-              <Input
-                inputMode="decimal"
-                value={values.minOrderValue}
-                onChange={(e) => set("minOrderValue", e.target.value)}
-              />
-            </Field>
+            {rupeesField("deliveryFee", "Delivery fee (₹)", "0 means free")}
+            {rupeesField(
+              "minOrderValue",
+              "Minimum order (₹)",
+              "Items total needed to order. 0 means none.",
+            )}
             <div className="sm:col-span-2">
-              <Toggle
-                id="express-enabled"
+              <SwitchRow
                 label="Express delivery"
                 hint="As soon as possible, for an extra fee on top of the delivery fee."
                 checked={values.expressEnabled}
                 onChange={(on) => set("expressEnabled", on)}
               />
             </div>
-            <Field label="Express fee (₹)" error={errors.expressFee}>
-              <Input
-                inputMode="decimal"
-                value={values.expressFee}
-                onChange={(e) => set("expressFee", e.target.value)}
-              />
-            </Field>
+            {rupeesField("expressFee", "Express fee (₹)")}
           </div>
         </Panel>
 
@@ -192,29 +173,5 @@ function SettingsForm({ settings }: { settings: Settings }) {
         </Button>
       </form>
     </AdminPage>
-  );
-}
-
-function Toggle({
-  id,
-  label,
-  hint,
-  checked,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  hint: string;
-  checked: boolean;
-  onChange: (on: boolean) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <Label htmlFor={id} className="grid gap-0.5">
-        <span className="text-base font-semibold">{label}</span>
-        <span className="text-sm font-normal text-muted-foreground">{hint}</span>
-      </Label>
-      <Switch id={id} checked={checked} onCheckedChange={onChange} />
-    </div>
   );
 }

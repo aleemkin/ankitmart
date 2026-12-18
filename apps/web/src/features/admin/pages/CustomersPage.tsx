@@ -1,4 +1,4 @@
-import { Search, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { toast } from "sonner";
 import type { Customer } from "#shared";
@@ -6,9 +6,8 @@ import { ConfirmDialog } from "@/components/confirm-dialog.tsx";
 import { EmptyState, QueryState, ShowMore } from "@/components/states.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Input } from "@/components/ui/input.tsx";
 import { formatDate, formatPhone, plural } from "@/lib/format.ts";
-import { AdminPage } from "../ui.tsx";
+import { AdminPage, LIST, SearchInput } from "../ui.tsx";
 import { useBlockCustomer, useCustomers } from "./queries.ts";
 
 export function CustomersPage() {
@@ -19,20 +18,12 @@ export function CustomersPage() {
 
   return (
     <AdminPage title="Customers" subtitle={query.data && plural(query.data.total, "customer")}>
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          aria-label="Search customers"
-          placeholder="Search by name or phone"
-          className="pl-10"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-      </div>
+      <SearchInput
+        label="Search customers"
+        placeholder="Search by name or phone"
+        value={q}
+        onChange={setQ}
+      />
       <QueryState query={query}>
         {customers.length === 0 ? (
           <EmptyState
@@ -41,7 +32,7 @@ export function CustomersPage() {
             title={search ? "No customers match" : "No customers yet"}
           />
         ) : (
-          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+          <ul className={LIST}>
             {customers.map((c) => (
               <li key={c.id} className="flex items-center gap-3 p-3">
                 <div className="min-w-0 flex-1">
