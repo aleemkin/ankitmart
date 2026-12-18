@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import type { Product } from "#shared";
 import { formatPaise } from "#shared";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { discountPercent } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import { AddToCart } from "./AddToCart.tsx";
 
@@ -92,12 +93,6 @@ export function OfferTag({ percent, large = false }: { percent: number; large?: 
       </span>
     </span>
   );
-}
-
-/** Whole percent saved against the MRP, or 0. */
-export function discountPercent(price: number, mrp: number): number {
-  if (mrp <= 0 || price >= mrp) return 0;
-  return Math.floor(((mrp - price) / mrp) * 100);
 }
 
 /** The product's sizes: a small picker when there's more than one, otherwise the size itself. */

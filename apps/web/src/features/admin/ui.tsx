@@ -29,31 +29,6 @@ export function AdminPage({
   );
 }
 
-/** A white panel with an optional heading. */
-export function Panel({
-  title,
-  children,
-  className,
-  actions,
-}: {
-  title?: string;
-  children: ReactNode;
-  className?: string;
-  actions?: ReactNode;
-}) {
-  return (
-    <section className={cn("rounded-xl border bg-card p-4", className)}>
-      {(title || actions) && (
-        <div className="mb-3 flex items-center justify-between gap-2">
-          {title && <h2 className="text-base font-semibold">{title}</h2>}
-          {actions}
-        </div>
-      )}
-      {children}
-    </section>
-  );
-}
-
 /** Rupees typed by the admin ↔ paise stored by the API. */
 export const toRupees = (paise: number) => (paise / 100).toString();
 export const parseRupees = (text: string): number | null => {

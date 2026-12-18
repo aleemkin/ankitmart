@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { safeNext } from "../src/features/shop/auth/next.ts";
-import { discountLabel, formatDay, plural } from "../src/lib/format.ts";
+import { discountPercent, formatAddress, formatDay, plural } from "../src/lib/format.ts";
 
 describe("after login", () => {
   test("goes back to a page on this site", () => {
@@ -24,9 +24,12 @@ describe("after login", () => {
 });
 
 test("discounts and words", () => {
-  expect(discountLabel(12000, 15000)).toBe("20% off");
-  expect(discountLabel(15000, 15000)).toBeNull();
-  expect(discountLabel(14950, 15000)).toBeNull(); // under 1%
+  expect(discountPercent(12000, 15000)).toBe(20);
+  expect(discountPercent(15000, 15000)).toBe(0);
+  expect(discountPercent(14950, 15000)).toBe(0); // under 1%
+  expect(
+    formatAddress({ line1: "12 Church Street", landmark: "near the park", pincode: "400001" }),
+  ).toBe("12 Church Street, near the park – 400001");
   expect(plural(1, "order")).toBe("1 order");
   expect(plural(0, "order")).toBe("0 orders");
   expect(formatDay("2026-12-19")).toBe("Sat, 19 Dec");

@@ -1,4 +1,4 @@
-import type { CollectedVia, OrderStatus, PaymentMethod, PaymentStatus } from "#shared";
+import type { CollectedVia, Order, OrderStatus, PaymentMethod, PaymentStatus } from "#shared";
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   placed: "Placed",
@@ -14,7 +14,7 @@ export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   upi: "UPI",
 };
 
-export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
+const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   pending: "Not paid yet",
   submitted: "Payment being checked",
   verified: "Paid",
@@ -26,6 +26,10 @@ export const COLLECTED_VIA_LABEL: Record<CollectedVia, string> = {
   cash: "Cash",
   upi: "UPI at the door",
 };
+
+/** "Not paid yet", or "Paid on delivery (Cash)" once the money was collected. */
+export const paymentStatusText = ({ status, collectedVia }: Order["payment"]) =>
+  PAYMENT_STATUS_LABEL[status] + (collectedVia ? ` (${COLLECTED_VIA_LABEL[collectedVia]})` : "");
 
 /** The steps every order goes through, in order, for the timeline. */
 export const ORDER_STEPS: OrderStatus[] = [

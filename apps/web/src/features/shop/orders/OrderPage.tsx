@@ -1,11 +1,12 @@
 import { CheckCircle2, Clock, PackageX, PartyPopper, RotateCcw, XCircle, Zap } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router";
 import { formatPaise, type Order } from "#shared";
-import { Page, PageHeader } from "@/components/page.tsx";
+import { Bill, BillRow } from "@/components/bill.tsx";
+import { Page, PageHeader, Panel } from "@/components/page.tsx";
 import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { formatDateTime, formatDay } from "@/lib/format.ts";
-import { COLLECTED_VIA_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from "@/lib/labels.ts";
+import { formatAddress, formatDateTime, formatDay, formatPhone } from "@/lib/format.ts";
+import { PAYMENT_METHOD_LABEL, paymentStatusText } from "@/lib/labels.ts";
 import { ProductImage } from "../catalog/ProductCard.tsx";
 import { CancelOrder } from "./CancelOrder.tsx";
 import { OrderTimeline } from "./OrderTimeline.tsx";
@@ -70,11 +71,11 @@ export function OrderPage() {
       {awaitingUpi && <UpiPayment order={order} />}
       <PaymentNotice order={order} />
 
-      <Section title="Status">
+      <Panel title="Status">
         <OrderTimeline order={order} />
-      </Section>
+      </Panel>
 
-      <Section title="Delivery">
+      <Panel title="Delivery">
         <p className="flex items-center gap-1.5 font-semibold">
           {order.delivery.type === "express" ? (
             <>
@@ -88,14 +89,13 @@ export function OrderPage() {
           ) : null}
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
-          {order.address.name} · {order.address.phone.replace(/^\+91/, "")}
+          {order.address.name} · {formatPhone(order.address.phone)}
           <br />
-          {order.address.line1}
-          {order.address.landmark ? `, ${order.address.landmark}` : ""} – {order.address.pincode}
+          {formatAddress(order.address)}
         </p>
-      </Section>
+      </Panel>
 
-      <Section title={`Items (${order.items.length})`}>
+      <Panel title={`Items (${order.items.length})`}>
         <ul className="grid gap-3">
           {order.items.map((item) => (
             <li key={item.variantId} className="flex items-center gap-3">
@@ -114,35 +114,16 @@ export function OrderPage() {
             </li>
           ))}
         </ul>
-      </Section>
+      </Panel>
 
-      <Section title="Bill">
-        <dl className="tabular grid gap-2 text-sm">
-          <Row label="Items total" value={formatPaise(order.amounts.subtotal)} />
-          <Row
-            label="Delivery fee"
-            value={
-              order.amounts.deliveryFee === 0 ? "Free" : formatPaise(order.amounts.deliveryFee)
-            }
-          />
-          {order.amounts.expressFee > 0 && (
-            <Row label="Express delivery" value={formatPaise(order.amounts.expressFee)} />
-          )}
-          <div className="flex justify-between border-t pt-2 text-base font-bold">
-            <dt>Total</dt>
-            <dd>{formatPaise(order.amounts.total)}</dd>
-          </div>
-          <Row
-            label={PAYMENT_METHOD_LABEL[order.payment.method]}
-            value={
-              order.payment.collectedVia
-                ? `Paid: ${COLLECTED_VIA_LABEL[order.payment.collectedVia]}`
-                : PAYMENT_STATUS_LABEL[order.payment.status]
-            }
-          />
-          {order.payment.utr && <Row label="UTR" value={order.payment.utr} />}
-        </dl>
-      </Section>
+      <Panel title="Bill">
+        <Bill amounts={order.amounts}>
+          <BillRow label={PAYMENT_METHOD_LABEL[order.payment.method]}>
+            {paymentStatusText(order.payment)}
+          </BillRow>
+          {order.payment.utr && <BillRow label="UTR">{order.payment.utr}</BillRow>}
+        </Bill>
+      </Panel>
 
       {order.canCancel && <CancelOrder order={order} />}
     </Page>
@@ -192,22 +173,4 @@ function PaymentNotice({ order }: { order: Order }) {
     );
   }
   return null;
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="rounded-xl border bg-card p-4">
-      <h2 className="mb-3 text-base font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-4">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right">{value}</dd>
-    </div>
-  );
 }

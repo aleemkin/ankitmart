@@ -3,6 +3,8 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 import { type AdminOrder, formatPaise } from "#shared";
+import { Bill, BillRow } from "@/components/bill.tsx";
+import { Panel } from "@/components/page.tsx";
 import { Notice, QueryState } from "@/components/states.tsx";
 import {
   AlertDialog,
@@ -16,12 +18,12 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { formatDateTime, formatPhone } from "@/lib/format.ts";
-import { COLLECTED_VIA_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from "@/lib/labels.ts";
+import { formatAddress, formatDateTime, formatPhone } from "@/lib/format.ts";
+import { PAYMENT_METHOD_LABEL, paymentStatusText } from "@/lib/labels.ts";
 import { ProductImage } from "../../shop/catalog/ProductCard.tsx";
 import { OrderTimeline } from "../../shop/orders/OrderTimeline.tsx";
 import { StatusBadge } from "../../shop/orders/StatusBadge.tsx";
-import { AdminPage, Panel } from "../ui.tsx";
+import { AdminPage } from "../ui.tsx";
 import { CancelDialog, dueText, geoLink, NextStepButton } from "./OrderActions.tsx";
 import { useAdminOrder, useRejectPayment, useVerifyPayment } from "./queries.ts";
 import { RefundDialog } from "./RefundsPage.tsx";
@@ -113,8 +115,7 @@ export function OrderDetailPage() {
             Deliver to <span className="font-semibold">{order.address.name}</span>
             {order.address.phone && ` · ${formatPhone(order.address.phone)}`}
             <br />
-            {order.address.line1}
-            {order.address.landmark ? `, ${order.address.landmark}` : ""} – {order.address.pincode}
+            {formatAddress(order.address)}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {order.address.phone && (
@@ -141,7 +142,7 @@ export function OrderDetailPage() {
       </div>
 
       <Panel title={`Items (${order.items.length})`}>
-        <ul className="grid gap-3">
+        <ul className="mb-4 grid gap-3 border-b pb-4">
           {order.items.map((item) => (
             <li key={item.variantId} className="flex items-center gap-3">
               <ProductImage
@@ -162,17 +163,7 @@ export function OrderDetailPage() {
             </li>
           ))}
         </ul>
-        <dl className="tabular mt-4 grid gap-1.5 border-t pt-3 text-sm">
-          <Row label="Items total" value={formatPaise(order.amounts.subtotal)} />
-          <Row label="Delivery fee" value={formatPaise(order.amounts.deliveryFee)} />
-          {order.amounts.expressFee > 0 && (
-            <Row label="Express" value={formatPaise(order.amounts.expressFee)} />
-          )}
-          <div className="flex justify-between text-base font-bold">
-            <dt>Total</dt>
-            <dd>{formatPaise(order.amounts.total)}</dd>
-          </div>
-        </dl>
+        <Bill amounts={order.amounts} />
       </Panel>
     </AdminPage>
   );
@@ -186,16 +177,9 @@ function PaymentPanel({ order }: { order: AdminOrder }) {
   return (
     <Panel title="Payment">
       <dl className="grid gap-1.5 text-sm">
-        <Row label="Method" value={PAYMENT_METHOD_LABEL[payment.method]} />
-        <Row
-          label="Status"
-          value={
-            payment.collectedVia
-              ? `Collected: ${COLLECTED_VIA_LABEL[payment.collectedVia]}`
-              : PAYMENT_STATUS_LABEL[payment.status]
-          }
-        />
-        {payment.utr && <Row label="UTR" value={payment.utr} />}
+        <BillRow label="Method">{PAYMENT_METHOD_LABEL[payment.method]}</BillRow>
+        <BillRow label="Status">{paymentStatusText(payment)}</BillRow>
+        {payment.utr && <BillRow label="UTR">{payment.utr}</BillRow>}
       </dl>
 
       {payment.status === "submitted" && (
@@ -242,14 +226,5 @@ function PaymentPanel({ order }: { order: AdminOrder }) {
         </div>
       )}
     </Panel>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-4">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right font-medium">{value}</dd>
-    </div>
   );
 }

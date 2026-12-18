@@ -14,12 +14,12 @@ import { toast } from "sonner";
 import { PersonName } from "#shared";
 import { ConfirmDialog } from "@/components/confirm-dialog.tsx";
 import { Field } from "@/components/field.tsx";
-import { Page, PageHeader } from "@/components/page.tsx";
-import { EmptyState, LoadError, PageSpinner, QueryState } from "@/components/states.tsx";
+import { Page, PageHeader, Panel } from "@/components/page.tsx";
+import { EmptyState, QueryState } from "@/components/states.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { formatPhone } from "@/lib/format.ts";
+import { formatAddress, formatPhone } from "@/lib/format.ts";
 import { useLogout, useMe } from "../queries.ts";
 import { useAddresses, useDeleteAddress, useUpdateName } from "./queries.ts";
 
@@ -34,70 +34,64 @@ export function AccountPage() {
   return (
     <Page narrow className="grid gap-4">
       <PageHeader title="Account" />
-      <section className="rounded-xl border bg-card p-4">
+      <Panel>
         <NameRow name={me.data.name} />
         <p className="tabular mt-1 text-muted-foreground">{formatPhone(me.data.phone)}</p>
-      </section>
+      </Panel>
 
-      <section aria-labelledby="addresses" className="rounded-xl border bg-card p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 id="addresses" className="text-base font-semibold">
-            Addresses
-          </h2>
+      <Panel
+        title="Addresses"
+        actions={
           <Button variant="ghost" size="sm" asChild>
             <Link to="/account/addresses/new">
               <MapPinPlus className="size-4" aria-hidden />
               Add
             </Link>
           </Button>
-        </div>
-        {addresses.isPending ? (
-          <PageSpinner />
-        ) : addresses.isError ? (
-          <LoadError error={addresses.error} onRetry={() => void addresses.refetch()} />
-        ) : addresses.data.items.length === 0 ? (
-          <EmptyState
-            compact
-            icon={MapPinPlus}
-            art="location"
-            title="No saved addresses yet"
-            action={
-              <Button variant="outline" asChild>
-                <Link to="/account/addresses/new">Add an address</Link>
-              </Button>
-            }
-          >
-            Save your home or office once, and checkout takes a tap.
-          </EmptyState>
-        ) : (
-          <ul className="divide-y">
-            {addresses.data.items.map((address) => (
-              <li key={address.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                <Home className="mt-1 size-4 shrink-0 text-primary" aria-hidden />
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 font-semibold">
-                    {address.label}
-                    {address.isDefault && <Badge variant="secondary">Default</Badge>}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {address.line1}
-                    {address.landmark ? `, ${address.landmark}` : ""} – {address.pincode}
-                  </p>
-                </div>
-                <Button variant="ghost" size="icon-sm" asChild>
-                  <Link
-                    to={`/account/addresses/${address.id}`}
-                    aria-label={`Edit ${address.label}`}
-                  >
-                    <Pencil className="size-4" />
-                  </Link>
+        }
+      >
+        <QueryState query={addresses}>
+          {addresses.data?.items.length ? (
+            <ul className="divide-y">
+              {addresses.data.items.map((address) => (
+                <li key={address.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                  <Home className="mt-1 size-4 shrink-0 text-primary" aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 font-semibold">
+                      {address.label}
+                      {address.isDefault && <Badge variant="secondary">Default</Badge>}
+                    </p>
+                    <p className="text-sm text-muted-foreground">{formatAddress(address)}</p>
+                  </div>
+                  <Button variant="ghost" size="icon-sm" asChild>
+                    <Link
+                      to={`/account/addresses/${address.id}`}
+                      aria-label={`Edit ${address.label}`}
+                    >
+                      <Pencil className="size-4" />
+                    </Link>
+                  </Button>
+                  <DeleteAddress id={address.id} label={address.label} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              compact
+              icon={MapPinPlus}
+              art="location"
+              title="No saved addresses yet"
+              action={
+                <Button variant="outline" asChild>
+                  <Link to="/account/addresses/new">Add an address</Link>
                 </Button>
-                <DeleteAddress id={address.id} label={address.label} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+              }
+            >
+              Save your home or office once, and checkout takes a tap.
+            </EmptyState>
+          )}
+        </QueryState>
+      </Panel>
 
       <nav aria-label="More" className="overflow-hidden rounded-xl border bg-card">
         <MenuLink to="/orders" icon={Package} label="Your orders" />

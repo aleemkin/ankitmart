@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
-import { discountLabel } from "@/lib/format.ts";
+import { discountPercent } from "@/lib/format.ts";
 import { parseRupees } from "../../ui.tsx";
 import type { Values } from "./form-values.ts";
 import { StockControl } from "./StockControl.tsx";
@@ -31,7 +31,7 @@ export function VariantFields({
   const errors = formState.errors.variants?.[index];
   const mrp = parseRupees(watch(`variants.${index}.mrp`));
   const price = parseRupees(watch(`variants.${index}.price`));
-  const off = mrp !== null && price !== null ? discountLabel(price, mrp) : null;
+  const off = mrp && price !== null ? discountPercent(price, mrp) : 0;
 
   return (
     <fieldset className="grid gap-3 rounded-lg border p-3">
@@ -46,7 +46,7 @@ export function VariantFields({
         <Field
           label="Price (₹)"
           error={errors?.price?.message}
-          {...(off && !errors?.price && { hint: off })}
+          {...(off > 0 && { hint: `${off}% off` })}
         >
           <Input inputMode="decimal" {...register(`variants.${index}.price`)} />
         </Field>

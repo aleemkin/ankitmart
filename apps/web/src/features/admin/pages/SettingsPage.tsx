@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { type Settings, UpdateSettingsBody } from "#shared";
 import { Field } from "@/components/field.tsx";
+import { Panel } from "@/components/page.tsx";
 import { Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -10,7 +11,7 @@ import { Label } from "@/components/ui/label.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
 import { cn } from "@/lib/utils.ts";
 import { apiErrors, type Errors, issuesOf } from "../form-errors.ts";
-import { AdminPage, Panel, parseRupees, toRupees } from "../ui.tsx";
+import { AdminPage, parseRupees, toRupees } from "../ui.tsx";
 import { useAdminSettings, useSaveSettings } from "./queries.ts";
 
 export function SettingsPage() {

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { Address } from "#shared";
 import { EmptyState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { formatAddress, formatPhone } from "@/lib/format.ts";
 import { Choice } from "./Step.tsx";
 
 export function AddressPicker({
@@ -48,10 +49,9 @@ export function AddressPicker({
           title={a.label}
           detail={
             <>
-              {a.name} · {a.phone.replace(/^\+91/, "")}
+              {a.name} · {formatPhone(a.phone)}
               <br />
-              {a.line1}
-              {a.landmark ? `, ${a.landmark}` : ""} – {a.pincode}
+              {formatAddress(a)}
             </>
           }
         />
