@@ -3,7 +3,7 @@ import { EmptyState, QueryState } from "@/components/states.tsx";
 import { formatDay } from "@/lib/format.ts";
 import { istToday } from "@/lib/time.ts";
 import { AdminPage } from "../ui.tsx";
-import { AdminOrderCard } from "./OrderActions.tsx";
+import { AdminOrderCard } from "./AdminOrderCard.tsx";
 import { useTodaysDeliveries } from "./queries.ts";
 
 /** What to deliver now: Express first, then by slot, with anything left over from earlier days. */

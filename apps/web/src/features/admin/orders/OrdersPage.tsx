@@ -8,7 +8,7 @@ import { plural } from "@/lib/format.ts";
 import { ORDER_STATUS_LABEL } from "@/lib/labels.ts";
 import { cn } from "@/lib/utils.ts";
 import { AdminPage } from "../ui.tsx";
-import { AdminOrderCard } from "./OrderActions.tsx";
+import { AdminOrderCard } from "./AdminOrderCard.tsx";
 import { useAdminOrders } from "./queries.ts";
 
 export function OrdersPage() {
