@@ -1,20 +1,9 @@
 import { Trash2 } from "lucide-react";
-import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/confirm-dialog.tsx";
 import { Page, PageHeader } from "@/components/page.tsx";
 import { Notice, PageSpinner, QueryState } from "@/components/states.tsx";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { customerSession } from "@/lib/session.ts";
 import { useSessionStatus } from "@/lib/session-hooks.ts";
@@ -63,7 +52,6 @@ function DeleteNow() {
   const deletion = useDeletionStatus();
   const remove = useDeleteAccount();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
 
   if (!deletion.data) return <QueryState query={deletion} />;
   if (!deletion.data.allowed) {
@@ -78,39 +66,22 @@ function DeleteNow() {
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>
+    <ConfirmDialog
+      trigger={
         <Button size="lg" variant="destructive">
           <Trash2 className="size-5" aria-hidden />
           Delete my account
         </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete your account for good?</AlertDialogTitle>
-          <AlertDialogDescription>This can't be undone.</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Keep my account</AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-destructive text-white hover:bg-destructive/90"
-            disabled={remove.isPending}
-            onClick={(event) => {
-              event.preventDefault();
-              remove.mutate(undefined, {
-                onSuccess: () => {
-                  setOpen(false);
-                  toast.success("Your account was deleted");
-                  navigate("/", { replace: true });
-                },
-                onError: () => setOpen(false),
-              });
-            }}
-          >
-            {remove.isPending ? "Deleting…" : "Delete account"}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      }
+      title="Delete your account for good?"
+      description="This can't be undone."
+      keep="Keep my account"
+      confirm="Delete account"
+      onConfirm={async () => {
+        await remove.mutateAsync();
+        toast.success("Your account was deleted");
+        navigate("/", { replace: true });
+      }}
+    />
   );
 }

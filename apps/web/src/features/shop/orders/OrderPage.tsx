@@ -1,28 +1,15 @@
 import { CheckCircle2, Clock, PackageX, PartyPopper, RotateCcw, XCircle, Zap } from "lucide-react";
-import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
-import { toast } from "sonner";
 import { formatPaise, type Order } from "#shared";
 import { Page, PageHeader } from "@/components/page.tsx";
 import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
 import { formatDateTime, formatDay } from "@/lib/format.ts";
 import { COLLECTED_VIA_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from "@/lib/labels.ts";
 import { ProductImage } from "../catalog/ProductCard.tsx";
+import { CancelOrder } from "./CancelOrder.tsx";
 import { OrderTimeline } from "./OrderTimeline.tsx";
-import { useCancelOrder, useOrder } from "./queries.ts";
+import { useOrder } from "./queries.ts";
 import { StatusBadge } from "./StatusBadge.tsx";
 import { UpiPayment } from "./UpiPayment.tsx";
 
@@ -205,54 +192,6 @@ function PaymentNotice({ order }: { order: Order }) {
     );
   }
   return null;
-}
-
-function CancelOrder({ order }: { order: Order }) {
-  const cancel = useCancelOrder(order.id);
-  const [reason, setReason] = useState("");
-  const paid = order.payment.status === "submitted" || order.payment.status === "verified";
-
-  return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button
-          variant="outline"
-          className="w-full border-destructive/40 text-destructive hover:bg-destructive/5 hover:text-destructive"
-        >
-          Cancel order
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Cancel order {order.orderNo}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {paid ? "We'll send your UPI payment back to you." : "You can't undo this."}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <Textarea
-          aria-label="Reason (optional)"
-          placeholder="Reason (optional)"
-          maxLength={200}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-        />
-        <AlertDialogFooter>
-          <AlertDialogCancel>Keep order</AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-destructive text-white hover:bg-destructive/90"
-            disabled={cancel.isPending}
-            onClick={() =>
-              cancel.mutate(reason.trim() || undefined, {
-                onSuccess: () => toast.success("Your order was cancelled"),
-              })
-            }
-          >
-            Cancel order
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {

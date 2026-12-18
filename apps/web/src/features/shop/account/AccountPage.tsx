@@ -12,20 +12,10 @@ import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { PersonName } from "#shared";
+import { ConfirmDialog } from "@/components/confirm-dialog.tsx";
 import { Field } from "@/components/field.tsx";
 import { Page, PageHeader } from "@/components/page.tsx";
 import { EmptyState, LoadError, PageSpinner, QueryState } from "@/components/states.tsx";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -190,28 +180,18 @@ function NameRow({ name }: { name: string }) {
 function DeleteAddress({ id, label }: { id: string; label: string }) {
   const remove = useDeleteAddress();
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
+    <ConfirmDialog
+      trigger={
         <Button variant="ghost" size="icon-sm" aria-label={`Delete ${label}`}>
           <Trash2 className="size-4" />
         </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete this address?</AlertDialogTitle>
-          <AlertDialogDescription>Past orders keep their address.</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Keep it</AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-destructive text-white hover:bg-destructive/90"
-            onClick={() => remove.mutate(id)}
-          >
-            Delete
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      }
+      title="Delete this address?"
+      description="Past orders keep their address."
+      keep="Keep it"
+      confirm="Delete"
+      onConfirm={() => remove.mutateAsync(id)}
+    />
   );
 }
 

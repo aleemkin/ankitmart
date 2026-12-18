@@ -2,18 +2,8 @@ import { Search, Users } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { toast } from "sonner";
 import type { Customer } from "#shared";
+import { ConfirmDialog } from "@/components/confirm-dialog.tsx";
 import { EmptyState, QueryState, ShowMore } from "@/components/states.tsx";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -77,9 +67,9 @@ export function CustomersPage() {
   );
 }
 
-function BlockButton({ customer }: { customer: Customer }) {
+function BlockButton({ customer: { id, name, phone, isBlocked } }: { customer: Customer }) {
   const block = useBlockCustomer();
-  if (customer.isBlocked) {
+  if (isBlocked) {
     return (
       <Button
         variant="outline"
@@ -87,7 +77,7 @@ function BlockButton({ customer }: { customer: Customer }) {
         disabled={block.isPending}
         onClick={() =>
           block.mutate(
-            { id: customer.id, isBlocked: false },
+            { id, isBlocked: false },
             { onSuccess: () => toast.success("Customer unblocked") },
           )
         }
@@ -97,35 +87,19 @@ function BlockButton({ customer }: { customer: Customer }) {
     );
   }
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
+    <ConfirmDialog
+      trigger={
         <Button variant="ghost" size="sm" className="text-destructive">
           Block
         </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Block {customer.name || formatPhone(customer.phone)}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            They're logged out at once and can't log in or order until you unblock them. Open orders
-            stay as they are.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-destructive text-white hover:bg-destructive/90"
-            onClick={() =>
-              block.mutate(
-                { id: customer.id, isBlocked: true },
-                { onSuccess: () => toast.success("Customer blocked") },
-              )
-            }
-          >
-            Block
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      }
+      title={`Block ${name || formatPhone(phone)}?`}
+      description="They're logged out at once and can't log in or order until you unblock them. Open orders stay as they are."
+      confirm="Block"
+      onConfirm={async () => {
+        await block.mutateAsync({ id, isBlocked: true });
+        toast.success("Customer blocked");
+      }}
+    />
   );
 }
