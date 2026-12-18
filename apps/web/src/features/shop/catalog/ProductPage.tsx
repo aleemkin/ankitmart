@@ -8,12 +8,13 @@ import { Button } from "@/components/ui/button.tsx";
 import { discountPercent } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import { CategoryRow } from "../home/HomePage.tsx";
+import { payBy } from "../payment-methods.ts";
 import { useSettings } from "../queries.ts";
 import { AddToCart } from "./AddToCart.tsx";
 import { FloatingAdd } from "./product/FloatingAdd.tsx";
 import { Gallery } from "./product/Gallery.tsx";
 import { PriceBlock } from "./product/PriceBlock.tsx";
-import { DetailsTable, promises, TrustMarkers } from "./product/ProductDetails.tsx";
+import { DetailsTable, TrustMarkers } from "./product/ProductDetails.tsx";
 import { useCategories, useProduct } from "./queries.ts";
 
 export function ProductPage() {
@@ -61,6 +62,7 @@ export function ProductPage() {
     product.variants[0];
   const category = categories.data?.items.find((c) => c.id === product.categoryId);
   const off = variant ? discountPercent(variant.price, variant.mrp) : 0;
+  const pay = settings.data ? payBy(settings.data) : "";
 
   return (
     <Page className="grid gap-5 pt-4 max-md:pb-20">
@@ -152,7 +154,7 @@ export function ProductPage() {
             )}
           </div>
 
-          <TrustMarkers items={promises(settings.data)} />
+          <TrustMarkers pay={pay} />
 
           {product.description && (
             <section aria-labelledby="about" className="grid gap-2">
@@ -183,7 +185,7 @@ export function ProductPage() {
             rows={[
               ["Sold by", settings.data?.shopName],
               ["Delivery", "In the time slot you pick at checkout"],
-              ["Payment", promises(settings.data)[1]?.text.replace(/^Pay by /, "")],
+              ["Payment", pay],
               ["Price", "Inclusive of all taxes"],
             ]}
           />

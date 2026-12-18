@@ -35,7 +35,6 @@ export function Choice({
   title,
   detail,
   trailing,
-  disabled,
 }: {
   name: string;
   checked: boolean;
@@ -44,24 +43,15 @@ export function Choice({
   title: ReactNode;
   detail?: ReactNode;
   trailing?: ReactNode;
-  disabled?: boolean;
 }) {
   return (
     <label
       className={cn(
         "flex cursor-pointer items-start gap-3 rounded-xl border-2 bg-card p-3 transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
         checked ? "border-primary bg-secondary/60" : "border-border hover:border-primary/40",
-        disabled && "cursor-not-allowed opacity-50",
       )}
     >
-      <input
-        type="radio"
-        name={name}
-        checked={checked}
-        onChange={onSelect}
-        disabled={disabled}
-        className="sr-only"
-      />
+      <input type="radio" name={name} checked={checked} onChange={onSelect} className="sr-only" />
       <span
         aria-hidden
         className={cn(

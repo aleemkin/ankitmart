@@ -5,6 +5,7 @@ import { formatPaise } from "#shared";
 import { Brand } from "@/components/brand.tsx";
 import { cn } from "@/lib/utils.ts";
 import { useCategories } from "../catalog/queries.ts";
+import { payBy } from "../payment-methods.ts";
 import { useSettings } from "../queries.ts";
 
 /**
@@ -21,8 +22,7 @@ export function Footer({
 }) {
   const categories = useCategories().data?.items ?? [];
   const settings = useSettings().data;
-  const pay =
-    settings && [settings.upiEnabled && "UPI", settings.codEnabled && "cash"].filter(Boolean);
+  const pay = settings && payBy(settings);
 
   return (
     <footer
@@ -88,10 +88,10 @@ export function Footer({
                   Express +{formatPaise(settings.expressFee)}
                 </li>
               )}
-              {pay && pay.length > 0 && (
+              {pay && (
                 <li className="flex items-center gap-2">
                   <Wallet className="size-4 shrink-0 text-add" aria-hidden />
-                  Pay by {pay.join(" or ")}
+                  Pay by {pay}
                 </li>
               )}
             </ul>
@@ -132,22 +132,10 @@ function PhoneFooter() {
   );
 }
 
-function FooterColumn({
-  title,
-  children,
-  className,
-  titleClassName,
-}: {
-  title: string;
-  children: ReactNode;
-  className?: string;
-  titleClassName?: string;
-}) {
+function FooterColumn({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <nav aria-label={title} className={cn("grid content-start gap-2", className)}>
-      <h2 className={cn("font-sans text-sm font-bold tracking-normal text-ink", titleClassName)}>
-        {title}
-      </h2>
+    <nav aria-label={title} className="grid content-start gap-2">
+      <h2 className="font-sans text-sm font-bold tracking-normal text-ink">{title}</h2>
       {children}
     </nav>
   );

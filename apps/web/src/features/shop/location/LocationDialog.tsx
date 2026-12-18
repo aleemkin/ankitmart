@@ -1,7 +1,7 @@
 import { Home, LocateFixed, MapPin, MapPinOff, Navigation } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
-import type { ServedArea } from "#shared";
+import { PincodeCode } from "#shared";
 import { BrandMark } from "@/components/brand.tsx";
 import { Notice } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog.tsx";
 import { problemOf } from "@/lib/api.ts";
+import { currentPosition } from "@/lib/geolocation.ts";
 import { cn } from "@/lib/utils.ts";
 import { useAddresses } from "../account/queries.ts";
 import { useLoggedIn } from "../queries.ts";
@@ -34,7 +35,7 @@ export function LocationDialog({ required }: { required: boolean }) {
   const prompt = locationPrompt.use();
   const loggedIn = useLoggedIn();
   const addresses = useAddresses();
-  const areas = useServedAreas();
+  const served = useServedAreas().data?.items ?? [];
   const [text, setText] = useState("");
   const [error, setError] = useState<string>();
   const [notServed, setNotServed] = useState<string>();
@@ -73,46 +74,32 @@ export function LocationDialog({ required }: { required: boolean }) {
   };
 
   /** Finds the phone's position and picks the nearest area the shop delivers to. */
-  const detect = () => {
-    if (!navigator.geolocation) {
-      setError("This browser can't share your location. Search your area instead.");
-      return;
-    }
+  const detect = async () => {
     setDetecting(true);
     setError(undefined);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setDetecting(false);
-        const here = { lat: position.coords.latitude, lng: position.coords.longitude };
-        const nearest = nearestArea(here, areas.data?.items ?? []);
-        if (nearest) void choose(nearest.code);
-        else
-          setError(
-            "We don't deliver where you are yet. If you're nearby, search your area or pincode.",
-          );
-      },
-      () => {
-        setDetecting(false);
-        setError("Couldn't get your location. Allow location access, or search your area.");
-      },
-      { timeout: 15_000, maximumAge: 60_000 },
-    );
+    try {
+      const nearest = nearestArea(await currentPosition({ maximumAge: 60_000 }), served);
+      if (nearest) await choose(nearest.code);
+      else
+        setError(
+          "We don't deliver where you are yet. If you're nearby, search your area or pincode.",
+        );
+    } catch (e) {
+      setError(`${(e as Error).message} You can also search your area.`);
+    }
+    setDetecting(false);
   };
 
   const query = text.trim().toLowerCase();
   // The area the shop is delivering to now comes first, marked, so it's easy to keep.
   const current = deliveryLocation.use()?.pincode;
-  const matches: ServedArea[] = (
-    query
-      ? (areas.data?.items ?? []).filter(
-          (a) => a.area.toLowerCase().includes(query) || a.code.startsWith(query),
-        )
-      : (areas.data?.items ?? [])
-  ).toSorted((a, b) => Number(b.code === current) - Number(a.code === current));
+  const matches = served
+    .filter((a) => a.area.toLowerCase().includes(query) || a.code.startsWith(query))
+    .toSorted((a, b) => Number(b.code === current) - Number(a.code === current));
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (/^[1-9]\d{5}$/.test(query)) return void choose(query);
+    if (PincodeCode.safeParse(query).success) return void choose(query);
     const only = matches.length === 1 ? matches[0] : undefined;
     if (only) return void choose(only.code);
     setError(
@@ -187,7 +174,7 @@ export function LocationDialog({ required }: { required: boolean }) {
               <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-0">
                 <Button
                   type="button"
-                  onClick={detect}
+                  onClick={() => void detect()}
                   disabled={detecting || checking}
                   className="h-10 shrink-0 rounded-[4px] bg-add px-4 text-[0.8125rem] font-medium text-white hover:bg-add/90 sm:h-8 sm:w-[122px] sm:px-0 sm:text-xs"
                 >

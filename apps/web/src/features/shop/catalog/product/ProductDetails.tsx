@@ -1,7 +1,12 @@
-import { CalendarClock, type LucideIcon, PackageCheck, Wallet } from "lucide-react";
+import { CalendarClock, PackageCheck, Wallet } from "lucide-react";
 
-/** A row of small promises under the Add button, each an icon in a soft circle over a short line. */
-export function TrustMarkers({ items }: { items: { icon: LucideIcon; text: string }[] }) {
+/** What every order gets, under the Add button: each an icon in a soft circle over a short line. */
+export function TrustMarkers({ pay }: { pay: string }) {
+  const items = [
+    { icon: CalendarClock, text: "Choose a delivery time" },
+    { icon: Wallet, text: pay ? `Pay by ${pay}` : "Pay your way" },
+    { icon: PackageCheck, text: "See each step of your order" },
+  ];
   return (
     <ul className="grid grid-cols-3 gap-2 border-y border-hairline py-3">
       {items.map((item) => (
@@ -42,16 +47,4 @@ export function DetailsTable({
       </dl>
     </section>
   );
-}
-
-/** What every order gets, worded from the shop's settings so it never promises what's off. */
-export function promises(settings: { codEnabled: boolean; upiEnabled: boolean } | undefined) {
-  const pay = [settings?.upiEnabled && "UPI", settings?.codEnabled && "cash on delivery"].filter(
-    Boolean,
-  );
-  return [
-    { icon: CalendarClock, text: "Choose a delivery time" },
-    { icon: Wallet, text: pay.length ? `Pay by ${pay.join(" or ")}` : "Pay your way" },
-    { icon: PackageCheck, text: "See each step of your order" },
-  ];
 }

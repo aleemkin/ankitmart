@@ -1,5 +1,6 @@
 import { CalendarClock, MapPinned, ShoppingBag, Truck, Wallet, Zap } from "lucide-react";
 import { formatPaise } from "#shared";
+import { payBy } from "../payment-methods.ts";
 import { useSettings } from "../queries.ts";
 
 /**
@@ -11,11 +12,11 @@ export function ShopTicker() {
   const settings = useSettings();
   const s = settings.data;
   if (!s) return <div className="h-12" />;
-  const pay = [s.codEnabled && "cash", s.upiEnabled && "UPI"].filter(Boolean).join(" or ");
+  const pay = payBy(s);
   const items = [
     { icon: Truck, text: `Delivery ${formatPaise(s.deliveryFee)}` },
     s.expressEnabled && { icon: Zap, text: `Express delivery +${formatPaise(s.expressFee)}` },
-    pay && { icon: Wallet, text: `Pay by ${pay} on delivery` },
+    pay && { icon: Wallet, text: `Pay by ${pay}` },
     { icon: CalendarClock, text: "Pick your delivery slot" },
     { icon: MapPinned, text: "See each step of your order" },
     s.minOrderValue > 0 && {
@@ -29,13 +30,13 @@ export function ShopTicker() {
       {items.map((item) => (
         <li
           key={item.text}
-          className="flex shrink-0 items-center gap-2 pr-8 text-sm font-semibold whitespace-nowrap text-[#1a5c3a]"
+          className="flex shrink-0 items-center gap-2 pr-8 text-sm font-semibold whitespace-nowrap text-secondary-foreground"
         >
           <span className="flex size-7 items-center justify-center rounded-full bg-white">
             <item.icon className="size-4" aria-hidden />
           </span>
           {item.text}
-          <span aria-hidden className="ml-6 size-1.5 rounded-full bg-[#1a5c3a]/30" />
+          <span aria-hidden className="ml-6 size-1.5 rounded-full bg-secondary-foreground/30" />
         </li>
       ))}
     </ul>

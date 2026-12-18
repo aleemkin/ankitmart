@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import type { LatLng } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
+import { currentPosition } from "@/lib/geolocation.ts";
 
 /**
  * The customer moves the map until the pin in the middle is on their door. Free OpenStreetMap
@@ -15,32 +16,23 @@ export default function AddressMap({
   onChange,
 }: {
   value: LatLng;
-  onChange: (position: LatLng, how: "moved" | "located") => void;
+  onChange: (position: LatLng) => void;
 }) {
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState<string>();
   const [target, setTarget] = useState<LatLng>();
 
-  const locate = () => {
-    if (!navigator.geolocation) {
-      setLocateError("This browser can't find your location. Move the map instead.");
-      return;
-    }
+  const locate = async () => {
     setLocating(true);
     setLocateError(undefined);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const here = { lat: position.coords.latitude, lng: position.coords.longitude };
-        setTarget(here);
-        onChange(here, "located");
-        setLocating(false);
-      },
-      () => {
-        setLocateError("Couldn't get your location. Allow location access, or move the map.");
-        setLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 15_000 },
-    );
+    try {
+      const here = await currentPosition({ enableHighAccuracy: true });
+      setTarget(here);
+      onChange(here);
+    } catch (e) {
+      setLocateError(`${(e as Error).message} You can also move the map.`);
+    }
+    setLocating(false);
   };
 
   return (
@@ -52,7 +44,7 @@ export default function AddressMap({
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             maxZoom={19}
           />
-          <FollowCenter onMove={(p) => onChange(p, "moved")} />
+          <FollowCenter onMove={onChange} />
           <FlyTo target={target} />
         </MapContainer>
         {/* The pin stays in the middle; the map moves under it. */}
@@ -61,7 +53,7 @@ export default function AddressMap({
           className="pointer-events-none absolute top-1/2 left-1/2 z-[1000] size-10 -translate-x-1/2 -translate-y-full fill-primary text-white drop-shadow-md"
         />
       </div>
-      <Button type="button" variant="outline" onClick={locate} disabled={locating}>
+      <Button type="button" variant="outline" onClick={() => void locate()} disabled={locating}>
         <LocateFixed className="size-5" aria-hidden />
         {locating ? "Finding you…" : "Use my current location"}
       </Button>

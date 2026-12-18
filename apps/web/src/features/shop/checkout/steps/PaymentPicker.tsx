@@ -1,6 +1,7 @@
 import { Banknote, Smartphone } from "lucide-react";
 import type { PaymentMethod, Settings } from "#shared";
 import { formatPaise } from "#shared";
+import { methodOffered } from "../../payment-methods.ts";
 import { Choice } from "./Step.tsx";
 
 export const placeLabel = (method: PaymentMethod | undefined, total: number | undefined) =>
@@ -44,6 +45,3 @@ export function PaymentPicker({
     </div>
   );
 }
-
-export const methodOffered = (method: PaymentMethod, settings: Settings) =>
-  method === "upi" ? settings.upiEnabled && Boolean(settings.upiVpa) : settings.codEnabled;

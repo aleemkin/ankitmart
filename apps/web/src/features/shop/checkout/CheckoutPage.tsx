@@ -16,10 +16,11 @@ import { useDeliveryOptions } from "../cart/queries.ts";
 import { deliveryLocation } from "../location/location.ts";
 import { checkPincode } from "../location/queries.ts";
 import { usePlaceOrder } from "../orders/queries.ts";
+import { methodOffered } from "../payment-methods.ts";
 import { keys, useSettings } from "../queries.ts";
 import { AddressPicker } from "./steps/AddressPicker.tsx";
 import { DeliveryPicker, firstChoice, isStillOffered } from "./steps/DeliveryPicker.tsx";
-import { methodOffered, PaymentPicker, placeLabel } from "./steps/PaymentPicker.tsx";
+import { PaymentPicker, placeLabel } from "./steps/PaymentPicker.tsx";
 import { Step } from "./steps/Step.tsx";
 
 export function CheckoutPage() {

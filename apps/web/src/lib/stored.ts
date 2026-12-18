@@ -51,5 +51,5 @@ export function storedValue<T>(key: string, fallback: T, isValid: (value: unknow
 
   const use = () => useSyncExternalStore(subscribe, read, () => fallback);
 
-  return { get: read, set, subscribe, use };
+  return { get: read, set, use };
 }

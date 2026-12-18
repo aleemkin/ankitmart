@@ -14,13 +14,11 @@ const isLocation = (value: unknown): value is DeliveryLocation | null =>
     /^[1-9]\d{5}$/.test((value as DeliveryLocation).pincode) &&
     typeof (value as DeliveryLocation).area === "string");
 
-const store = storedValue<DeliveryLocation | null>("am_location", null, isLocation);
-
-export const deliveryLocation = {
-  get: store.get,
-  set: (location: DeliveryLocation | null) => store.set(location),
-  use: store.use,
-};
+export const deliveryLocation = storedValue<DeliveryLocation | null>(
+  "am_location",
+  null,
+  isLocation,
+);
 
 // ── The "Set your location" dialog, which any button can open ───────────────────────────────
 
