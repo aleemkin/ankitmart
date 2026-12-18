@@ -9,6 +9,7 @@ import type {
   ProductQuery,
   ServedAreaList,
   Slot as SlotDto,
+  Variant,
 } from "#shared";
 import { notFound } from "../../lib/errors.ts";
 import { escapeRegex, iso } from "../../lib/mongo.ts";
@@ -26,6 +27,7 @@ import {
   type ProductDoc,
   Slot,
   type SlotDoc,
+  type VariantDoc,
 } from "./catalog.models.ts";
 
 // ── What the client receives ─────────────────────────────────────────────────────────────────
@@ -39,6 +41,15 @@ export const toCategory = (c: CategoryDoc): CategoryDto => ({
   isActive: c.isActive,
 });
 
+const toVariant = ({ _id, label, mrp, price, stock, isActive }: VariantDoc): Variant => ({
+  id: String(_id),
+  label,
+  mrp,
+  price,
+  stock,
+  isActive,
+});
+
 /** A product as customers see it: only its active variants. */
 export const toProduct = (p: ProductDoc): ProductDto => ({
   id: String(p._id),
@@ -47,28 +58,12 @@ export const toProduct = (p: ProductDoc): ProductDto => ({
   description: p.description,
   categoryId: String(p.categoryId),
   images: p.imageIds.map(productImage),
-  variants: p.variants
-    .filter((v) => v.isActive)
-    .map((v) => ({
-      id: String(v._id),
-      label: v.label,
-      mrp: v.mrp,
-      price: v.price,
-      stock: v.stock,
-      isActive: v.isActive,
-    })),
+  variants: p.variants.filter((v) => v.isActive).map(toVariant),
 });
 
 export const toAdminProduct = (p: ProductDoc): AdminProduct => ({
   ...toProduct(p),
-  variants: p.variants.map((v) => ({
-    id: String(v._id),
-    label: v.label,
-    mrp: v.mrp,
-    price: v.price,
-    stock: v.stock,
-    isActive: v.isActive,
-  })),
+  variants: p.variants.map(toVariant),
   pincodes: p.pincodes,
   isActive: p.isActive,
   createdAt: iso(p.createdAt),
@@ -78,11 +73,11 @@ export const toAdminProduct = (p: ProductDoc): AdminProduct => ({
 export const toBanner = (b: BannerDoc): BannerDto => ({
   id: String(b._id),
   image: singleImage(b.imageId),
-  ...(b.title && { title: b.title }),
+  title: b.title || undefined,
   sortOrder: b.sortOrder,
   isActive: b.isActive,
-  ...(b.startsAt && { startsAt: iso(b.startsAt) }),
-  ...(b.endsAt && { endsAt: iso(b.endsAt) }),
+  startsAt: b.startsAt && iso(b.startsAt),
+  endsAt: b.endsAt && iso(b.endsAt),
 });
 
 export const toSlot = (s: SlotDoc): SlotDto => ({
@@ -100,16 +95,8 @@ export async function isServed(code: string): Promise<boolean> {
 
 /** Every area the shop delivers to, by name. */
 export async function servedAreas(): Promise<ServedAreaList> {
-  const pincodes = await Pincode.find({ isActive: true }, { code: 1, area: 1, pin: 1 })
-    .sort({ area: 1, code: 1 })
-    .lean();
-  return {
-    items: pincodes.map((p) => ({
-      code: p.code,
-      area: p.area,
-      pin: p.pin ? { lat: p.pin.lat, lng: p.pin.lng } : null,
-    })),
-  };
+  const items = await Pincode.find({ isActive: true }).sort({ area: 1, code: 1 }).lean();
+  return { items: items.map((p) => ({ ...p, pin: p.pin ?? null })) };
 }
 
 export async function checkPincode(code: string): Promise<PincodeCheck> {

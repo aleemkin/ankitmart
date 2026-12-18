@@ -1,4 +1,5 @@
 import { type QueryFilter, Types } from "mongoose";
+import type { z } from "zod";
 import type {
   AdminProductQuery,
   BannerInput,
@@ -9,7 +10,7 @@ import type {
   StockAdjustBody,
   UpdatePincodeBody,
 } from "#shared";
-import { AppError, badRequest, conflict, notFound } from "../../lib/errors.ts";
+import { badRequest, conflict, notFound, refused } from "../../lib/errors.ts";
 import {
   escapeRegex,
   inTransaction,
@@ -32,6 +33,9 @@ import {
   type SlotDoc,
 } from "./catalog.models.ts";
 import { productsByName } from "./catalog.service.ts";
+
+/** A product form after validation, with its defaults filled in. */
+type ProductForm = z.output<typeof ProductInput>;
 
 // ── Pincodes ─────────────────────────────────────────────────────────────────────────────────
 
@@ -108,36 +112,49 @@ export async function getProductById(id: Types.ObjectId): Promise<ProductDoc> {
   return product;
 }
 
-async function checkProductInput(input: ProductInput): Promise<void> {
+async function checkProductInput(input: ProductForm): Promise<void> {
   if (!(await Category.exists({ _id: input.categoryId }))) {
     throw badRequest("Choose a category that exists");
   }
-  if (input.imageIds?.length) await assertImages(input.imageIds, "product");
+  await assertImages(input.imageIds, "product");
   const known = await Pincode.countDocuments({ code: { $in: input.pincodes } });
   if (known !== new Set(input.pincodes).size)
     throw badRequest("One of the pincodes isn't in the list");
 }
 
-export async function createProduct(input: ProductInput): Promise<ProductDoc> {
+/** The fields the form saves as they are, for a new product and an existing one. */
+const productFields = (input: ProductForm) => ({
+  name: input.name,
+  description: input.description,
+  categoryId: input.categoryId,
+  imageIds: input.imageIds,
+  pincodes: [...new Set(input.pincodes)],
+  isActive: input.isActive,
+});
+
+const newVariant = ({
+  label,
+  mrp,
+  price,
+  isActive,
+  stock = 0,
+}: ProductForm["variants"][number]) => ({
+  label,
+  mrp,
+  price,
+  isActive,
+  stock,
+});
+
+export async function createProduct(input: ProductForm): Promise<ProductDoc> {
   await checkProductInput(input);
   const slug = input.slug ?? (await uniqueSlug(slugify(input.name), productSlugTaken));
   return saveUnique("This link name is already used by another product", async () =>
     (
       await Product.create({
-        name: input.name,
+        ...productFields(input),
         slug,
-        description: input.description ?? "",
-        categoryId: input.categoryId,
-        imageIds: input.imageIds ?? [],
-        pincodes: [...new Set(input.pincodes)],
-        isActive: input.isActive ?? true,
-        variants: input.variants.map((v) => ({
-          label: v.label,
-          mrp: v.mrp,
-          price: v.price,
-          isActive: v.isActive ?? true,
-          stock: v.stock ?? 0,
-        })),
+        variants: input.variants.map(newVariant),
       })
     ).toObject(),
   );
@@ -148,7 +165,7 @@ export async function createProduct(input: ProductInput): Promise<ProductDoc> {
  * prices and on/off switch updated, field by field, so an order placed while the admin was
  * editing keeps its stock change. Variants are never deleted, only switched off.
  */
-export async function updateProduct(id: Types.ObjectId, input: ProductInput): Promise<ProductDoc> {
+export async function updateProduct(id: Types.ObjectId, input: ProductForm): Promise<ProductDoc> {
   await checkProductInput(input);
 
   await saveUnique("This link name is already used by another product", () =>
@@ -158,39 +175,24 @@ export async function updateProduct(id: Types.ObjectId, input: ProductInput): Pr
       const existingIds = new Set(product.variants.map((v) => String(v._id)));
 
       const set: Record<string, unknown> = {
-        name: input.name,
-        description: input.description ?? "",
-        categoryId: input.categoryId,
-        imageIds: input.imageIds ?? [],
-        pincodes: [...new Set(input.pincodes)],
-        isActive: input.isActive ?? true,
+        ...productFields(input),
         ...(input.slug && { slug: input.slug }),
       };
       const arrayFilters: Record<string, Types.ObjectId>[] = [];
-      const added: Omit<ProductDoc["variants"][number], "_id">[] = [];
-
       input.variants.forEach((v, i) => {
-        if (!v.id) {
-          added.push({
-            label: v.label,
-            mrp: v.mrp,
-            price: v.price,
-            isActive: v.isActive ?? true,
-            stock: v.stock ?? 0,
-          });
-          return;
-        }
+        if (!v.id) return;
         if (!existingIds.has(v.id))
           throw badRequest("One of the sizes doesn't belong to this product");
         const at = `variants.$[v${i}]`;
         set[`${at}.label`] = v.label;
         set[`${at}.mrp`] = v.mrp;
         set[`${at}.price`] = v.price;
-        set[`${at}.isActive`] = v.isActive ?? true;
+        set[`${at}.isActive`] = v.isActive;
         arrayFilters.push({ [`v${i}._id`]: new Types.ObjectId(v.id) });
       });
 
       await Product.updateOne({ _id: id }, { $set: set }, { arrayFilters, session });
+      const added = input.variants.filter((v) => !v.id).map(newVariant);
       if (added.length) {
         await Product.updateOne(
           { _id: id },
@@ -212,36 +214,29 @@ export async function adjustStock(
   variantId: Types.ObjectId,
   body: StockAdjustBody,
 ): Promise<number> {
-  const updated = body.setToZero
-    ? await Product.findOneAndUpdate(
-        { _id: productId, "variants._id": variantId },
-        { $set: { "variants.$[v].stock": 0 } },
-        { arrayFilters: [{ "v._id": variantId }], returnDocument: "after", lean: true },
-      )
-    : await Product.findOneAndUpdate(
-        {
-          _id: productId,
-          // Only where the result stays at 0 or more.
-          variants: {
-            $elemMatch: { _id: variantId, stock: { $gte: Math.max(0, -(body.change ?? 0)) } },
-          },
-        },
-        { $inc: { "variants.$[v].stock": body.change ?? 0 } },
-        { arrayFilters: [{ "v._id": variantId }], returnDocument: "after", lean: true },
-      );
+  const change = body.change ?? 0;
+  const stockIn = (product: ProductDoc) =>
+    product.variants.find((v) => v._id.equals(variantId))?.stock ?? 0;
 
-  if (!updated) {
-    const product = await Product.findOne({ _id: productId, "variants._id": variantId }).lean();
-    if (!product) throw notFound("Product");
-    const stock = product.variants.find((v) => v._id.equals(variantId))?.stock ?? 0;
-    throw new AppError(
-      409,
-      "INVALID_STATE",
-      `Only ${stock} in stock, so you can't remove that many`,
-    );
-  }
-  const variant = updated.variants.find((v) => v._id.equals(variantId));
-  return variant?.stock ?? 0;
+  const updated = await Product.findOneAndUpdate(
+    {
+      _id: productId,
+      // Only where the result stays at 0 or more.
+      variants: { $elemMatch: { _id: variantId, stock: { $gte: Math.max(0, -change) } } },
+    },
+    body.setToZero
+      ? { $set: { "variants.$[v].stock": 0 } }
+      : { $inc: { "variants.$[v].stock": change } },
+    { arrayFilters: [{ "v._id": variantId }], returnDocument: "after", lean: true },
+  );
+  if (updated) return stockIn(updated);
+
+  const product = await Product.findOne({ _id: productId, "variants._id": variantId }).lean();
+  if (!product) throw notFound("Product");
+  throw refused(
+    "INVALID_STATE",
+    `Only ${stockIn(product)} in stock, so you can't remove that many`,
+  );
 }
 
 const productSlugTaken = async (slug: string) => Boolean(await Product.exists({ slug }));
@@ -259,25 +254,11 @@ export async function createBanner(input: BannerInput): Promise<BannerDoc> {
 
 export async function updateBanner(id: Types.ObjectId, input: BannerInput): Promise<BannerDoc> {
   await assertImages([input.imageId], "banner");
-  const { startsAt, endsAt, title, ...rest } = input;
-  const banner = await Banner.findByIdAndUpdate(
-    id,
-    {
-      $set: {
-        ...rest,
-        ...(title && { title }),
-        ...(startsAt && { startsAt }),
-        ...(endsAt && { endsAt }),
-      },
-      // Clearing a field in the form removes it.
-      $unset: {
-        ...(!title && { title: "" }),
-        ...(!startsAt && { startsAt: "" }),
-        ...(!endsAt && { endsAt: "" }),
-      },
-    },
-    { returnDocument: "after", lean: true },
-  );
+  // The whole banner is replaced, so a field cleared in the form is removed.
+  const banner = await Banner.findOneAndReplace({ _id: id }, input, {
+    returnDocument: "after",
+    lean: true,
+  });
   if (!banner) throw notFound("Banner");
   return banner;
 }

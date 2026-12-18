@@ -35,10 +35,12 @@ export const PincodeCheck = z
   .meta({ id: "PincodeCheck" });
 export type PincodeCheck = z.infer<typeof PincodeCheck>;
 
+const AreaName = z.string().trim().min(2, "Enter the area name").max(60);
+
 export const CreatePincodeBody = z
   .object({
     code: PincodeCode,
-    area: z.string().trim().min(2, "Enter the area name").max(60),
+    area: AreaName,
     /** Add the new pincode to every existing product, or to none. */
     addToAllProducts: z.boolean(),
   })
@@ -47,7 +49,7 @@ export type CreatePincodeBody = z.infer<typeof CreatePincodeBody>;
 
 export const UpdatePincodeBody = z
   .object({
-    area: z.string().trim().min(2).max(60),
+    area: AreaName,
     isActive: z.boolean(),
     pin: LatLng.nullable(),
   })

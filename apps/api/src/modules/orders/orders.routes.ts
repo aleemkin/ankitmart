@@ -14,16 +14,10 @@ import { orderLimit } from "../../lib/rate-limit.ts";
 import { ById, defineRoute } from "../../lib/route.ts";
 import { trackOrder } from "../admin/location.service.ts";
 import { placeOrder, quoteCart } from "./checkout.service.ts";
-import { toOrders } from "./order.mapper.ts";
-import { cancelMyOrder, getMyOrder, listMyOrders, submitUpiPayment } from "./orders.service.ts";
+import { toOrder, toOrders } from "./order.mapper.ts";
+import { cancelOrder, getMyOrder, listMyOrders, submitUpiPayment } from "./orders.service.ts";
 
 export const ordersRouter = Router();
-
-const one = async (order: Parameters<typeof toOrders>[0][number]) => {
-  const [result] = await toOrders([order]);
-  if (!result) throw new Error("Order wasn't mapped");
-  return result;
-};
 
 defineRoute(ordersRouter, {
   method: "post",
@@ -45,7 +39,7 @@ defineRoute(ordersRouter, {
   body: PlaceOrderBody,
   response: Order,
   status: 201,
-  handler: async ({ auth, body }) => one((await placeOrder(auth.userId, body)).order),
+  handler: async ({ auth, body }) => toOrder(await placeOrder(auth.userId, body)),
 });
 
 defineRoute(ordersRouter, {
@@ -70,7 +64,7 @@ defineRoute(ordersRouter, {
   auth: "user",
   params: ById,
   response: Order,
-  handler: async ({ auth, params }) => one(await getMyOrder(auth.userId, params.id)),
+  handler: async ({ auth, params }) => toOrder(await getMyOrder(auth.userId, params.id)),
 });
 
 defineRoute(ordersRouter, {
@@ -83,7 +77,7 @@ defineRoute(ordersRouter, {
   body: SubmitPaymentBody,
   response: Order,
   handler: async ({ auth, params, body }) =>
-    one(await submitUpiPayment(auth.userId, params.id, body.utr)),
+    toOrder(await submitUpiPayment(auth.userId, params.id, body.utr)),
 });
 
 defineRoute(ordersRouter, {
@@ -96,7 +90,7 @@ defineRoute(ordersRouter, {
   body: CancelOrderBody,
   response: Order,
   handler: async ({ auth, params, body }) =>
-    one(await cancelMyOrder(auth.userId, params.id, body.reason)),
+    toOrder(await cancelOrder({ _id: params.id, userId: auth.userId }, "customer", body.reason)),
 });
 
 defineRoute(ordersRouter, {

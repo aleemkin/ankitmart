@@ -196,12 +196,9 @@ async function whyNotOrderable(
  * saved. If anything fails, no stock is taken. The same idempotency key returns the same order,
  * so a double tap or a retry after a network error never orders twice.
  */
-export async function placeOrder(
-  userId: Types.ObjectId,
-  body: PlaceOrderBody,
-): Promise<{ order: OrderDoc; created: boolean }> {
+export async function placeOrder(userId: Types.ObjectId, body: PlaceOrderBody): Promise<OrderDoc> {
   const existing = await findByIdempotencyKey(body.idempotencyKey, userId);
-  if (existing) return { order: existing, created: false };
+  if (existing) return existing;
 
   const settings = await getSettings();
   if (!settings.storeOpen) {
@@ -299,12 +296,12 @@ export async function placeOrder(
       });
 
       await notifyAdmin("new_order", order);
-      return { order, created: true };
+      return order;
     } catch (err) {
       // The same checkout was sent twice at the same moment: return the order that won.
       if (isDuplicateKey(err, "idempotencyKey")) {
         const winner = await findByIdempotencyKey(body.idempotencyKey, userId);
-        if (winner) return { order: winner, created: false };
+        if (winner) return winner;
       }
       // Two orders drew the same order number (very rare): draw again.
       if (isDuplicateKey(err, "orderNo") && attempt < 5) continue;

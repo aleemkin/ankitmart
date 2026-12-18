@@ -52,7 +52,7 @@ export const toAddress = (a: AddressDoc): AddressDto => ({
   name: a.name,
   phone: a.phone,
   line1: a.line1,
-  ...(a.landmark && { landmark: a.landmark }),
+  landmark: a.landmark || undefined,
   pincode: a.pincode,
   location: fromGeoPoint(a.location),
   isDefault: a.isDefault,

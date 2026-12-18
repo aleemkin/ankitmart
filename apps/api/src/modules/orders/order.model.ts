@@ -1,10 +1,11 @@
 import { model, Schema, type Types } from "mongoose";
-import type {
+import {
   CollectedVia,
   DeliveryType,
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
+  RefundStatus,
 } from "#shared";
 import { type GeoPoint, geoPointSchema } from "../users/address.model.ts";
 
@@ -23,7 +24,7 @@ export interface OrderItemDoc {
 export interface StatusChangeDoc {
   status: OrderStatus;
   at: Date;
-  by: "customer" | "admin" | "system";
+  by: "customer" | "admin";
   note?: string;
 }
 
@@ -56,7 +57,7 @@ export interface OrderDoc {
     status: PaymentStatus;
     utr?: string;
     collectedVia?: CollectedVia;
-    refund?: { status: "pending" | "done"; doneAt?: Date; note?: string };
+    refund?: { status: RefundStatus; doneAt?: Date; note?: string };
   };
   status: OrderStatus;
   statusHistory: StatusChangeDoc[];
@@ -96,7 +97,7 @@ const orderSchema = new Schema<OrderDoc>(
     pincode: { type: String, required: true },
     deliveryDate: { type: String, required: true },
     delivery: {
-      type: { type: String, enum: ["slot", "express"], required: true },
+      type: { type: String, enum: DeliveryType.options, required: true },
       slot: {
         type: new Schema({ date: String, label: String, startTime: String }, { _id: false }),
         default: undefined,
@@ -104,33 +105,25 @@ const orderSchema = new Schema<OrderDoc>(
     },
     amounts: { subtotal: money, deliveryFee: money, expressFee: money, total: money },
     payment: {
-      method: { type: String, enum: ["cod", "upi"], required: true },
-      status: {
-        type: String,
-        enum: ["pending", "submitted", "verified", "rejected", "collected"],
-        required: true,
-      },
+      method: { type: String, enum: PaymentMethod.options, required: true },
+      status: { type: String, enum: PaymentStatus.options, required: true },
       utr: { type: String },
-      collectedVia: { type: String, enum: ["cash", "upi"] },
+      collectedVia: { type: String, enum: CollectedVia.options },
       refund: {
         type: new Schema(
-          { status: { type: String, enum: ["pending", "done"] }, doneAt: Date, note: String },
+          { status: { type: String, enum: RefundStatus.options }, doneAt: Date, note: String },
           { _id: false },
         ),
         default: undefined,
       },
     },
-    status: {
-      type: String,
-      enum: ["placed", "confirmed", "packed", "out_for_delivery", "delivered", "cancelled"],
-      required: true,
-    },
+    status: { type: String, enum: OrderStatus.options, required: true },
     statusHistory: [
       {
         _id: false,
         status: { type: String, required: true },
         at: { type: Date, required: true },
-        by: { type: String, enum: ["customer", "admin", "system"], required: true },
+        by: { type: String, enum: ["customer", "admin"], required: true },
         note: { type: String },
       },
     ],

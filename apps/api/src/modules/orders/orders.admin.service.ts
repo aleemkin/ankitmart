@@ -1,5 +1,12 @@
 import type { QueryFilter, Types } from "mongoose";
-import type { AdminOrderQuery, AdminStatusBody, CollectedVia, OrderStatus } from "#shared";
+import {
+  type AdminOrderQuery,
+  type AdminStatusBody,
+  type CollectedVia,
+  OPEN_STATUSES,
+  type OrderStatus,
+  UPI_SENT,
+} from "#shared";
 import { invalidField, notFound, refused } from "../../lib/errors.ts";
 import { findPage, type Paged } from "../../lib/pagination.ts";
 import { istDate } from "../../lib/time.ts";
@@ -8,7 +15,6 @@ import { Order, type OrderDoc } from "./order.model.ts";
 import { cancelOrder } from "./orders.service.ts";
 
 const invalid = (message: string) => refused("INVALID_STATE", message);
-const OPEN: OrderStatus[] = ["placed", "confirmed", "packed", "out_for_delivery"];
 
 export async function getOrder(id: Types.ObjectId): Promise<OrderDoc> {
   const order = await Order.findById(id).lean();
@@ -28,7 +34,10 @@ export async function listOrders(query: AdminOrderQuery): Promise<Paged<OrderDoc
  * Express orders come first, then the rest by slot time.
  */
 export async function todaysDeliveries(): Promise<OrderDoc[]> {
-  const orders = await Order.find({ status: { $in: OPEN }, deliveryDate: { $lte: istDate() } })
+  const orders = await Order.find({
+    status: { $in: OPEN_STATUSES },
+    deliveryDate: { $lte: istDate() },
+  })
     .sort({ createdAt: 1 })
     .limit(500)
     .lean();
@@ -77,14 +86,13 @@ export async function markDelivered(
   collectedVia: CollectedVia | undefined,
 ): Promise<OrderDoc> {
   const current = await getOrder(id);
-  const paidOnline =
-    current.payment.status === "verified" || current.payment.status === "submitted";
+  const paidOnline = UPI_SENT.includes(current.payment.status);
   if (!paidOnline && !collectedVia) {
     throw invalidField("collectedVia", "Choose how the money was collected");
   }
 
   const order = await Order.findOneAndUpdate(
-    { _id: id, status: { $in: OPEN } },
+    { _id: id, status: { $in: OPEN_STATUSES } },
     {
       $set: {
         status: "delivered",

@@ -1,5 +1,5 @@
 import type { Types } from "mongoose";
-import { CUSTOMER_CANCELLABLE, type OrderStatus } from "#shared";
+import { CUSTOMER_CANCELLABLE, OPEN_STATUSES, UPI_SENT } from "#shared";
 import { notFound, refused } from "../../lib/errors.ts";
 import { inTransaction, isDuplicateKey } from "../../lib/mongo.ts";
 import { findPage } from "../../lib/pagination.ts";
@@ -21,8 +21,8 @@ export async function getMyOrder(
 }
 
 /**
- * Saves the UPI reference (UTR) the customer submits. Only once per order, while the payment
- * is still pending. One UTR can pay for only one order.
+ * Saves the UPI reference the customer submits. Only once per order, while
+ * the payment is still pending. One UTR can pay for only one order.
  */
 export async function submitUpiPayment(
   userId: Types.ObjectId,
@@ -47,7 +47,9 @@ export async function submitUpiPayment(
         "payment.status": "pending",
         status: { $ne: "cancelled" },
       },
-      { $set: { "payment.status": "submitted", "payment.utr": utr } },
+      {
+        $set: { "payment.status": "submitted", "payment.utr": utr },
+      },
       { returnDocument: "after", lean: true },
     );
   } catch (err) {
@@ -63,9 +65,6 @@ export async function submitUpiPayment(
 }
 
 // ── Cancelling ───────────────────────────────────────────────────────────────────────────────
-/** Statuses an order can still be cancelled from by the admin. */
-const NOT_FINAL: OrderStatus[] = ["placed", "confirmed", "packed", "out_for_delivery"];
-
 /**
  * Cancels the order once, in one transaction: puts its items back in stock and, if the
  * customer sent a UPI payment, marks a refund as due. A second cancel finds nothing to change.
@@ -75,7 +74,7 @@ export async function cancelOrder(
   by: StatusChangeDoc["by"],
   reason: string | undefined,
 ): Promise<OrderDoc> {
-  const allowed = by === "customer" ? CUSTOMER_CANCELLABLE : NOT_FINAL;
+  const allowed = by === "customer" ? CUSTOMER_CANCELLABLE : OPEN_STATUSES;
 
   const cancelled = await inTransaction(async (session) => {
     const order = await Order.findOneAndUpdate(
@@ -103,8 +102,7 @@ export async function cancelOrder(
       );
     }
 
-    const paidByUpi = order.payment.status === "submitted" || order.payment.status === "verified";
-    if (!paidByUpi) return order;
+    if (!UPI_SENT.includes(order.payment.status)) return order;
     return Order.findByIdAndUpdate(
       order._id,
       { $set: { "payment.refund": { status: "pending" } } },
@@ -129,6 +127,3 @@ export async function cancelOrder(
   else await notifyCustomer(cancelled, "cancelled");
   return cancelled;
 }
-
-export const cancelMyOrder = (userId: Types.ObjectId, orderId: Types.ObjectId, reason?: string) =>
-  cancelOrder({ _id: orderId, userId }, "customer", reason);
