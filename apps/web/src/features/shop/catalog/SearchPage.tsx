@@ -12,7 +12,7 @@ export function SearchPage() {
   const q = (params.get("q") ?? "").trim();
   // The same query the results list makes (shared, not repeated); nothing to ask without a word.
   const results = useProducts({ q }, Boolean(q));
-  const noResults = Boolean(q) && results.data?.pages[0]?.total === 0;
+  const noResults = Boolean(q) && results.data?.total === 0;
 
   return (
     <Page className="grid gap-4">

@@ -2,10 +2,9 @@ import { CheckCircle2, Clock, PackageX, PartyPopper, RotateCcw, XCircle, Zap } f
 import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { toast } from "sonner";
-import type { Order } from "#shared";
-import { formatPaise } from "#shared";
+import { formatPaise, type Order } from "#shared";
 import { Page, PageHeader } from "@/components/page.tsx";
-import { EmptyState, LoadError, Notice, PageSpinner } from "@/components/states.tsx";
+import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,9 +31,8 @@ export function OrderPage() {
   const query = useOrder(id);
   const justPlaced = (useLocation().state as { placed?: boolean } | null)?.placed;
 
-  if (query.isPending) return <PageSpinner />;
-  if (query.isError) {
-    return query.error.status === 404 ? (
+  if (query.error?.status === 404) {
+    return (
       <EmptyState
         icon={PackageX}
         art="empty-box"
@@ -47,10 +45,9 @@ export function OrderPage() {
       >
         It may belong to another account, or the link is incomplete.
       </EmptyState>
-    ) : (
-      <LoadError error={query.error} onRetry={() => void query.refetch()} />
     );
   }
+  if (!query.data) return <QueryState query={query} />;
   const order = query.data;
   const awaitingUpi =
     order.payment.method === "upi" &&

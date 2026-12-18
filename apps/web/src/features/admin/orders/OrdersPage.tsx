@@ -1,7 +1,7 @@
 import { Inbox, X } from "lucide-react";
 import { useSearchParams } from "react-router";
-import { ORDER_STATUSES, type OrderStatus } from "#shared";
-import { EmptyState, LoadError, PageSpinner } from "@/components/states.tsx";
+import { ORDER_STATUSES } from "#shared";
+import { EmptyState, QueryState, ShowMore } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { plural } from "@/lib/format.ts";
@@ -14,9 +14,7 @@ import { useAdminOrders } from "./queries.ts";
 export function OrdersPage() {
   // Filters live in the address, so Back returns to the same list.
   const [params, setParams] = useSearchParams();
-  const status = (ORDER_STATUSES as readonly string[]).includes(params.get("status") ?? "")
-    ? (params.get("status") as OrderStatus)
-    : undefined;
+  const status = ORDER_STATUSES.find((s) => s === params.get("status"));
   const date = params.get("date") ?? undefined;
   const query = useAdminOrders({ status, date });
 
@@ -26,13 +24,10 @@ export function OrdersPage() {
     else next.delete(key);
     setParams(next, { replace: true });
   };
-  const orders = query.data?.pages.flatMap((p) => p.items) ?? [];
+  const orders = query.data?.items ?? [];
 
   return (
-    <AdminPage
-      title="Orders"
-      subtitle={query.data ? plural(query.data.pages[0]?.total ?? 0, "order") : undefined}
-    >
+    <AdminPage title="Orders" subtitle={query.data && plural(query.data.total, "order")}>
       <div className="grid gap-3">
         <fieldset className="-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 pb-1">
           <legend className="sr-only">Status</legend>
@@ -77,31 +72,20 @@ export function OrdersPage() {
         </div>
       </div>
 
-      {query.isPending ? (
-        <PageSpinner />
-      ) : query.isError ? (
-        <LoadError error={query.error} onRetry={() => void query.refetch()} />
-      ) : orders.length === 0 ? (
-        <EmptyState icon={Inbox} art="empty-box" title="No orders here" />
-      ) : (
-        <ul className="grid gap-3">
-          {orders.map((order) => (
-            <li key={order.id}>
-              <AdminOrderCard order={order} actions={false} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {query.hasNextPage && (
-        <Button
-          variant="outline"
-          className="justify-self-center"
-          disabled={query.isFetchingNextPage}
-          onClick={() => void query.fetchNextPage()}
-        >
-          {query.isFetchingNextPage ? "Loading…" : "Show more"}
-        </Button>
-      )}
+      <QueryState query={query}>
+        {orders.length === 0 ? (
+          <EmptyState icon={Inbox} art="empty-box" title="No orders here" />
+        ) : (
+          <ul className="grid gap-3">
+            {orders.map((order) => (
+              <li key={order.id}>
+                <AdminOrderCard order={order} actions={false} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </QueryState>
+      <ShowMore query={query} />
     </AdminPage>
   );
 }

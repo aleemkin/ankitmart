@@ -2,7 +2,7 @@ import { Search, Users } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { toast } from "sonner";
 import type { Customer } from "#shared";
-import { EmptyState, LoadError, PageSpinner } from "@/components/states.tsx";
+import { EmptyState, QueryState, ShowMore } from "@/components/states.tsx";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,13 +25,10 @@ export function CustomersPage() {
   const [q, setQ] = useState("");
   const search = useDeferredValue(q.trim());
   const query = useCustomers(search);
-  const customers = query.data?.pages.flatMap((p) => p.items) ?? [];
+  const customers = query.data?.items ?? [];
 
   return (
-    <AdminPage
-      title="Customers"
-      subtitle={query.data ? plural(query.data.pages[0]?.total ?? 0, "customer") : undefined}
-    >
+    <AdminPage title="Customers" subtitle={query.data && plural(query.data.total, "customer")}>
       <div className="relative">
         <Search
           className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground"
@@ -46,49 +43,36 @@ export function CustomersPage() {
           onChange={(e) => setQ(e.target.value)}
         />
       </div>
-      {query.isPending ? (
-        <PageSpinner />
-      ) : query.isError ? (
-        <LoadError error={query.error} onRetry={() => void query.refetch()} />
-      ) : customers.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          art={search ? "no-results" : "empty-box"}
-          title={search ? "No customers match" : "No customers yet"}
-        />
-      ) : (
-        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
-          {customers.map((c) => (
-            <li key={c.id} className="flex items-center gap-3 p-3">
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 font-semibold">
-                  {c.name || "No name yet"}
-                  {c.isBlocked && <Badge variant="destructive">Blocked</Badge>}
-                </p>
-                <p className="tabular text-sm text-muted-foreground">
-                  <a href={`tel:${c.phone}`} className="underline-offset-2 hover:underline">
-                    {formatPhone(c.phone)}
-                  </a>
-                  {" · "}
-                  {c.orderCount} {c.orderCount === 1 ? "order" : "orders"} · since{" "}
-                  {formatDate(c.createdAt)}
-                </p>
-              </div>
-              <BlockButton customer={c} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {query.hasNextPage && (
-        <Button
-          variant="outline"
-          className="justify-self-center"
-          disabled={query.isFetchingNextPage}
-          onClick={() => void query.fetchNextPage()}
-        >
-          {query.isFetchingNextPage ? "Loading…" : "Show more"}
-        </Button>
-      )}
+      <QueryState query={query}>
+        {customers.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            art={search ? "no-results" : "empty-box"}
+            title={search ? "No customers match" : "No customers yet"}
+          />
+        ) : (
+          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+            {customers.map((c) => (
+              <li key={c.id} className="flex items-center gap-3 p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 font-semibold">
+                    {c.name || "No name yet"}
+                    {c.isBlocked && <Badge variant="destructive">Blocked</Badge>}
+                  </p>
+                  <p className="tabular text-sm text-muted-foreground">
+                    <a href={`tel:${c.phone}`} className="underline-offset-2 hover:underline">
+                      {formatPhone(c.phone)}
+                    </a>
+                    {` · ${plural(c.orderCount, "order")} · since ${formatDate(c.createdAt)}`}
+                  </p>
+                </div>
+                <BlockButton customer={c} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </QueryState>
+      <ShowMore query={query} />
     </AdminPage>
   );
 }

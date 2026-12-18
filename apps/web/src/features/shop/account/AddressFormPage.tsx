@@ -8,7 +8,7 @@ import { AddressInput, type LatLng } from "#shared";
 import { applyFieldErrors, Field } from "@/components/field.tsx";
 import { Page, PageHeader } from "@/components/page.tsx";
 import { PrefixedInput } from "@/components/prefixed-input.tsx";
-import { LoadError, Notice, PageSpinner } from "@/components/states.tsx";
+import { LoadError, Notice, PageSpinner, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -33,9 +33,8 @@ export function AddressFormPage() {
   const { id } = useParams();
   const addresses = useAddresses();
   const me = useMe();
-  if (addresses.isPending || me.isPending) return <PageSpinner />;
-  if (addresses.isError)
-    return <LoadError error={addresses.error} onRetry={() => void addresses.refetch()} />;
+  if (!addresses.data) return <QueryState query={addresses} />;
+  if (me.isPending) return <PageSpinner />;
 
   const existing = id ? addresses.data.items.find((a) => a.id === id) : undefined;
   if (id && !existing) return <LoadError error={new Error("This address was not found.")} />;

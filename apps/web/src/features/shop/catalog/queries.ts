@@ -1,6 +1,7 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { BannerList, CategoryList, Product, ProductPage } from "#shared";
 import { api } from "@/lib/api.ts";
+import { usePagedQuery } from "@/lib/query.ts";
 import { deliveryLocation } from "../location/location.ts";
 import { keys } from "../queries.ts";
 
@@ -25,14 +26,11 @@ export function useProducts(filter: { category?: string; q?: string }, enabled =
     ...filter,
     ...(location && { pincode: location.pincode }),
   };
-  return useInfiniteQuery({
-    queryKey: keys.products(full),
-    queryFn: ({ pageParam }) => api.get<ProductPage>("/products", { ...full, page: pageParam }),
-    initialPageParam: 1,
-    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
-    placeholderData: keepPreviousData,
-    enabled,
-  });
+  return usePagedQuery(
+    keys.products(full),
+    (page) => api.get<ProductPage>("/products", { ...full, page }),
+    { enabled },
+  );
 }
 
 export function useProduct(slug: string) {

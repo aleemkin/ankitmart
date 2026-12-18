@@ -46,8 +46,7 @@ export function CategoryRow({
   exclude?: string;
 }) {
   const products = useProducts({ category: category.slug });
-  const first = products.data?.pages[0];
-  const items = (first?.items ?? []).filter((product) => product.id !== exclude);
+  const items = (products.data?.items ?? []).filter((product) => product.id !== exclude);
   if (products.isSuccess && items.length === 0) return null;
 
   return (

@@ -1,6 +1,5 @@
 import { PackageSearch } from "lucide-react";
-import { EmptyState, LoadError } from "@/components/states.tsx";
-import { Button } from "@/components/ui/button.tsx";
+import { EmptyState, QueryState, ShowMore } from "@/components/states.tsx";
 import { cn } from "@/lib/utils.ts";
 import { ProductCard, ProductCardSkeleton } from "./ProductCard.tsx";
 import { useProducts } from "./queries.ts";
@@ -37,9 +36,9 @@ export function ProductGrid({
       </div>
     );
   }
-  if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
+  if (!query.data) return <QueryState query={query} />;
 
-  const products = query.data.pages.flatMap((page) => page.items);
+  const { items: products, total } = query.data;
   if (products.length === 0) {
     return (
       <EmptyState icon={PackageSearch} art={q ? "no-results" : "empty-box"} title={emptyTitle}>
@@ -48,7 +47,6 @@ export function ProductGrid({
     );
   }
 
-  const total = query.data.pages[0]?.total ?? products.length;
   return (
     <div>
       <ul className={cn(GRID, className)}>
@@ -61,19 +59,11 @@ export function ProductGrid({
         ))}
       </ul>
       {query.hasNextPage && (
-        <div className="mt-6 flex flex-col items-center gap-2">
-          <p className="text-sm text-muted-foreground">
-            Showing {products.length} of {total}
-          </p>
-          <Button
-            variant="outline"
-            onClick={() => void query.fetchNextPage()}
-            disabled={query.isFetchingNextPage}
-          >
-            {query.isFetchingNextPage ? "Loading…" : "Show more products"}
-          </Button>
-        </div>
+        <p className="mt-6 text-center text-sm text-muted-foreground">
+          Showing {products.length} of {total}
+        </p>
       )}
+      <ShowMore query={query} label="Show more products" />
     </div>
   );
 }

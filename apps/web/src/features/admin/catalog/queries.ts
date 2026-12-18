@@ -1,10 +1,4 @@
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AdminProduct,
   AdminProductPage,
@@ -28,18 +22,13 @@ import type {
   UploadResult,
 } from "#shared";
 import { adminApi } from "@/lib/api.ts";
+import { usePagedQuery } from "@/lib/query.ts";
 import { adminKeys, useRefresh } from "../queries.ts";
 
-export function useAdminProducts(filter: { q?: string; categoryId?: string }) {
-  return useInfiniteQuery({
-    queryKey: adminKeys.products(filter),
-    queryFn: ({ pageParam }) =>
-      adminApi.get<AdminProductPage>("/admin/products", { ...filter, page: pageParam }),
-    initialPageParam: 1,
-    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
-    placeholderData: keepPreviousData,
-  });
-}
+export const useAdminProducts = (filter: { q?: string; categoryId?: string }) =>
+  usePagedQuery(adminKeys.products(filter), (page) =>
+    adminApi.get<AdminProductPage>("/admin/products", { ...filter, page }),
+  );
 
 export const useAdminProduct = (id: string | undefined) =>
   useQuery({

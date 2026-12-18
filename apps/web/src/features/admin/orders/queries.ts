@@ -1,10 +1,4 @@
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AdminOrder,
   AdminOrderList,
@@ -14,6 +8,7 @@ import type {
   OrderStatus,
 } from "#shared";
 import { adminApi } from "@/lib/api.ts";
+import { usePagedQuery } from "@/lib/query.ts";
 import { adminKeys } from "../queries.ts";
 
 export const useTodaysDeliveries = () =>
@@ -23,20 +18,15 @@ export const useTodaysDeliveries = () =>
     refetchInterval: 30_000,
   });
 
-export function useAdminOrders(filter: {
+export const useAdminOrders = (filter: {
   status?: OrderStatus | undefined;
   date?: string | undefined;
-}) {
-  return useInfiniteQuery({
-    queryKey: adminKeys.orders(filter),
-    queryFn: ({ pageParam }) =>
-      adminApi.get<AdminOrderPage>("/admin/orders", { ...filter, page: pageParam }),
-    initialPageParam: 1,
-    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
-    placeholderData: keepPreviousData,
-    refetchInterval: 60_000,
-  });
-}
+}) =>
+  usePagedQuery(
+    adminKeys.orders(filter),
+    (page) => adminApi.get<AdminOrderPage>("/admin/orders", { ...filter, page }),
+    { refetchInterval: 60_000 },
+  );
 
 export const useAdminOrder = (id: string) =>
   useQuery({

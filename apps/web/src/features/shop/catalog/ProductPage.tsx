@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Page } from "@/components/page.tsx";
 import { Price } from "@/components/price.tsx";
-import { EmptyState, LoadError, PageSpinner } from "@/components/states.tsx";
+import { EmptyState, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
 import { CategoryRow } from "../home/HomePage.tsx";
@@ -36,26 +36,23 @@ export function ProductPage() {
     return () => observer.disconnect();
   }, []);
 
-  if (query.isPending) return <PageSpinner />;
-  if (query.isError) {
-    if (query.error.status === 404) {
-      return (
-        <EmptyState
-          icon={PackageX}
-          art="empty-box"
-          title="This product isn't available"
-          action={
-            <Button asChild>
-              <Link to="/">Back to the shop</Link>
-            </Button>
-          }
-        >
-          It may have been removed, or it isn't sold in your area.
-        </EmptyState>
-      );
-    }
-    return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
+  if (query.error?.status === 404) {
+    return (
+      <EmptyState
+        icon={PackageX}
+        art="empty-box"
+        title="This product isn't available"
+        action={
+          <Button asChild>
+            <Link to="/">Back to the shop</Link>
+          </Button>
+        }
+      >
+        It may have been removed, or it isn't sold in your area.
+      </EmptyState>
+    );
   }
+  if (!query.data) return <QueryState query={query} />;
 
   const product = query.data;
   const variant =

@@ -2,7 +2,7 @@ import { ChevronRight, Package, Zap } from "lucide-react";
 import { Link } from "react-router";
 import { formatPaise } from "#shared";
 import { Page, PageHeader } from "@/components/page.tsx";
-import { EmptyState, LoadError, PageSpinner } from "@/components/states.tsx";
+import { EmptyState, QueryState, ShowMore } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { formatDateTime, formatDay } from "@/lib/format.ts";
 import { ProductImage } from "../catalog/ProductCard.tsx";
@@ -11,10 +11,9 @@ import { StatusBadge } from "./StatusBadge.tsx";
 
 export function OrdersPage() {
   const query = useOrders();
-  if (query.isPending) return <PageSpinner />;
-  if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
+  if (!query.data) return <QueryState query={query} />;
 
-  const orders = query.data.pages.flatMap((p) => p.items);
+  const orders = query.data.items;
   return (
     <Page narrow>
       <PageHeader title="Your orders" />
@@ -81,17 +80,7 @@ export function OrdersPage() {
           ))}
         </ul>
       )}
-      {query.hasNextPage && (
-        <div className="mt-4 flex justify-center">
-          <Button
-            variant="outline"
-            disabled={query.isFetchingNextPage}
-            onClick={() => void query.fetchNextPage()}
-          >
-            {query.isFetchingNextPage ? "Loading…" : "Show older orders"}
-          </Button>
-        </div>
-      )}
+      <ShowMore query={query} label="Show older orders" />
     </Page>
   );
 }

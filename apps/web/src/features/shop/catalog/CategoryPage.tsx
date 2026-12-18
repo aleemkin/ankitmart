@@ -12,7 +12,7 @@ export function CategoryPage() {
   const items = categories.data?.items ?? [];
   const category = items.find((c) => c.slug === slug);
   const products = useProducts({ category: slug });
-  const total = products.data?.pages[0]?.total;
+  const total = products.data?.total;
 
   return (
     <Page className="grid gap-6 pt-4">

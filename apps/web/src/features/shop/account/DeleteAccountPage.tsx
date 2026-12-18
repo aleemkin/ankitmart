@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Page, PageHeader } from "@/components/page.tsx";
-import { LoadError, Notice, PageSpinner } from "@/components/states.tsx";
+import { Notice, PageSpinner, QueryState } from "@/components/states.tsx";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -65,9 +65,7 @@ function DeleteNow() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
-  if (deletion.isPending) return <PageSpinner />;
-  if (deletion.isError)
-    return <LoadError error={deletion.error} onRetry={() => void deletion.refetch()} />;
+  if (!deletion.data) return <QueryState query={deletion} />;
   if (!deletion.data.allowed) {
     return (
       <Notice tone="warning">

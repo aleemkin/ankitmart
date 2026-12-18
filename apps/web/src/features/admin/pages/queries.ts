@@ -1,24 +1,13 @@
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Customer, CustomerPage, Settings, UpdateSettingsBody } from "#shared";
 import { adminApi } from "@/lib/api.ts";
+import { usePagedQuery } from "@/lib/query.ts";
 import { adminKeys, useRefresh } from "../queries.ts";
 
-export function useCustomers(q: string) {
-  return useInfiniteQuery({
-    queryKey: adminKeys.customers(q),
-    queryFn: ({ pageParam }) =>
-      adminApi.get<CustomerPage>("/admin/customers", { q, page: pageParam }),
-    initialPageParam: 1,
-    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
-    placeholderData: keepPreviousData,
-  });
-}
+export const useCustomers = (q: string) =>
+  usePagedQuery(adminKeys.customers(q), (page) =>
+    adminApi.get<CustomerPage>("/admin/customers", { q, page }),
+  );
 
 export function useBlockCustomer() {
   const refresh = useRefresh();

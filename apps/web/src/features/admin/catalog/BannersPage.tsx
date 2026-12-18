@@ -3,7 +3,7 @@ import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { type Banner, BannerInput } from "#shared";
 import { Field } from "@/components/field.tsx";
-import { EmptyState, LoadError, Notice, PageSpinner } from "@/components/states.tsx";
+import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog.tsx";
@@ -21,7 +21,6 @@ export function BannersPage() {
   const query = useAdminBanners();
   const [editing, setEditing] = useState<Banner | "new" | null>(null);
   const items = query.data?.items ?? [];
-  const now = new Date().toISOString();
 
   return (
     <AdminPage
@@ -34,53 +33,21 @@ export function BannersPage() {
         </Button>
       }
     >
-      {query.isPending ? (
-        <PageSpinner />
-      ) : query.isError ? (
-        <LoadError error={query.error} onRetry={() => void query.refetch()} />
-      ) : items.length === 0 ? (
-        <EmptyState icon={Image} art="empty-box" title="No banners yet">
-          Banners show offers and news on the home page.
-        </EmptyState>
-      ) : (
-        <ul className="grid gap-3">
-          {items.map((b) => {
-            const live =
-              b.isActive && (!b.startsAt || b.startsAt <= now) && (!b.endsAt || b.endsAt > now);
-            return (
-              <li key={b.id}>
-                <button
-                  type="button"
-                  onClick={() => setEditing(b)}
-                  className="grid w-full gap-2 rounded-xl border bg-card p-3 text-left hover:border-primary/50 focus-ring"
-                >
-                  <img
-                    src={b.image.url}
-                    alt=""
-                    className="aspect-[2/1] w-full rounded-lg bg-muted object-cover"
-                  />
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold">{b.title || "Untitled banner"}</span>
-                    <Badge variant={live ? "default" : "secondary"}>
-                      {live ? "Showing" : "Not showing"}
-                    </Badge>
-                    {(b.startsAt || b.endsAt) && (
-                      <span className="text-sm text-muted-foreground">
-                        {[
-                          b.startsAt && `From ${formatDate(b.startsAt)}`,
-                          b.endsAt && `until ${formatDate(b.endsAt)}`,
-                        ]
-                          .filter(Boolean)
-                          .join(" ")}
-                      </span>
-                    )}
-                  </div>
-                </button>
+      <QueryState query={query}>
+        {items.length === 0 ? (
+          <EmptyState icon={Image} art="empty-box" title="No banners yet">
+            Banners show offers and news on the home page.
+          </EmptyState>
+        ) : (
+          <ul className="grid gap-3">
+            {items.map((banner) => (
+              <li key={banner.id}>
+                <BannerCard banner={banner} onClick={() => setEditing(banner)} />
               </li>
-            );
-          })}
-        </ul>
-      )}
+            ))}
+          </ul>
+        )}
+      </QueryState>
       {editing && (
         <BannerDialog
           banner={editing === "new" ? undefined : editing}
@@ -88,6 +55,33 @@ export function BannersPage() {
         />
       )}
     </AdminPage>
+  );
+}
+
+function BannerCard({ banner: b, onClick }: { banner: Banner; onClick: () => void }) {
+  const now = new Date().toISOString();
+  const live = b.isActive && (!b.startsAt || b.startsAt <= now) && (!b.endsAt || b.endsAt > now);
+  const dates = [
+    b.startsAt && `From ${formatDate(b.startsAt)}`,
+    b.endsAt && `until ${formatDate(b.endsAt)}`,
+  ].filter(Boolean);
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="grid w-full gap-2 rounded-xl border bg-card p-3 text-left hover:border-primary/50 focus-ring"
+    >
+      <img
+        src={b.image.url}
+        alt=""
+        className="aspect-[2/1] w-full rounded-lg bg-muted object-cover"
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold">{b.title || "Untitled banner"}</span>
+        <Badge variant={live ? "default" : "secondary"}>{live ? "Showing" : "Not showing"}</Badge>
+        <span className="text-sm text-muted-foreground">{dates.join(" ")}</span>
+      </div>
+    </button>
   );
 }
 

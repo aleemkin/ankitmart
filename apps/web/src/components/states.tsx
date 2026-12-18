@@ -98,19 +98,60 @@ export function LoadError({ error, onRetry }: { error: Error | null; onRetry?: (
   );
 }
 
-function Spinner({ className, label = "Loading" }: { className?: string; label?: string }) {
+export function PageSpinner() {
   return (
-    <span role="status" className={cn("inline-flex items-center justify-center", className)}>
+    <div role="status" className="flex min-h-[40vh] items-center justify-center">
       <Loader2 className="size-6 animate-spin text-primary" aria-hidden />
-      <span className="sr-only">{label}</span>
-    </span>
+      <span className="sr-only">Loading</span>
+    </div>
   );
 }
 
-export function PageSpinner() {
+/**
+ * A spinner until the query has data, or what went wrong; then `children`. Once there is data it
+ * stays on screen, even if a later refresh fails (such as when the signal drops for a moment).
+ */
+export function QueryState({
+  query,
+  children,
+}: {
+  query: { data: unknown; error: Error | null; refetch: () => unknown };
+  children?: ReactNode;
+}) {
+  if (query.data !== undefined) return children;
+  if (query.error) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
+  return <PageSpinner />;
+}
+
+/** The button under a list that has more pages. */
+export function ShowMore({
+  query,
+  label = "Show more",
+}: {
+  query: {
+    hasNextPage: boolean;
+    isFetchingNextPage: boolean;
+    isFetchNextPageError: boolean;
+    error: Error | null;
+    fetchNextPage: () => unknown;
+  };
+  label?: string;
+}) {
+  if (!query.hasNextPage) return null;
   return (
-    <div className="flex min-h-[40vh] items-center justify-center">
-      <Spinner />
+    <div className="mt-4 grid justify-items-center gap-2">
+      {query.isFetchNextPageError && (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          {query.error?.message}
+        </p>
+      )}
+      <Button
+        variant="outline"
+        disabled={query.isFetchingNextPage}
+        onClick={() => void query.fetchNextPage()}
+      >
+        {query.isFetchingNextPage ? "Loading…" : label}
+      </Button>
     </div>
   );
 }

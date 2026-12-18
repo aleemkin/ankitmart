@@ -3,7 +3,7 @@ import { type FormEvent, lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
 import { CreatePincodeBody, type LatLng, type Pincode } from "#shared";
 import { Field } from "@/components/field.tsx";
-import { EmptyState, LoadError, Notice, PageSpinner } from "@/components/states.tsx";
+import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Dialog,
@@ -43,58 +43,56 @@ export function PincodesPage() {
         </Button>
       }
     >
-      {query.isPending ? (
-        <PageSpinner />
-      ) : query.isError ? (
-        <LoadError error={query.error} onRetry={() => void query.refetch()} />
-      ) : items.length === 0 ? (
-        <EmptyState icon={MapPin} art="location" title="No pincodes yet">
-          Add the pincodes you deliver to, so customers there can order.
-        </EmptyState>
-      ) : (
-        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
-          {items.map((p) => (
-            <li key={p.code} className="flex items-center gap-3 p-3">
-              <div className="min-w-0 flex-1">
-                <p className="tabular font-semibold">{p.code}</p>
-                <p className="text-sm text-muted-foreground">{p.area}</p>
-                {!p.pin && (
-                  <p className="text-xs font-semibold text-offer">
-                    Not on the map: "Detect my location" can't find it
-                  </p>
-                )}
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => setPinning(p)}>
-                {p.pin ? (
-                  <MapPinCheck className="size-4 text-primary" aria-hidden />
-                ) : (
-                  <MapPin className="size-4" aria-hidden />
-                )}
-                {p.pin ? "Move pin" : "Pin on map"}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setRenaming(p)}>
-                Rename
-              </Button>
-              <Switch
-                aria-label={`Deliver to ${p.code}`}
-                checked={p.isActive}
-                disabled={update.isPending}
-                onCheckedChange={(on) =>
-                  update.mutate(
-                    { code: p.code, isActive: on },
-                    {
-                      onSuccess: () =>
-                        toast.success(
-                          on ? `Delivering to ${p.code}` : `Stopped delivering to ${p.code}`,
-                        ),
-                    },
-                  )
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      <QueryState query={query}>
+        {items.length === 0 ? (
+          <EmptyState icon={MapPin} art="location" title="No pincodes yet">
+            Add the pincodes you deliver to, so customers there can order.
+          </EmptyState>
+        ) : (
+          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+            {items.map((p) => (
+              <li key={p.code} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="tabular font-semibold">{p.code}</p>
+                  <p className="text-sm text-muted-foreground">{p.area}</p>
+                  {!p.pin && (
+                    <p className="text-xs font-semibold text-offer">
+                      Not on the map: "Detect my location" can't find it
+                    </p>
+                  )}
+                </div>
+                <Button variant="ghost" size="sm" onClick={() => setPinning(p)}>
+                  {p.pin ? (
+                    <MapPinCheck className="size-4 text-primary" aria-hidden />
+                  ) : (
+                    <MapPin className="size-4" aria-hidden />
+                  )}
+                  {p.pin ? "Move pin" : "Pin on map"}
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setRenaming(p)}>
+                  Rename
+                </Button>
+                <Switch
+                  aria-label={`Deliver to ${p.code}`}
+                  checked={p.isActive}
+                  disabled={update.isPending}
+                  onCheckedChange={(on) =>
+                    update.mutate(
+                      { code: p.code, isActive: on },
+                      {
+                        onSuccess: () =>
+                          toast.success(
+                            on ? `Delivering to ${p.code}` : `Stopped delivering to ${p.code}`,
+                          ),
+                      },
+                    )
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </QueryState>
       {adding && <AddPincodeDialog onClose={() => setAdding(false)} />}
       {renaming && <RenameDialog pincode={renaming} onClose={() => setRenaming(null)} />}
       {pinning && <PinDialog pincode={pinning} onClose={() => setPinning(null)} />}

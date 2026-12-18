@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { createBrowserRouter } from "react-router";
+import { PageSpinner } from "@/components/states.tsx";
 import { CartPage } from "@/features/shop/cart/CartPage.tsx";
 import { CategoryPage } from "@/features/shop/catalog/CategoryPage.tsx";
 import { ProductPage } from "@/features/shop/catalog/ProductPage.tsx";
@@ -17,11 +18,14 @@ function lazyPage<M>(load: () => Promise<M>, name: keyof M) {
   return async () => ({ Component: (await load())[name] as ComponentType });
 }
 
+/** While the first page downloads, and if it crashes. */
+const shell = { HydrateFallback: PageSpinner, ErrorBoundary: RouteError };
+
 export const router = createBrowserRouter([
   {
     path: "/",
     Component: ShopLayout,
-    ErrorBoundary: RouteError,
+    ...shell,
     children: [
       { index: true, Component: HomePage },
       { path: "categories", Component: CategoriesPage },
@@ -84,13 +88,13 @@ export const router = createBrowserRouter([
   },
   {
     path: "/login",
-    ErrorBoundary: RouteError,
+    ...shell,
     lazy: lazyPage(() => import("@/features/shop/auth/LoginPage.tsx"), "LoginPage"),
   },
   {
     // The admin panel is a separate download, so customers never load admin code.
     path: "/admin/*",
-    ErrorBoundary: RouteError,
+    ...shell,
     lazy: lazyPage(() => import("@/features/admin/AdminApp.tsx"), "AdminApp"),
   },
 ]);

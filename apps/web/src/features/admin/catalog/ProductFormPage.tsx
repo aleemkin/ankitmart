@@ -2,10 +2,9 @@ import { ArrowLeft, Plus } from "lucide-react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import type { AdminProduct, Category, Pincode } from "#shared";
-import { ProductInput } from "#shared";
+import { type AdminProduct, type Category, type Pincode, ProductInput } from "#shared";
 import { applyFieldErrors, Field } from "@/components/field.tsx";
-import { LoadError, Notice, PageSpinner } from "@/components/states.tsx";
+import { Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -30,19 +29,17 @@ export function ProductFormPage() {
   const categories = useAdminCategories();
   const pincodes = useAdminPincodes();
 
-  if ((id && product.isPending) || categories.isPending || pincodes.isPending)
-    return <PageSpinner />;
-  const failed = [product, categories, pincodes].find((q) => q.isError);
-  if (failed?.error)
-    return <LoadError error={failed.error} onRetry={() => void failed.refetch()} />;
+  if (id && !product.data) return <QueryState query={product} />;
+  if (!categories.data) return <QueryState query={categories} />;
+  if (!pincodes.data) return <QueryState query={pincodes} />;
 
   // Keyed by id only: a stock change refreshes the product, but must not wipe unsaved edits.
   return (
     <ProductForm
       key={id ?? "new"}
       product={product.data}
-      categories={categories.data?.items ?? []}
-      pincodes={pincodes.data?.items ?? []}
+      categories={categories.data.items}
+      pincodes={pincodes.data.items}
     />
   );
 }

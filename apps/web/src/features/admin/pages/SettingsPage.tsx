@@ -3,7 +3,7 @@ import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { type Settings, UpdateSettingsBody } from "#shared";
 import { Field } from "@/components/field.tsx";
-import { LoadError, Notice, PageSpinner } from "@/components/states.tsx";
+import { Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
@@ -15,8 +15,7 @@ import { useAdminSettings, useSaveSettings } from "./queries.ts";
 
 export function SettingsPage() {
   const query = useAdminSettings();
-  if (query.isPending) return <PageSpinner />;
-  if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
+  if (!query.data) return <QueryState query={query} />;
   return <SettingsForm settings={query.data} />;
 }
 

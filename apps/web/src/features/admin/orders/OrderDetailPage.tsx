@@ -2,9 +2,8 @@ import { ArrowLeft, Navigation, Phone, XCircle } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
-import type { AdminOrder } from "#shared";
-import { formatPaise } from "#shared";
-import { LoadError, Notice, PageSpinner } from "@/components/states.tsx";
+import { type AdminOrder, formatPaise } from "#shared";
+import { Notice, QueryState } from "@/components/states.tsx";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,8 +32,7 @@ export function OrderDetailPage() {
   const [cancelling, setCancelling] = useState(false);
   const [refunding, setRefunding] = useState(false);
 
-  if (query.isPending) return <PageSpinner />;
-  if (query.isError) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
+  if (!query.data) return <QueryState query={query} />;
   const order = query.data;
   const open = order.status !== "delivered" && order.status !== "cancelled";
   const geo = geoLink(order);

@@ -3,7 +3,7 @@ import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { type Slot, SlotInput } from "#shared";
 import { Field } from "@/components/field.tsx";
-import { EmptyState, LoadError, Notice, PageSpinner } from "@/components/states.tsx";
+import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Dialog,
@@ -35,43 +35,36 @@ export function SlotsPage() {
         </Button>
       }
     >
-      {query.isPending ? (
-        <PageSpinner />
-      ) : query.isError ? (
-        <LoadError error={query.error} onRetry={() => void query.refetch()} />
-      ) : items.length === 0 ? (
-        <EmptyState icon={CalendarClock} art="calendar" title="No delivery slots yet">
-          Add slots such as "7–9 AM" and "5–7 PM".
-        </EmptyState>
-      ) : (
-        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
-          {items.map((slot) => (
-            <li key={slot.id} className="flex items-center gap-3 p-3">
-              <button
-                type="button"
-                onClick={() => setEditing(slot)}
-                className="min-w-0 flex-1 rounded-md text-left hover:underline"
-              >
-                <span className="block font-semibold">{slot.label}</span>
-                <span className="tabular block text-sm text-muted-foreground">
-                  Starts at {slot.startTime}
-                </span>
-              </button>
-              <Switch
-                aria-label={`Offer ${slot.label}`}
-                checked={slot.isActive}
-                disabled={save.isPending}
-                onCheckedChange={(on) =>
-                  save.mutate({
-                    id: slot.id,
-                    input: { label: slot.label, startTime: slot.startTime, isActive: on },
-                  })
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      <QueryState query={query}>
+        {items.length === 0 ? (
+          <EmptyState icon={CalendarClock} art="calendar" title="No delivery slots yet">
+            Add slots such as "7–9 AM" and "5–7 PM".
+          </EmptyState>
+        ) : (
+          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+            {items.map(({ id, ...slot }) => (
+              <li key={id} className="flex items-center gap-3 p-3">
+                <button
+                  type="button"
+                  onClick={() => setEditing({ id, ...slot })}
+                  className="min-w-0 flex-1 rounded-md text-left hover:underline"
+                >
+                  <span className="block font-semibold">{slot.label}</span>
+                  <span className="tabular block text-sm text-muted-foreground">
+                    Starts at {slot.startTime}
+                  </span>
+                </button>
+                <Switch
+                  aria-label={`Offer ${slot.label}`}
+                  checked={slot.isActive}
+                  disabled={save.isPending}
+                  onCheckedChange={(isActive) => save.mutate({ id, input: { ...slot, isActive } })}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </QueryState>
       {editing && (
         <SlotDialog
           slot={editing === "new" ? undefined : editing}

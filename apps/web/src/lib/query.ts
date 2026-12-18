@@ -1,4 +1,10 @@
-import { MutationCache, QueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  MutationCache,
+  QueryClient,
+  type QueryKey,
+  useInfiniteQuery,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 import { type ApiProblem, problemOf } from "./api.ts";
 
@@ -24,3 +30,33 @@ export const queryClient = new QueryClient({
     },
   }),
 });
+
+interface PageOf<T> {
+  items: T[];
+  page: number;
+  hasMore: boolean;
+  total: number;
+}
+
+/**
+ * A list the API sends one page at a time. `data` holds every item loaded so far and the total,
+ * and `<ShowMore>` loads the next page. While a filter changes, the old list stays on screen.
+ */
+export function usePagedQuery<T>(
+  queryKey: QueryKey,
+  load: (page: number) => Promise<PageOf<T>>,
+  options: { enabled?: boolean; refetchInterval?: number } = {},
+) {
+  return useInfiniteQuery({
+    queryKey,
+    queryFn: ({ pageParam }) => load(pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+    select: ({ pages }) => ({
+      items: pages.flatMap((page) => page.items),
+      total: pages[0]?.total ?? 0,
+    }),
+    placeholderData: keepPreviousData,
+    ...options,
+  });
+}

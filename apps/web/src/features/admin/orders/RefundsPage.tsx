@@ -2,10 +2,9 @@ import { CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import type { AdminOrder } from "#shared";
-import { formatPaise } from "#shared";
+import { type AdminOrder, formatPaise } from "#shared";
 import { Field } from "@/components/field.tsx";
-import { EmptyState, LoadError, PageSpinner } from "@/components/states.tsx";
+import { EmptyState, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Dialog,
@@ -28,21 +27,19 @@ export function RefundsPage() {
       title="Refunds"
       subtitle="Cancelled orders that were paid by UPI. Send the money back, then mark it done."
     >
-      {query.isPending ? (
-        <PageSpinner />
-      ) : query.isError ? (
-        <LoadError error={query.error} onRetry={() => void query.refetch()} />
-      ) : items.length === 0 ? (
-        <EmptyState icon={CheckCircle2} art="all-done" title="No refunds to send" />
-      ) : (
-        <ul className="grid gap-3">
-          {items.map((order) => (
-            <li key={order.id}>
-              <RefundCard order={order} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <QueryState query={query}>
+        {items.length === 0 ? (
+          <EmptyState icon={CheckCircle2} art="all-done" title="No refunds to send" />
+        ) : (
+          <ul className="grid gap-3">
+            {items.map((order) => (
+              <li key={order.id}>
+                <RefundCard order={order} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </QueryState>
     </AdminPage>
   );
 }

@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { PersonName } from "#shared";
 import { Field } from "@/components/field.tsx";
 import { Page, PageHeader } from "@/components/page.tsx";
-import { EmptyState, LoadError, PageSpinner } from "@/components/states.tsx";
+import { EmptyState, LoadError, PageSpinner, QueryState } from "@/components/states.tsx";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,8 +39,7 @@ export function AccountPage() {
   const logout = useLogout();
   const navigate = useNavigate();
 
-  if (me.isPending) return <PageSpinner />;
-  if (me.isError) return <LoadError error={me.error} onRetry={() => void me.refetch()} />;
+  if (!me.data) return <QueryState query={me} />;
 
   return (
     <Page narrow className="grid gap-4">

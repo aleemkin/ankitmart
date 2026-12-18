@@ -5,7 +5,7 @@ import { Link, Navigate, useNavigate } from "react-router";
 import { toast } from "sonner";
 import type { DeliveryChoice, PaymentMethod } from "#shared";
 import { Page, PageHeader } from "@/components/page.tsx";
-import { LoadError, Notice, PageSpinner } from "@/components/states.tsx";
+import { LoadError, Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { problemOf } from "@/lib/api.ts";
 import { useAddresses } from "../account/queries.ts";
@@ -73,13 +73,9 @@ export function CheckoutPage() {
   }, [address]);
 
   if (items.length === 0 && !placeOrder.isSuccess) return <Navigate to="/cart" replace />;
-  if (addresses.isPending || options.isPending || settings.isPending) return <PageSpinner />;
-  if (addresses.isError)
-    return <LoadError error={addresses.error} onRetry={() => void addresses.refetch()} />;
-  if (options.isError)
-    return <LoadError error={options.error} onRetry={() => void options.refetch()} />;
-  if (settings.isError)
-    return <LoadError error={settings.error} onRetry={() => void settings.refetch()} />;
+  if (!addresses.data) return <QueryState query={addresses} />;
+  if (!options.data) return <QueryState query={options} />;
+  if (!settings.data) return <QueryState query={settings} />;
 
   const data = quote.data;
   // Wait only while the prices shown are for another choice (such as just after picking

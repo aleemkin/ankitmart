@@ -3,7 +3,7 @@ import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { type Category, CategoryInput } from "#shared";
 import { Field } from "@/components/field.tsx";
-import { EmptyState, LoadError, Notice, PageSpinner } from "@/components/states.tsx";
+import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog.tsx";
@@ -31,48 +31,46 @@ export function CategoriesPage() {
         </Button>
       }
     >
-      {query.isPending ? (
-        <PageSpinner />
-      ) : query.isError ? (
-        <LoadError error={query.error} onRetry={() => void query.refetch()} />
-      ) : items.length === 0 ? (
-        <EmptyState icon={LayoutGrid} art="empty-box" title="No categories yet">
-          Categories group products, such as Staples or Dairy.
-        </EmptyState>
-      ) : (
-        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
-          {items.map((c) => (
-            <li key={c.id}>
-              <button
-                type="button"
-                onClick={() => setEditing(c)}
-                className="flex w-full items-center gap-3 p-3 text-left hover:bg-accent/50 focus-visible:bg-accent focus-visible:outline-none"
-              >
-                {c.image ? (
-                  <img
-                    src={c.image.url}
-                    alt=""
-                    className="size-12 rounded-lg border bg-white object-contain"
-                  />
-                ) : (
-                  <span className="flex size-12 items-center justify-center rounded-lg bg-muted">
-                    <ShoppingBasket className="size-5 text-muted-foreground" aria-hidden />
+      <QueryState query={query}>
+        {items.length === 0 ? (
+          <EmptyState icon={LayoutGrid} art="empty-box" title="No categories yet">
+            Categories group products, such as Staples or Dairy.
+          </EmptyState>
+        ) : (
+          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+            {items.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  onClick={() => setEditing(c)}
+                  className="flex w-full items-center gap-3 p-3 text-left hover:bg-accent/50 focus-visible:bg-accent focus-visible:outline-none"
+                >
+                  {c.image ? (
+                    <img
+                      src={c.image.url}
+                      alt=""
+                      className="size-12 rounded-lg border bg-white object-contain"
+                    />
+                  ) : (
+                    <span className="flex size-12 items-center justify-center rounded-lg bg-muted">
+                      <ShoppingBasket className="size-5 text-muted-foreground" aria-hidden />
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2 font-semibold">
+                      {c.name}
+                      {!c.isActive && <Badge variant="secondary">Hidden</Badge>}
+                    </span>
+                    <span className="block text-sm text-muted-foreground">
+                      Position {c.sortOrder}
+                    </span>
                   </span>
-                )}
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2 font-semibold">
-                    {c.name}
-                    {!c.isActive && <Badge variant="secondary">Hidden</Badge>}
-                  </span>
-                  <span className="block text-sm text-muted-foreground">
-                    Position {c.sortOrder}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </QueryState>
       {editing && (
         <CategoryDialog
           category={editing === "new" ? undefined : editing}
