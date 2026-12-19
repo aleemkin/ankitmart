@@ -22,12 +22,18 @@ const server = createApp().listen(config.PORT, () => {
   logger.info(`API ready on http://localhost:${config.PORT}`);
 });
 
-async function shutdown(signal: string): Promise<void> {
+/** Lets requests in progress finish (an order being placed, a photo uploading), then exits. */
+function shutdown(signal: string): void {
   logger.info({ signal }, "Shutting down");
-  server.close();
-  await disconnectDb();
-  process.exit(0);
+  // Otherwise the tunnel keeps sending new requests over the connections it already has.
+  server.prependListener("request", (_req, res) => res.setHeader("Connection", "close"));
+  server.close(async () => {
+    await disconnectDb();
+    process.exit(0);
+  });
+  // Docker kills the process after 10 seconds, so don't wait longer than that.
+  setTimeout(() => process.exit(1), 8000).unref();
 }
 
-process.once("SIGTERM", () => void shutdown("SIGTERM"));
-process.once("SIGINT", () => void shutdown("SIGINT"));
+process.once("SIGTERM", shutdown);
+process.once("SIGINT", shutdown);
