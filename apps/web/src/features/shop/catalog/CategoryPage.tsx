@@ -1,6 +1,7 @@
 import { ShoppingBasket } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { Page } from "@/components/page.tsx";
+import { plural } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import { ProductGrid } from "./ProductGrid.tsx";
 import { useCategories, useProducts } from "./queries.ts";
@@ -41,9 +42,7 @@ export function CategoryPage() {
             {category?.name ?? (categories.isPending ? "Loading…" : "Category")}
           </h1>
           {total !== undefined && (
-            <p className="shrink-0 text-sm text-muted-foreground">
-              {total} {total === 1 ? "item" : "items"}
-            </p>
+            <p className="shrink-0 text-sm text-muted-foreground">{plural(total, "item")}</p>
           )}
         </div>
         {/* Every category, to switch without going back. */}

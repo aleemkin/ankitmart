@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { storedValue } from "@/lib/stored.ts";
 
 /** One line of the cart, kept in this browser until the order is placed. */
@@ -75,8 +74,14 @@ export function useCartQty(variantId: string | undefined): number {
   return variantId ? (items.find((i) => i.variantId === variantId)?.qty ?? 0) : 0;
 }
 
-/** The number of units in the cart, for the cart badge. */
-export function useCartCount(): number {
+/**
+ * Units in the cart and what they cost, at the prices they were added at. The cart page shows the
+ * current prices.
+ */
+export function useCartTotals(): { count: number; total: number } {
   const items = cart.use();
-  return useMemo(() => items.reduce((sum, i) => sum + i.qty, 0), [items]);
+  return {
+    count: items.reduce((sum, i) => sum + i.qty, 0),
+    total: items.reduce((sum, i) => sum + i.price * i.qty, 0),
+  };
 }

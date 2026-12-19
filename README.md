@@ -58,7 +58,7 @@ docs/        requirements and tech stack
 
 - `features/shop/…`: the customer pages, one folder per feature (catalog, cart, checkout, orders, account, location…). Each feature keeps its requests in its own `queries.ts`; `features/shop/queries.ts` holds what they share (cache keys, settings, the logged-in customer).
 - `features/admin/…`: the admin panel, a separate download (customers never load it), laid out the same way.
-- `components/ui/`: shadcn/ui components. `components/`: the app's own shared pieces (`Field`, `Price`, `EmptyState`, …).
+- `components/ui/`: shadcn/ui components. `components/`: the app's own shared pieces (`Field`, `Panel`, `QueryState`, `ConfirmDialog`, …). The admin panel's own are in `features/admin/ui.tsx`.
 - `lib/api.ts`: the HTTP client. It sends the access token, refreshes it once when it expires, and turns every error into an `ApiProblem` whose message can be shown as is.
 
 ## Conventions

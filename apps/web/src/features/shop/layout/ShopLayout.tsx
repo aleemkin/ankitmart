@@ -2,7 +2,7 @@ import { Store } from "lucide-react";
 import { useEffect } from "react";
 import { Outlet, ScrollRestoration, useLocation } from "react-router";
 import { cn } from "@/lib/utils.ts";
-import { useCartCount } from "../cart/cart.ts";
+import { useCartTotals } from "../cart/cart.ts";
 import { LocationDialog } from "../location/LocationDialog.tsx";
 import { deliveryLocation } from "../location/location.ts";
 import { useSettings } from "../queries.ts";
@@ -14,7 +14,7 @@ import { isBrowsePage, isCheckoutPage, isShoppingPage, needsNoLocation } from ".
 export function ShopLayout() {
   const settings = useSettings();
   const { pathname } = useLocation();
-  const count = useCartCount();
+  const { count } = useCartTotals();
   const location = deliveryLocation.use();
   // Only while shopping: on forms, orders and the account page it would cover what's there.
   // Product pages have their own floating Add card in that spot instead.

@@ -1,22 +1,21 @@
 import { ShoppingCart } from "lucide-react";
 import { Link } from "react-router";
 import { formatPaise } from "#shared";
+import { plural } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
-import { cart } from "../cart/cart.ts";
+import { useCartTotals } from "../cart/cart.ts";
 
 /**
  * The cart. Phones: a bare icon with a count badge. Wide screens: a tile, green once something is
  * in it, with the count and total. The icon bumps each time the count changes.
  */
 export function CartButton() {
-  const items = cart.use();
-  const count = items.reduce((sum, item) => sum + item.qty, 0);
-  const total = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const { count, total } = useCartTotals();
   const filled = count > 0;
   return (
     <Link
       to="/cart"
-      aria-label={filled ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : "Cart"}
+      aria-label={filled ? `Cart, ${plural(count, "item")}` : "Cart"}
       className={cn(
         "relative flex size-11 items-center justify-center rounded-full text-ink transition-colors hover:bg-muted focus-ring md:ml-1 md:h-12 md:w-auto md:min-w-[7.5rem] md:gap-2 md:rounded-[8px] md:px-3.5",
         filled
@@ -32,7 +31,7 @@ export function CartButton() {
             {count}
           </span>
           <span className="tabular hidden text-left text-[0.8125rem] leading-tight font-bold md:block">
-            {count} {count === 1 ? "item" : "items"}
+            {plural(count, "item")}
             <span className="block">{formatPaise(total)}</span>
           </span>
         </>

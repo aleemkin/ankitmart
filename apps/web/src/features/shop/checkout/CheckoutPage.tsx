@@ -9,7 +9,7 @@ import { LoadError, Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { problemOf } from "@/lib/api.ts";
 import { useAddresses } from "../account/queries.ts";
-import { BillCard } from "../cart/CartPage.tsx";
+import { BillCard } from "../cart/BillCard.tsx";
 import { cart } from "../cart/cart.ts";
 import { blockerText, useCartQuote } from "../cart/cart-quote.ts";
 import { useDeliveryOptions } from "../cart/queries.ts";
@@ -121,6 +121,12 @@ export function CheckoutPage() {
     );
   };
 
+  const placeButton = (
+    <Button size="lg" className="w-full" disabled={!ready || placeOrder.isPending} onClick={submit}>
+      {placeOrder.isPending ? "Placing your order…" : placeLabel(paymentMethod, data?.total)}
+    </Button>
+  );
+
   return (
     <Page className="pb-28 md:pb-6">
       <PageHeader title="Checkout" back="/cart" />
@@ -162,27 +168,13 @@ export function CheckoutPage() {
               </Notice>
             ))}
           {quote.isError && <LoadError error={quote.error} onRetry={() => void quote.refetch()} />}
-          <BillCard quote={data} loading={!data} />
-          <Button
-            size="lg"
-            className="hidden w-full md:flex"
-            disabled={!ready || placeOrder.isPending}
-            onClick={submit}
-          >
-            {placeOrder.isPending ? "Placing your order…" : placeLabel(paymentMethod, data?.total)}
-          </Button>
+          <BillCard quote={data} />
+          <div className="max-md:hidden">{placeButton}</div>
         </aside>
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
-        <Button
-          size="lg"
-          className="w-full"
-          disabled={!ready || placeOrder.isPending}
-          onClick={submit}
-        >
-          {placeOrder.isPending ? "Placing your order…" : placeLabel(paymentMethod, data?.total)}
-        </Button>
+        {placeButton}
       </div>
     </Page>
   );

@@ -1,12 +1,10 @@
-import { Minus, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { Product, Variant } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
-import { cart, MAX_QTY, useCartQty } from "../cart/cart.ts";
+import { cart, useCartQty } from "../cart/cart.ts";
 import { deliveryLocation, locationPrompt } from "../location/location.ts";
-
-/** sm: the compact button on product cards. lg: full width, on the product page. */
-type Shape = "sm" | "md" | "lg";
+import { QtyStepper } from "./QtyStepper.tsx";
 
 /**
  * "Add" for a product size, which turns into − 2 + once it's in the cart. Without a delivery
@@ -20,7 +18,8 @@ export function AddToCart({
 }: {
   product: Product;
   variant: Variant | undefined;
-  size?: Shape;
+  /** sm: the compact button on product cards. lg: full width, on the product page. */
+  size?: "sm" | "md" | "lg";
   className?: string;
 }) {
   const qty = useCartQty(variant?.id);
@@ -49,7 +48,6 @@ export function AddToCart({
   }
 
   const name = `${product.name} ${variant.label}`;
-  const max = Math.min(variant.stock, MAX_QTY);
   const add = () => {
     if (!location) {
       locationPrompt.open("Set your delivery pincode to add items to your cart.");
@@ -95,45 +93,13 @@ export function AddToCart({
   }
 
   return (
-    <div
-      className={cn(
-        "flex items-center justify-between",
-        small
-          ? "h-8 w-[66px] rounded-[6px] bg-add text-[0.8125rem] text-white"
-          : "w-full rounded-2xl bg-primary text-primary-foreground",
-        height,
-        className,
-      )}
-    >
-      <button
-        type="button"
-        aria-label={`Remove one ${name}`}
-        onClick={() => cart.setQty(variant.id, qty - 1)}
-        className={cn(STEP, "rounded-l-[inherit]", small ? "w-[1.375rem]" : "w-11")}
-      >
-        <Minus className={small ? "size-3.5" : "size-4"} aria-hidden />
-      </button>
-      <span className="tabular font-bold" aria-live="polite">
-        {qty}
-        <span className="sr-only"> {name} in cart</span>
-      </span>
-      <button
-        type="button"
-        aria-label={`Add one more ${name}`}
-        disabled={qty >= max}
-        onClick={() => cart.setQty(variant.id, qty + 1)}
-        className={cn(
-          STEP,
-          "rounded-r-[inherit] disabled:opacity-40",
-          small ? "w-[1.375rem]" : "w-11",
-        )}
-      >
-        <Plus className={small ? "size-3.5" : "size-4"} aria-hidden />
-      </button>
-    </div>
+    <QtyStepper
+      variantId={variant.id}
+      qty={qty}
+      max={variant.stock}
+      name={name}
+      size={size}
+      className={className}
+    />
   );
 }
-
-/** The − and + buttons. */
-const STEP =
-  "flex h-full shrink-0 items-center justify-center transition-colors hover:bg-black/10 focus-visible:ring-[3px] focus-visible:ring-white/60 focus-visible:outline-none";

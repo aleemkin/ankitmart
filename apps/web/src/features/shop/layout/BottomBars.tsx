@@ -1,16 +1,12 @@
 import { ChevronRight, ShoppingCart } from "lucide-react";
 import { Link } from "react-router";
 import { formatPaise } from "#shared";
-import { cart } from "../cart/cart.ts";
+import { plural } from "@/lib/format.ts";
+import { useCartTotals } from "../cart/cart.ts";
 
-/**
- * Phones: what's in the cart, floating at the bottom of the screen while shopping.
- * The total uses the prices the items were added at; the cart page shows the current ones.
- */
+/** Phones: what's in the cart, floating at the bottom of the screen while shopping. */
 export function CartBar() {
-  const items = cart.use();
-  const count = items.reduce((sum, item) => sum + item.qty, 0);
-  const total = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const { count, total } = useCartTotals();
   return (
     <Link
       to="/cart"
@@ -20,9 +16,7 @@ export function CartBar() {
         <ShoppingCart key={count} className="cart-bump size-5" aria-hidden />
       </span>
       <span className="tabular leading-tight">
-        <span className="block text-xs font-semibold">
-          {count} {count === 1 ? "item" : "items"}
-        </span>
+        <span className="block text-xs font-semibold">{plural(count, "item")}</span>
         <span className="block font-bold">{formatPaise(total)}</span>
       </span>
       <span className="ml-auto flex items-center gap-0.5 font-bold">
