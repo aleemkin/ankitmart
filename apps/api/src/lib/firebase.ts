@@ -1,5 +1,5 @@
 // Everything that talks to Firebase is in this file, so tests can replace it with one vi.mock.
-import { type App, applicationDefault, initializeApp } from "firebase-admin/app";
+import { type App, cert, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getMessaging } from "firebase-admin/messaging";
 import { config } from "../config.ts";
@@ -17,9 +17,25 @@ function firebase(): App | undefined {
   if (!config.FIREBASE_PROJECT_ID) return undefined;
   app ??= initializeApp({
     projectId: config.FIREBASE_PROJECT_ID,
-    ...(process.env.GOOGLE_APPLICATION_CREDENTIALS && { credential: applicationDefault() }),
+    ...(config.GOOGLE_APPLICATION_CREDENTIALS && {
+      credential: cert(config.GOOGLE_APPLICATION_CREDENTIALS),
+    }),
   });
   return app;
+}
+
+/**
+ * Tries the service account key at startup. Throws if the file can't be read. A key that Google
+ * refuses is only logged: customers can still log in and order, but push notifications and
+ * account deletion don't work until it's replaced.
+ */
+export async function checkFirebaseKey(): Promise<void> {
+  const credential = firebase()?.options.credential;
+  try {
+    await credential?.getAccessToken();
+  } catch (err) {
+    logger.error({ err }, "Firebase refused the service account key, or can't be reached");
+  }
 }
 
 /** Checks a Firebase phone-login ID token and returns who it belongs to. */
@@ -57,6 +73,12 @@ export interface PushMessage {
   data?: Record<string, string>;
 }
 
+/** The app was uninstalled, or its token was replaced. */
+const TOKEN_GONE = new Set([
+  "messaging/registration-token-not-registered",
+  "messaging/invalid-registration-token",
+]);
+
 /**
  * Sends a push notification to these app installs. Never throws: a failed push must never
  * fail the order or payment that caused it. Returns tokens that are no longer valid.
@@ -64,7 +86,7 @@ export interface PushMessage {
 export async function sendPush(tokens: string[], message: PushMessage): Promise<string[]> {
   if (tokens.length === 0) return [];
   const fb = firebase();
-  if (!fb || !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+  if (!fb || !config.GOOGLE_APPLICATION_CREDENTIALS) {
     logger.debug({ message, devices: tokens.length }, "Push skipped (Firebase isn't set up)");
     return [];
   }
@@ -76,12 +98,12 @@ export async function sendPush(tokens: string[], message: PushMessage): Promise<
       ...(message.data && { data: message.data }),
       android: { priority: "high", notification: { channelId: "orders" } },
     });
-    return result.responses.flatMap((response, i) => {
-      const code = response.error?.code;
-      const gone =
-        code === "messaging/registration-token-not-registered" ||
-        code === "messaging/invalid-registration-token";
-      return gone && tokens[i] ? [tokens[i]] : [];
+    // Failures come back one per token; they aren't thrown.
+    return tokens.filter((_token, i) => {
+      const err = result.responses[i]?.error;
+      const gone = err !== undefined && TOKEN_GONE.has(err.code);
+      if (err && !gone) logger.error({ err }, "Push notification failed");
+      return gone;
     });
   } catch (err) {
     logger.error({ err }, "Push notification failed");
