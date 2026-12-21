@@ -10,7 +10,7 @@ import {
   SubmitPaymentBody,
   Tracking,
 } from "#shared";
-import { orderLimit } from "../../lib/rate-limit.ts";
+import { orderLimit, orderUpdateLimit } from "../../lib/rate-limit.ts";
 import { ById, defineRoute } from "../../lib/route.ts";
 import { trackOrder } from "../admin/location.service.ts";
 import { placeOrder, quoteCart } from "./checkout.service.ts";
@@ -73,6 +73,7 @@ defineRoute(ordersRouter, {
   summary: "Send the UPI reference (UTR). Once per order",
   tags: ["Orders"],
   auth: "user",
+  middleware: [orderUpdateLimit],
   params: ById,
   body: SubmitPaymentBody,
   response: Order,
@@ -86,6 +87,7 @@ defineRoute(ordersRouter, {
   summary: "Cancel an order that isn't packed yet",
   tags: ["Orders"],
   auth: "user",
+  middleware: [orderUpdateLimit],
   params: ById,
   body: CancelOrderBody,
   response: Order,

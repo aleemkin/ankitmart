@@ -33,5 +33,10 @@ export const loginLimit = limiter(15, 30);
 export const refreshLimit = limiter(15, 600);
 /** Admin password login: few tries, to stop password guessing. */
 export const adminLoginLimit = limiter(15, 10);
-/** Placing orders and submitting payments. */
+/** Placing orders. */
 export const orderLimit = limiter(1, 10);
+/**
+ * Sending a UTR and cancelling. Only stops floods: a customer who has just paid must not be
+ * turned away because others on the same mobile network are ordering.
+ */
+export const orderUpdateLimit = limiter(1, 60);
