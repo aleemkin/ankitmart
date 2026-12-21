@@ -1244,18 +1244,10 @@
             "enum": [
               "ok"
             ]
-          },
-          "db": {
-            "type": "string",
-            "enum": [
-              "up",
-              "down"
-            ]
           }
         },
         "required": [
-          "status",
-          "db"
+          "status"
         ]
       },
       "UploadResult": {
@@ -3979,7 +3971,7 @@
     },
     "/health": {
       "get": {
-        "summary": "Check that the API and its database are up",
+        "summary": "Check that the API and its database are up. 503 when the database is down",
         "tags": [
           "System"
         ],
