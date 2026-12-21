@@ -76,7 +76,7 @@ describe("UPI payments", () => {
     expect(rejected.body.payment.refund).toBeUndefined();
   });
 
-  test("a refund is marked as sent once", async () => {
+  test("a refund is marked as sent once, and stays on record", async () => {
     const { pay, order, user, act } = await upiOrder();
     await pay("111122224444");
     await api().post(`/orders/${order.body.id}/cancel`).set(bearer(user.token)).send({});
@@ -85,5 +85,70 @@ describe("UPI payments", () => {
 
     expect(done.body.payment.refund).toMatchObject({ status: "done", note: "Sent by PhonePe" });
     expect((await act("refund")).status).toBe(409);
+    expect((await act("payment/reject")).status).toBe(409);
+  });
+});
+
+describe("delivering an order with a UTR", () => {
+  async function paidOrder() {
+    const { shop, user, addressId, place } = await customer();
+    const admin = await loginAdmin();
+    const order = await place(
+      orderBody(addressId, String(shop.slot._id), [shop.salt1kg()], { paymentMethod: "upi" }),
+    );
+    await api()
+      .post(`/orders/${order.body.id}/payment`)
+      .set(bearer(user.token))
+      .send({ utr: "999988887777" });
+    return (action: string, body: object = {}) =>
+      api().post(`/admin/orders/${order.body.id}/${action}`).set(bearer(admin.token)).send(body);
+  }
+
+  test("an unchecked payment stays to be checked", async () => {
+    const act = await paidOrder();
+    const delivered = await act("deliver");
+
+    expect(delivered.body.status).toBe("delivered");
+    expect(delivered.body.payment.status).toBe("submitted");
+    expect((await act("payment/verify")).body.payment.status).toBe("verified");
+    // The money arrived, so there is nothing left to collect.
+    expect((await act("payment/collect", { collectedVia: "cash" })).status).toBe(409);
+  });
+
+  test("money for an unchecked payment can be collected at the door instead", async () => {
+    const act = await paidOrder();
+    const delivered = await act("deliver", { collectedVia: "cash" });
+
+    expect(delivered.body.payment).toMatchObject({ status: "collected", collectedVia: "cash" });
+    expect((await act("payment/reject")).status).toBe(409);
+  });
+
+  test("a payment that did arrive isn't recorded as collected", async () => {
+    const act = await paidOrder();
+    await act("payment/verify");
+    const delivered = await act("deliver", { collectedVia: "cash" });
+
+    expect(delivered.body.payment.status).toBe("verified");
+    expect(delivered.body.payment.collectedVia).toBeUndefined();
+  });
+
+  test("a payment rejected before delivery needs the money collected", async () => {
+    const act = await paidOrder();
+    await act("payment/reject");
+
+    expect((await act("payment/collect", { collectedVia: "cash" })).status).toBe(409);
+    expect((await act("deliver")).status).toBe(400);
+    expect((await act("deliver", { collectedVia: "upi" })).body.payment.status).toBe("collected");
+  });
+
+  test("a payment rejected after delivery can be collected later", async () => {
+    const act = await paidOrder();
+    await act("deliver");
+    await act("payment/reject");
+
+    const collected = await act("payment/collect", { collectedVia: "upi" });
+
+    expect(collected.body.payment).toMatchObject({ status: "collected", collectedVia: "upi" });
+    expect((await act("payment/collect", { collectedVia: "upi" })).status).toBe(409);
   });
 });

@@ -132,6 +132,11 @@ export function OrderPage() {
   );
 }
 
+const NOT_FOUND_ADVICE: Partial<Record<Order["status"], string>> = {
+  delivered: "Please call the shop.",
+  cancelled: "There's nothing to refund. If you did pay, please call the shop.",
+};
+
 function PaymentNotice({ order }: { order: Order }) {
   const { payment } = order;
   if (payment.refund?.status === "pending") {
@@ -150,7 +155,7 @@ function PaymentNotice({ order }: { order: Order }) {
       </Notice>
     );
   }
-  if (payment.method !== "upi" || order.status === "cancelled") return null;
+  if (payment.method !== "upi") return null;
   if (payment.status === "submitted") {
     return (
       <Notice icon={Clock}>
@@ -169,8 +174,9 @@ function PaymentNotice({ order }: { order: Order }) {
   if (payment.status === "rejected") {
     return (
       <Notice tone="error" icon={XCircle}>
-        We couldn't find your UPI payment. Please call the shop, or pay when your order is
-        delivered.
+        We couldn't find your UPI payment.{" "}
+        {NOT_FOUND_ADVICE[order.status] ??
+          "Please call the shop, or pay when your order is delivered."}
         <CallShop className="mt-3 flex w-fit text-foreground" />
       </Notice>
     );

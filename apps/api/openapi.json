@@ -1682,6 +1682,17 @@
           }
         }
       },
+      "CollectPaymentBody": {
+        "type": "object",
+        "properties": {
+          "collectedVia": {
+            "$ref": "#/components/schemas/CollectedVia"
+          }
+        },
+        "required": [
+          "collectedVia"
+        ]
+      },
       "RefundDoneBody": {
         "type": "object",
         "properties": {
@@ -4449,6 +4460,61 @@
             "in": "path"
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrder"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/orders/{id}/payment/collect": {
+      "post": {
+        "summary": "The money of a delivered order was collected later, after its UTR was rejected",
+        "tags": [
+          "Admin: orders"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectPaymentBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success",

@@ -3,6 +3,10 @@ import { formatDay } from "@/lib/format.ts";
 import { paymentStatusText } from "@/lib/labels.ts";
 import { istToday } from "@/lib/time.ts";
 
+/** Whether the money for an order still has to come from the customer at the door. */
+export const toCollect = ({ payment }: AdminOrder) =>
+  payment.status === "pending" || payment.status === "rejected";
+
 /** The order's payment in a few words: what's done, or what the admin should do next. */
 export function paymentSummary(order: AdminOrder): { text: string; tone: "ok" | "todo" | "bad" } {
   const { payment } = order;

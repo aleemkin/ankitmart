@@ -43,11 +43,16 @@ export type AdminStatusBody = z.infer<typeof AdminStatusBody>;
 
 export const DeliverBody = z
   .object({
-    /** How the money was collected at the door. Required for pay on delivery. */
+    /** How the money was collected at the door. Required unless the customer sent a UTR. */
     collectedVia: CollectedVia.optional(),
   })
   .meta({ id: "DeliverBody" });
 export type DeliverBody = z.infer<typeof DeliverBody>;
+
+export const CollectPaymentBody = z
+  .object({ collectedVia: CollectedVia })
+  .meta({ id: "CollectPaymentBody" });
+export type CollectPaymentBody = z.infer<typeof CollectPaymentBody>;
 
 export const RefundDoneBody = z
   .object({ note: z.string().trim().max(200).optional() })

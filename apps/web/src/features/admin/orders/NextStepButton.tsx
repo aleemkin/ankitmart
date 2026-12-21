@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { type AdminOrder, type CollectedVia, formatPaise, UPI_SENT } from "#shared";
+import { type AdminOrder, type CollectedVia, formatPaise } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Dialog,
@@ -52,10 +52,16 @@ export function NextStepButton({ order, className }: { order: AdminOrder; classN
   );
 }
 
-/** Marking delivered asks how the money was collected, unless it was paid by UPI already. */
+/**
+ * Marking delivered asks how the money was collected, unless the customer sent a UTR. A UTR that
+ * isn't checked yet stays to be checked, or the money can be collected now instead.
+ */
 function DeliverDialog({ order, onClose }: { order: AdminOrder; onClose: () => void }) {
   const deliver = useDeliverOrder();
-  const paidOnline = UPI_SENT.includes(order.payment.status);
+  const total = formatPaise(order.amounts.total);
+  const { status, utr } = order.payment;
+  const verified = status === "verified";
+  const unchecked = status === "submitted";
   const done = (collectedVia?: CollectedVia) =>
     deliver.mutate(
       { id: order.id, collectedVia },
@@ -73,18 +79,24 @@ function DeliverDialog({ order, onClose }: { order: AdminOrder; onClose: () => v
         <DialogHeader>
           <DialogTitle>Deliver {order.orderNo}</DialogTitle>
           <DialogDescription>
-            {paidOnline
+            {verified
               ? "Paid by UPI. Confirm the order was handed over."
-              : `How was ${formatPaise(order.amounts.total)} collected?`}
+              : unchecked
+                ? `You haven't checked the UPI payment of ${total} yet (UTR ${utr}). You can still check it after delivering.`
+                : `How was ${total} collected?`}
           </DialogDescription>
         </DialogHeader>
-        {paidOnline ? (
+        {(verified || unchecked) && (
           <Button size="lg" disabled={deliver.isPending} onClick={() => done()}>
             Mark delivered
           </Button>
-        ) : (
-          <CollectButtons disabled={deliver.isPending} onChoose={done} />
         )}
+        {unchecked && (
+          <p className="text-sm text-muted-foreground">
+            Or, if you collected the money at the door instead:
+          </p>
+        )}
+        {!verified && <CollectButtons disabled={deliver.isPending} onChoose={done} />}
       </DialogContent>
     </Dialog>
   );

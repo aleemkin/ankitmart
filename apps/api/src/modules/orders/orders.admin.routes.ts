@@ -5,6 +5,7 @@ import {
   AdminOrderPage,
   AdminOrderQuery,
   AdminStatusBody,
+  CollectPaymentBody,
   DeliverBody,
   RefundDoneBody,
 } from "#shared";
@@ -12,6 +13,7 @@ import { ById, defineRoute } from "../../lib/route.ts";
 import { toAdminOrder, toAdminOrders } from "./order.mapper.ts";
 import {
   changeStatus,
+  collectPayment,
   getOrder,
   listOrders,
   listPendingRefunds,
@@ -116,6 +118,19 @@ defineRoute(ordersAdminRouter, {
   params: ById,
   response: AdminOrder,
   handler: async ({ params }) => toAdminOrder(await rejectPayment(params.id)),
+});
+
+defineRoute(ordersAdminRouter, {
+  method: "post",
+  path: "/admin/orders/:id/payment/collect",
+  summary: "The money of a delivered order was collected later, after its UTR was rejected",
+  tags,
+  auth: "admin",
+  params: ById,
+  body: CollectPaymentBody,
+  response: AdminOrder,
+  handler: async ({ params, body }) =>
+    toAdminOrder(await collectPayment(params.id, body.collectedVia)),
 });
 
 defineRoute(ordersAdminRouter, {

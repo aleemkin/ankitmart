@@ -78,31 +78,40 @@ export async function changeStatus(id: Types.ObjectId, body: AdminStatusBody): P
 }
 
 /**
- * Marks the order delivered. The money must be accounted for: a UPI payment already sent, or
- * how it was collected at the door (cash, or UPI scanned at the door).
+ * Marks the order delivered. The money must be accounted for: how it was collected at the door
+ * (cash, or UPI scanned at the door), or a UTR the customer sent. A UTR the admin hasn't checked
+ * yet stays "submitted", unless the admin collected the money at the door instead.
  */
 export async function markDelivered(
   id: Types.ObjectId,
   collectedVia: CollectedVia | undefined,
 ): Promise<OrderDoc> {
-  const current = await getOrder(id);
-  const paidOnline = UPI_SENT.includes(current.payment.status);
-  if (!paidOnline && !collectedVia) {
+  const { payment } = await getOrder(id);
+  if (!UPI_SENT.includes(payment.status) && !collectedVia) {
     throw invalidField("collectedVia", "Choose how the money was collected");
   }
+  const collected = collectedVia && payment.status !== "verified";
 
   const order = await Order.findOneAndUpdate(
-    { _id: id, status: { $in: OPEN_STATUSES } },
+    // The same payment status as above, so a check made at the same moment isn't overwritten.
+    { _id: id, status: { $in: OPEN_STATUSES }, "payment.status": payment.status },
     {
       $set: {
         status: "delivered",
-        ...(!paidOnline && { "payment.status": "collected", "payment.collectedVia": collectedVia }),
+        ...(collected && { "payment.status": "collected", "payment.collectedVia": collectedVia }),
       },
       $push: { statusHistory: { status: "delivered", at: new Date(), by: "admin" } },
     },
     { returnDocument: "after", lean: true },
   );
-  if (!order) throw invalid(`The order is already ${current.status}.`);
+  if (!order) {
+    const { status } = await getOrder(id);
+    throw invalid(
+      OPEN_STATUSES.includes(status)
+        ? "The payment was just updated. Please check it and try again."
+        : `The order is already ${status}.`,
+    );
+  }
   await notifyCustomer(order, "delivered");
   return order;
 }
@@ -113,7 +122,7 @@ async function updatePayment(
   id: Types.ObjectId,
   filter: QueryFilter<OrderDoc>,
   update: Record<string, unknown>,
-  event: CustomerEvent,
+  event: CustomerEvent | undefined,
   notPossible: string,
 ): Promise<OrderDoc> {
   const order = await Order.findOneAndUpdate({ _id: id, ...filter }, update, {
@@ -124,7 +133,7 @@ async function updatePayment(
     await getOrder(id); // 404 if it doesn't exist
     throw invalid(notPossible);
   }
-  await notifyCustomer(order, event);
+  if (event) await notifyCustomer(order, event);
   return order;
 }
 
@@ -140,15 +149,29 @@ export const verifyPayment = (id: Types.ObjectId) =>
 
 /**
  * The admin didn't find the money. If the order was already cancelled, no refund is due, so
- * the pending refund is dropped.
+ * the pending refund is dropped. A refund that was sent stays on record.
  */
 export const rejectPayment = (id: Types.ObjectId) =>
   updatePayment(
     id,
-    { "payment.method": "upi", "payment.status": "submitted" },
+    {
+      "payment.method": "upi",
+      "payment.status": "submitted",
+      "payment.refund.status": { $ne: "done" },
+    },
     { $set: { "payment.status": "rejected" }, $unset: { "payment.refund": "" } },
     "payment_rejected",
     "There's no UPI payment waiting to be checked on this order.",
+  );
+
+/** The UTR was rejected after the order was delivered, and the customer has paid since. */
+export const collectPayment = (id: Types.ObjectId, collectedVia: CollectedVia) =>
+  updatePayment(
+    id,
+    { status: "delivered", "payment.status": "rejected" },
+    { $set: { "payment.status": "collected", "payment.collectedVia": collectedVia } },
+    undefined,
+    "There's no money to collect for this order.",
   );
 
 /** Cancelled orders whose UPI payment the admin still has to send back. */

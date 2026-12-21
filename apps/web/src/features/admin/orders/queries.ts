@@ -5,6 +5,7 @@ import type {
   AdminOrderPage,
   AdminStatusBody,
   CollectedVia,
+  CollectPaymentBody,
   OrderStatus,
 } from "#shared";
 import { adminApi } from "@/lib/api.ts";
@@ -69,6 +70,12 @@ export const useVerifyPayment = () =>
 
 export const useRejectPayment = () =>
   useOrderAction((id: string) => adminApi.post<AdminOrder>(`/admin/orders/${id}/payment/reject`));
+
+/** Money collected after delivery, when the UPI payment turned out not to have arrived. */
+export const useCollectPayment = () =>
+  useOrderAction(({ id, ...body }: CollectPaymentBody & { id: string }) =>
+    adminApi.post<AdminOrder>(`/admin/orders/${id}/payment/collect`, body),
+  );
 
 export const useMarkRefunded = () =>
   useOrderAction(({ id, note }: { id: string; note?: string | undefined }) =>

@@ -1,23 +1,29 @@
 import { PartyPopper } from "lucide-react";
+import { formatPaise } from "#shared";
 import { EmptyState, QueryState } from "@/components/states.tsx";
-import { formatDay } from "@/lib/format.ts";
+import { formatDay, plural } from "@/lib/format.ts";
 import { istToday } from "@/lib/time.ts";
 import { AdminPage } from "../ui.tsx";
 import { AdminOrderCard } from "./AdminOrderCard.tsx";
+import { toCollect } from "./order-text.ts";
 import { useTodaysDeliveries } from "./queries.ts";
 
 /** What to deliver now: Express first, then by slot, with anything left over from earlier days. */
 export function TodayPage() {
   const query = useTodaysDeliveries();
   const items = query.data?.items ?? [];
-  const toCollect = items
-    .filter((o) => o.payment.method === "cod" && o.payment.status === "pending")
-    .reduce((sum, o) => sum + o.amounts.total, 0);
+  const cash = items.filter(toCollect).reduce((sum, order) => sum + order.amounts.total, 0);
 
   return (
     <AdminPage
       title="Today's deliveries"
-      subtitle={`${formatDay(istToday())} · ${items.length} open ${items.length === 1 ? "order" : "orders"}${toCollect ? ` · ₹${toCollect / 100} to collect` : ""}`}
+      subtitle={[
+        formatDay(istToday()),
+        plural(items.length, "open order"),
+        cash > 0 && `${formatPaise(cash)} to collect`,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
     >
       <QueryState query={query}>
         {items.length === 0 ? (
