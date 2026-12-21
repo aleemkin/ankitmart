@@ -11,7 +11,7 @@ import type {
   QuoteBlocker,
   Settings,
 } from "#shared";
-import { type AppError, conflict, notFound, refused } from "../../lib/errors.ts";
+import { type AppError, conflict, notFound, refused, unauthorized } from "../../lib/errors.ts";
 import { inTransaction, isDuplicateKey } from "../../lib/mongo.ts";
 import { istDate } from "../../lib/time.ts";
 import { notifyAdmin } from "../admin/notifications.service.ts";
@@ -20,6 +20,7 @@ import { findBookableSlot, isServed } from "../catalog/catalog.service.ts";
 import { productImage } from "../media/media.service.ts";
 import { getSettings } from "../settings/settings.service.ts";
 import { Address } from "../users/address.model.ts";
+import { User } from "../users/user.model.ts";
 import { Order, type OrderDoc, type OrderItemDoc } from "./order.model.ts";
 
 /** The same product size added twice counts as one line with both quantities. */
@@ -217,6 +218,15 @@ export async function placeOrder(userId: Types.ObjectId, body: PlaceOrderBody): 
   for (let attempt = 1; ; attempt++) {
     try {
       const order = await inTransaction(async (session) => {
+        // Writing to the account makes deleting it at the same moment wait for this order, or
+        // this order fail, so no order is left with a customer who is gone.
+        const account = await User.updateOne(
+          { _id: userId },
+          { $set: { updatedAt: new Date() } },
+          { session },
+        );
+        if (account.matchedCount === 0) throw unauthorized();
+
         const orderItems: OrderItemDoc[] = [];
         for (const item of items) {
           // Takes the stock only if the item can be ordered and there is enough of it.

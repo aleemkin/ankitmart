@@ -1,9 +1,19 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
+import { deleteFirebaseUser } from "../src/lib/firebase.ts";
 import { Admin } from "../src/modules/auth/admin.model.ts";
 import { Order } from "../src/modules/orders/order.model.ts";
 import { Address } from "../src/modules/users/address.model.ts";
 import { User } from "../src/modules/users/user.model.ts";
-import { addAddress, api, bearer, loginAdmin, loginUser, orderBody, seedShop } from "./helpers.ts";
+import {
+  addAddress,
+  api,
+  bearer,
+  customer,
+  loginAdmin,
+  loginUser,
+  orderBody,
+  seedShop,
+} from "./helpers.ts";
 
 describe("addresses", () => {
   test("there is always exactly one default address", async () => {
@@ -74,6 +84,50 @@ describe("account deletion", () => {
     });
     const adminView = await api().get(`/admin/orders/${order.body.id}`).set(bearer(admin.token));
     expect(adminView.body.customer).toEqual({ id: null, name: "Deleted customer", phone: "" });
+  });
+
+  test("waits for a refund, and nothing is lost if Firebase can't be reached", async () => {
+    const { shop, user, addressId, place } = await customer();
+    const admin = await loginAdmin();
+    const order = await place(
+      orderBody(addressId, String(shop.slot._id), [shop.salt1kg()], { paymentMethod: "upi" }),
+    );
+    await api()
+      .post(`/orders/${order.body.id}/payment`)
+      .set(bearer(user.token))
+      .send({ utr: "123123123123" });
+    await api().post(`/orders/${order.body.id}/cancel`).set(bearer(user.token)).send({});
+    const remove = () => api().delete("/me").set(bearer(user.token));
+
+    expect((await remove()).body.error.code).toBe("ACCOUNT_DELETION_BLOCKED");
+    await api().post(`/admin/orders/${order.body.id}/refund`).set(bearer(admin.token)).send({});
+
+    vi.mocked(deleteFirebaseUser).mockRejectedValueOnce(new Error("Firebase is down"));
+    expect((await remove()).status).toBe(500);
+    expect(await User.countDocuments()).toBe(1);
+    expect(await Address.countDocuments()).toBe(1);
+
+    expect((await remove()).status).toBe(200);
+    expect(await User.countDocuments()).toBe(0);
+  });
+
+  test("an order placed at the same moment never outlives the account", async () => {
+    const shop = await seedShop();
+    for (const n of [1, 2, 3, 4, 5]) {
+      const user = await loginUser(`+91980000000${n}`);
+      const addressId = await addAddress(user.token);
+      const [order, removed] = await Promise.all([
+        api()
+          .post("/orders")
+          .set(bearer(user.token))
+          .send(orderBody(addressId, String(shop.slot._id), [shop.salt1kg()])),
+        api().delete("/me").set(bearer(user.token)),
+      ]);
+      // One of the two wins; the other is refused.
+      expect([order.status === 201, removed.status === 200].filter(Boolean)).toHaveLength(1);
+      const left = await Order.countDocuments({ userId: user.userId });
+      expect(left).toBe(await User.countDocuments({ _id: user.userId }));
+    }
   });
 });
 

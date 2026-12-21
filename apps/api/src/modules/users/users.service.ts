@@ -1,6 +1,12 @@
-import type { Types } from "mongoose";
-import type { AccountDeletionStatus, Address as AddressDto, AddressInput, Me } from "#shared";
-import { AppError, notFound, unauthorized } from "../../lib/errors.ts";
+import type { ClientSession, Types } from "mongoose";
+import {
+  type AccountDeletionStatus,
+  type Address as AddressDto,
+  type AddressInput,
+  type Me,
+  OPEN_STATUSES,
+} from "#shared";
+import { notFound, refused, unauthorized } from "../../lib/errors.ts";
 import { deleteFirebaseUser } from "../../lib/firebase.ts";
 import { inTransaction, iso } from "../../lib/mongo.ts";
 import { addPushToken } from "../admin/notifications.service.ts";
@@ -126,8 +132,13 @@ export async function deleteAddress(
 
 // ── Account deletion ─────────────────────────────────────────────────────────────────────────
 
-export async function deletionStatus(userId: Types.ObjectId): Promise<AccountDeletionStatus> {
-  const inProgress = await Order.exists({ userId, status: { $nin: ["delivered", "cancelled"] } });
+export async function deletionStatus(
+  userId: Types.ObjectId,
+  session: ClientSession | null = null,
+): Promise<AccountDeletionStatus> {
+  const inProgress = await Order.exists({ userId, status: { $in: OPEN_STATUSES } }).session(
+    session,
+  );
   if (inProgress) {
     return {
       allowed: false,
@@ -135,7 +146,10 @@ export async function deletionStatus(userId: Types.ObjectId): Promise<AccountDel
         "You have an order in progress. You can delete your account once it's delivered or cancelled.",
     };
   }
-  const refundPending = await Order.exists({ userId, "payment.refund.status": "pending" });
+  const refundPending = await Order.exists({
+    userId,
+    "payment.refund.status": "pending",
+  }).session(session);
   if (refundPending) {
     return {
       allowed: false,
@@ -151,16 +165,17 @@ export async function deletionStatus(userId: Types.ObjectId): Promise<AccountDel
  */
 export async function deleteAccount(userId: Types.ObjectId): Promise<void> {
   const user = await getMe(userId);
-  const status = await deletionStatus(userId);
-  if (!status.allowed) throw new AppError(409, "ACCOUNT_DELETION_BLOCKED", status.reason ?? "");
+  const checkAllowed = async (session?: ClientSession) => {
+    const status = await deletionStatus(userId, session);
+    if (!status.allowed) throw refused("ACCOUNT_DELETION_BLOCKED", status.reason ?? "");
+  };
+  await checkAllowed();
+  // First, so that if Firebase fails nothing is deleted yet and the customer can try again.
+  await deleteFirebaseUser(user.firebaseUid);
 
   await inTransaction(async (session) => {
-    // Checked again inside the transaction, in case an order was placed a moment ago.
-    if (
-      await Order.exists({ userId, status: { $nin: ["delivered", "cancelled"] } }).session(session)
-    ) {
-      throw new AppError(409, "ACCOUNT_DELETION_BLOCKED", "You have an order in progress.");
-    }
+    // Checked again, in case an order was placed or cancelled a moment ago.
+    await checkAllowed(session);
     await Order.updateMany(
       { userId },
       {
@@ -179,6 +194,4 @@ export async function deleteAccount(userId: Types.ObjectId): Promise<void> {
     await Session.deleteMany({ ownerId: userId, ownerType: "user" }, { session });
     await User.deleteOne({ _id: userId }, { session });
   });
-
-  await deleteFirebaseUser(user.firebaseUid);
 }

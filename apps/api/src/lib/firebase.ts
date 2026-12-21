@@ -55,14 +55,14 @@ export async function verifyFirebaseIdToken(
   return { uid: decoded.uid, phone: decoded.phone_number };
 }
 
-/** Deletes the Firebase user, so the phone number can sign up again as a new customer. */
+/** Deletes the Firebase user. One that is already gone is fine, so this can be tried again. */
 export async function deleteFirebaseUser(uid: string): Promise<void> {
   const fb = firebase();
   if (!fb) return;
   try {
     await getAuth(fb).deleteUser(uid);
   } catch (err) {
-    logger.error({ err, uid }, "Couldn't delete the Firebase user");
+    if ((err as { code?: string }).code !== "auth/user-not-found") throw err;
   }
 }
 
