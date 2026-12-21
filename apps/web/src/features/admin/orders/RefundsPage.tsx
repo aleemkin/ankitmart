@@ -37,6 +37,11 @@ export function RefundsPage() {
                 <p className="tabular text-sm text-muted-foreground">
                   Customer's UTR: {order.payment.utr ?? "–"}
                 </p>
+                {order.payment.status === "submitted" && (
+                  <p className="text-sm font-semibold text-offer">
+                    Not checked yet. Make sure this payment reached you before you send it back.
+                  </p>
+                )}
                 <RefundButton order={order} />
               </li>
             ))}

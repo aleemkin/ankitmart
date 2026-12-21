@@ -84,10 +84,10 @@ The client doesn't want a gateway because of its ~2% fee.
 
 ## Orders & delivery
 
-- Order status: `placed → confirmed → packed → out_for_delivery → delivered`, or `cancelled`. Customers can cancel only before the order is packed; the admin can cancel at any time, with a reason.
+- Order status: `placed → confirmed → packed → out_for_delivery → delivered`, or `cancelled`. Customers can cancel only before the order is packed; the admin can cancel at any time before it's delivered, with a reason.
 - **Orders can't be edited** once placed. The admin can't remove or reduce items in an order, because those units are already set aside for it. The only option is to cancel the whole order.
 - **Order status doesn't wait for the UPI check.** The admin can confirm, pack and deliver an order while its payment is still `submitted`; the order status and the payment status move separately.
-- Every status change is added to `statusHistory`, which shows as a timeline to the customer, and sends an FCM push notification to the customer's Android app.
+- Every status change is added to `statusHistory`, which shows as a timeline to the customer, and sends an FCM push notification to the customer's Android app (except when the customer cancelled the order themselves).
 - **Push notifications go to the Android app only:** to customers, and to the admin in admin mode. The website gets no push.
 - The admin is notified of **new orders, submitted UTRs and orders the customer cancels**. Each one is pushed to the app and also saved in the database (`AdminNotification`). The website admin panel shows the saved ones while it's open, checking about every 30 seconds. Each has a **Dismiss** button, and a **Remove all** button clears the list; both delete them from the database.
 - The admin panel has a "Today's deliveries" list with a call button (`tel:`), a Navigate button (a `geo:` link that opens the phone's map app) and Mark delivered + Collected (cash/UPI) buttons. The Android app's admin mode has the same list plus a map and live tracking (see below).
