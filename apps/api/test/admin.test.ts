@@ -1,5 +1,6 @@
 import sharp from "sharp";
 import { describe, expect, test } from "vitest";
+import { SettingsModel } from "../src/modules/settings/settings.model.ts";
 import { api, bearer, customer, loginAdmin, loginUser, orderBody, seedShop } from "./helpers.ts";
 
 /** Requests as the logged-in admin. */
@@ -28,17 +29,28 @@ async function asAdmin() {
 }
 
 describe("settings", () => {
-  test("customers see what the admin saves", async () => {
+  test("customers see what the admin saves, such as the phone number to call", async () => {
     await seedShop();
     const admin = await asAdmin();
 
-    const saved = await admin.patch("/admin/settings", { deliveryFee: 3000, storeOpen: false });
+    const saved = await admin.patch("/admin/settings", {
+      shopPhone: "+919812345678",
+      storeOpen: false,
+    });
     const shown = await api().get("/settings/public");
 
     expect(saved.status).toBe(200);
-    expect(shown.body).toMatchObject({ deliveryFee: 3000, storeOpen: false });
+    expect(shown.body).toMatchObject({ shopPhone: "+919812345678", storeOpen: false });
     expect(shown.body).not.toHaveProperty("key");
-    expect((await admin.patch("/admin/settings", { deliveryFee: -1 })).status).toBe(400);
+    expect((await admin.patch("/admin/settings", { shopPhone: "123" })).status).toBe(400);
+    expect((await admin.patch("/admin/settings", { shopPhone: "" })).body.shopPhone).toBe("");
+  });
+
+  test("a setting added after the shop was set up gets its default", async () => {
+    await seedShop();
+    await SettingsModel.collection.updateOne({}, { $unset: { shopPhone: "" } });
+
+    expect((await api().get("/settings/public")).body.shopPhone).toBe("");
   });
 
   test("one payment method always stays on", async () => {

@@ -7,6 +7,7 @@ import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { formatAddress, formatDateTime, formatDay, formatPhone } from "@/lib/format.ts";
 import { PAYMENT_METHOD_LABEL, paymentStatusText } from "@/lib/labels.ts";
+import { CallShop } from "../CallShop.tsx";
 import { ProductImage } from "../catalog/ProductCard.tsx";
 import { CancelOrder } from "./CancelOrder.tsx";
 import { OrderTimeline } from "./OrderTimeline.tsx";
@@ -125,6 +126,7 @@ export function OrderPage() {
         </Bill>
       </Panel>
 
+      {order.payment.status !== "rejected" && <CallShop />}
       {order.canCancel && <CancelOrder order={order} />}
     </Page>
   );
@@ -169,6 +171,7 @@ function PaymentNotice({ order }: { order: Order }) {
       <Notice tone="error" icon={XCircle}>
         We couldn't find your UPI payment. Please call the shop, or pay when your order is
         delivered.
+        <CallShop className="mt-3 flex w-fit text-foreground" />
       </Notice>
     );
   }

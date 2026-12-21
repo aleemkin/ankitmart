@@ -2076,6 +2076,20 @@
             "minLength": 2,
             "maxLength": 60
           },
+          "shopPhone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\+91[6-9]\\d{9}$"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  ""
+                ]
+              }
+            ]
+          },
           "upiVpa": {
             "anyOf": [
               {
@@ -2117,6 +2131,7 @@
         },
         "required": [
           "shopName",
+          "shopPhone",
           "upiVpa",
           "codEnabled",
           "upiEnabled",
@@ -2134,6 +2149,20 @@
             "type": "string",
             "minLength": 2,
             "maxLength": 60
+          },
+          "shopPhone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\+91[6-9]\\d{9}$"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  ""
+                ]
+              }
+            ]
           },
           "upiVpa": {
             "anyOf": [

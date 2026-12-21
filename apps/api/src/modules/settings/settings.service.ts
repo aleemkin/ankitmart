@@ -1,21 +1,11 @@
-import type { Settings, UpdateSettingsBody } from "#shared";
+import { Settings, type UpdateSettingsBody } from "#shared";
 import { invalidField } from "../../lib/errors.ts";
 import { isDuplicateKey } from "../../lib/mongo.ts";
 import { DEFAULT_SETTINGS, SettingsModel } from "./settings.model.ts";
 
-function toSettings(doc: Settings): Settings {
-  return {
-    shopName: doc.shopName,
-    upiVpa: doc.upiVpa,
-    codEnabled: doc.codEnabled,
-    upiEnabled: doc.upiEnabled,
-    expressEnabled: doc.expressEnabled,
-    minOrderValue: doc.minOrderValue,
-    deliveryFee: doc.deliveryFee,
-    expressFee: doc.expressFee,
-    storeOpen: doc.storeOpen,
-  };
-}
+/** Settings added after the document was saved get their default value. */
+const toSettings = (doc: Partial<Settings>): Settings =>
+  Settings.parse({ ...DEFAULT_SETTINGS, ...doc });
 
 /** The shop's settings. Created with defaults the first time. */
 export async function getSettings(): Promise<Settings> {

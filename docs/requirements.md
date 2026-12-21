@@ -93,6 +93,7 @@ The client doesn't want a gateway because of its ~2% fee.
 - **Delivery slots** are simple labels such as "7–9 AM" and "5–7 PM", which the admin switches on or off. Customers can pick today's slots that haven't started yet, or tomorrow's. There are no capacity limits or cutoffs.
 - **Express delivery:** at checkout the customer picks either a slot or Express. Express costs extra: the admin sets and changes the charge (`expressFee` in Settings), and it is added on top of the delivery fee. The admin has one switch (`expressEnabled` in Settings) that turns Express on or off for everyone, and the option is hidden while it's off. `POST /orders` checks the switch too, so if Express was turned off after the customer opened checkout, the order is refused and they're asked to pick a slot. Express orders are marked as Express in "Today's deliveries".
 - **Shop open/closed:** the admin has one switch (`storeOpen` in Settings) that pauses all orders, for example on a holiday or when the admin is away. While it's off, customers can still browse and use the cart, but the app and website show "Shop is closed right now" and Place order is disabled, for every slot including tomorrow's. `POST /orders` checks the switch too and refuses the order.
+- **Shop phone:** the admin sets a phone number for customers (`shopPhone` in Settings). It's shown as a call button on every order, in the footer and wherever customers are told to contact the shop. While it's empty, the buttons are hidden.
 - **Fees:** the admin sets the delivery fee and the Express fee in the admin panel (`deliveryFee` and `expressFee` in Settings). The app and website read them from `GET /settings/public` and show them at checkout. The server recalculates both when the order is placed, as it does for prices.
 
 ## Admin mode & live tracking (Android app)
@@ -161,7 +162,7 @@ Order     { orderNo:'AM-7K3F9Q' (unique), idempotencyKey (unique), userId (null 
                       refund?:{ status:'pending'|'done', doneAt?, note? } },  // set when a UPI order with a UTR is cancelled
             status, statusHistory:[{ status, at, by, note }], cancelReason?, timestamps }
 
-Settings  { single document: shopName, upiVpa, codEnabled, upiEnabled, expressEnabled,
+Settings  { single document: shopName, shopPhone, upiVpa, codEnabled, upiEnabled, expressEnabled,
             minOrderValue, deliveryFee, expressFee, storeOpen }
 
 AdminLocation { single document: lat, lng, isSharing, updatedAt }  // only the latest position

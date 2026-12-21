@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Paise } from "./common.ts";
+import { Paise, Phone } from "./common.ts";
 
 const UpiVpa = z
   .string()
@@ -8,6 +8,8 @@ const UpiVpa = z
 export const Settings = z
   .object({
     shopName: z.string().trim().min(2).max(60),
+    /** The number customers call for help. Empty until the admin sets it. */
+    shopPhone: Phone.or(z.literal("")),
     /** Empty until the admin sets the shop's UPI ID. */
     upiVpa: UpiVpa.or(z.literal("")),
     codEnabled: z.boolean(),

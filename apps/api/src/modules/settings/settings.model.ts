@@ -8,6 +8,7 @@ interface SettingsDoc extends SettingsDto {
 
 export const DEFAULT_SETTINGS: SettingsDto = {
   shopName: "AnkitMart",
+  shopPhone: "",
   upiVpa: "",
   codEnabled: true,
   // Turned on by the admin after adding the shop's UPI ID.
@@ -24,6 +25,7 @@ export const SettingsModel = model<SettingsDoc>(
   new Schema<SettingsDoc>({
     key: { type: String, required: true, unique: true, default: "main" },
     shopName: { type: String, required: true },
+    shopPhone: { type: String, default: "" },
     upiVpa: { type: String, default: "" },
     codEnabled: { type: Boolean, required: true },
     upiEnabled: { type: Boolean, required: true },

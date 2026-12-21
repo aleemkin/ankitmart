@@ -1,4 +1,5 @@
 import { Page, PageHeader } from "@/components/page.tsx";
+import { CallShop } from "../CallShop.tsx";
 
 export function PrivacyPage() {
   return (
@@ -48,6 +49,7 @@ export function PrivacyPage() {
         <section className="grid gap-2">
           <h2>Contact</h2>
           <p>For any question about your data, please contact the shop.</p>
+          <CallShop className="w-fit" />
         </section>
       </article>
     </Page>

@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { formatPaise } from "#shared";
 import { Brand } from "@/components/brand.tsx";
 import { cn } from "@/lib/utils.ts";
+import { CallShop } from "../CallShop.tsx";
 import { useCategories } from "../catalog/queries.ts";
 import { payBy } from "../payment-methods.ts";
 import { useSettings } from "../queries.ts";
@@ -38,6 +39,7 @@ export function Footer({
           <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
             Grocery and daily essentials, from our shop to your door.
           </p>
+          <CallShop className="w-fit" />
         </div>
 
         <FooterColumn title="Categories">

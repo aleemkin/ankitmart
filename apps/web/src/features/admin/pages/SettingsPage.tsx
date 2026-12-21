@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { type Settings, UpdateSettingsBody } from "#shared";
 import { Field } from "@/components/field.tsx";
 import { Panel } from "@/components/page.tsx";
+import { PhoneInput } from "@/components/phone-input.tsx";
 import { Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -27,6 +28,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
   const save = useSaveSettings();
   const [values, setValues] = useState({
     shopName: settings.shopName,
+    shopPhone: settings.shopPhone,
     upiVpa: settings.upiVpa,
     codEnabled: settings.codEnabled,
     upiEnabled: settings.upiEnabled,
@@ -103,6 +105,29 @@ function SettingsForm({ settings }: { settings: Settings }) {
 
       <form onSubmit={submit} className="grid gap-4" noValidate>
         {errors.form && <Notice tone="error">{errors.form}</Notice>}
+        <Panel title="Shop">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Shop name"
+              hint="Shown in UPI apps when customers pay."
+              error={errors.shopName}
+            >
+              <Input
+                maxLength={60}
+                value={values.shopName}
+                onChange={(e) => set("shopName", e.target.value)}
+              />
+            </Field>
+            <Field
+              label="Phone number for customers"
+              hint="Customers call it for help. Empty hides it."
+              error={errors.shopPhone}
+            >
+              <PhoneInput value={values.shopPhone} onChange={(phone) => set("shopPhone", phone)} />
+            </Field>
+          </div>
+        </Panel>
+
         <Panel title="Payments">
           <div className="grid gap-4">
             <SwitchRow
@@ -152,20 +177,6 @@ function SettingsForm({ settings }: { settings: Settings }) {
             </div>
             {rupeesField("expressFee", "Express fee (₹)")}
           </div>
-        </Panel>
-
-        <Panel title="Shop">
-          <Field
-            label="Shop name"
-            hint="Shown in UPI apps when customers pay."
-            error={errors.shopName}
-          >
-            <Input
-              maxLength={60}
-              value={values.shopName}
-              onChange={(e) => set("shopName", e.target.value)}
-            />
-          </Field>
         </Panel>
 
         <Button type="submit" size="lg" className="justify-self-start" disabled={save.isPending}>
