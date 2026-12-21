@@ -1,9 +1,10 @@
-import type { Types } from "mongoose";
+import type { Model, Types } from "mongoose";
 import type { AdminNotification as AdminNotificationDto, AdminNotificationType } from "#shared";
 import { type PushMessage, sendPush } from "../../lib/firebase.ts";
 import { logger } from "../../lib/logger.ts";
 import { iso } from "../../lib/mongo.ts";
 import { Admin } from "../auth/admin.model.ts";
+import type { OwnerType } from "../auth/session.model.ts";
 import type { OrderDoc } from "../orders/order.model.ts";
 import { User } from "../users/user.model.ts";
 import { AdminNotification, type AdminNotificationDoc } from "./admin.models.ts";
@@ -11,42 +12,29 @@ import { AdminNotification, type AdminNotificationDoc } from "./admin.models.ts"
 /** An account keeps at most this many push tokens; old app installs drop off. */
 const MAX_PUSH_TOKENS = 5;
 
-/** Whose push tokens: a customer's, or the admin's. */
-type PushOwner = "user" | "admin";
+/** Both accounts keep their push tokens in `fcmTokens`, so the same updates work for either. */
+const accounts = (owner: OwnerType) =>
+  (owner === "user" ? User : Admin) as unknown as Model<{ fcmTokens: string[] }>;
 
-async function updateTokens(owner: PushOwner, id: Types.ObjectId, update: object): Promise<void> {
-  // Both models keep their tokens in `fcmTokens`, so the same update works for either.
-  const filter = { _id: id };
-  if (owner === "user") await User.updateOne(filter, update as never);
-  else await Admin.updateOne(filter, update as never);
-}
-
-/**
- * Saves the push token of the app install on this account. Done in one update, so two saves at
- * the same moment can't add the token twice.
- */
+/** Saves the push token of an app install on this account, once, as the newest. */
 export async function addPushToken(
-  owner: PushOwner,
+  owner: OwnerType,
   id: Types.ObjectId,
   token: string,
 ): Promise<void> {
-  await updateTokens(owner, id, [
-    {
-      $set: {
-        fcmTokens: {
-          $slice: [
-            {
-              $concatArrays: [
-                { $filter: { input: "$fcmTokens", cond: { $ne: ["$$this", token] } } },
-                [token],
-              ],
-            },
-            -MAX_PUSH_TOKENS,
-          ],
-        },
-      },
-    },
-  ]);
+  await removePushTokens(owner, id, [token]);
+  await accounts(owner).updateOne(
+    { _id: id, fcmTokens: { $ne: token } },
+    { $push: { fcmTokens: { $each: [token], $slice: -MAX_PUSH_TOKENS } } },
+  );
+}
+
+export async function removePushTokens(
+  owner: OwnerType,
+  id: Types.ObjectId,
+  tokens: string[],
+): Promise<void> {
+  await accounts(owner).updateOne({ _id: id }, { $pull: { fcmTokens: { $in: tokens } } });
 }
 
 const ADMIN_MESSAGES: Record<AdminNotificationType, (orderNo: string) => string> = {
@@ -137,14 +125,14 @@ export async function notifyCustomer(
 
 /** Sends the push and forgets tokens of app installs that are gone. */
 async function push(
-  owner: PushOwner,
+  owner: OwnerType,
   id: Types.ObjectId,
   tokens: string[],
   message: PushMessage,
 ): Promise<void> {
   const gone = await sendPush(tokens, message);
   if (gone.length) {
-    await updateTokens(owner, id, { $pull: { fcmTokens: { $in: gone } } }).catch((err) => {
+    await removePushTokens(owner, id, gone).catch((err) => {
       logger.error({ err }, "Couldn't remove old push tokens");
     });
   }

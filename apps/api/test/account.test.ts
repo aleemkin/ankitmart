@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { Admin } from "../src/modules/auth/admin.model.ts";
 import { Order } from "../src/modules/orders/order.model.ts";
 import { Address } from "../src/modules/users/address.model.ts";
 import { User } from "../src/modules/users/user.model.ts";
@@ -73,5 +74,43 @@ describe("account deletion", () => {
     });
     const adminView = await api().get(`/admin/orders/${order.body.id}`).set(bearer(admin.token));
     expect(adminView.body.customer).toEqual({ id: null, name: "Deleted customer", phone: "" });
+  });
+});
+
+describe("push tokens", () => {
+  test("a phone's token follows the account it is logged in to, and goes on logout", async () => {
+    const first = await loginUser();
+    const second = await loginUser("+919833333333");
+    const save = (token: string) =>
+      api().post("/me/fcm-token").set(bearer(token)).send({ token: "phone-token-1" });
+    const tokensOf = async (id: string) => (await User.findById(id).lean())?.fcmTokens;
+
+    await save(first.token);
+    await save(first.token);
+    expect(await tokensOf(first.userId)).toEqual(["phone-token-1"]);
+
+    await save(second.token);
+    expect(await tokensOf(first.userId)).toEqual([]);
+    expect(await tokensOf(second.userId)).toEqual(["phone-token-1"]);
+
+    await api()
+      .post("/auth/logout")
+      .send({ client: "app", refreshToken: second.refreshToken, fcmToken: "phone-token-1" });
+    expect(await tokensOf(second.userId)).toEqual([]);
+  });
+
+  test("the admin's phones are saved too, and only the 5 newest are kept", async () => {
+    const admin = await loginAdmin();
+    // Phone 1 opens the app again after the others, so it counts as new.
+    for (const n of [1, 2, 3, 4, 5, 1, 6]) {
+      const res = await api()
+        .post("/admin/fcm-token")
+        .set(bearer(admin.token))
+        .send({ token: `admin-phone-${n}` });
+      expect(res.status).toBe(200);
+    }
+
+    const saved = await Admin.findOne().lean();
+    expect(saved?.fcmTokens).toEqual([3, 4, 5, 1, 6].map((n) => `admin-phone-${n}`));
   });
 });
