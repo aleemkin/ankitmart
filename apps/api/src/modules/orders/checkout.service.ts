@@ -298,11 +298,10 @@ export async function placeOrder(userId: Types.ObjectId, body: PlaceOrderBody): 
       await notifyAdmin("new_order", order);
       return order;
     } catch (err) {
-      // The same checkout was sent twice at the same moment: return the order that won.
-      if (isDuplicateKey(err, "idempotencyKey")) {
-        const winner = await findByIdempotencyKey(body.idempotencyKey, userId);
-        if (winner) return winner;
-      }
+      // The same checkout was sent twice at the same moment: return the order that won. This one
+      // may have failed on the key, or because the winner took the last units.
+      const winner = await findByIdempotencyKey(body.idempotencyKey, userId);
+      if (winner) return winner;
       // Two orders drew the same order number (very rare): draw again.
       if (isDuplicateKey(err, "orderNo") && attempt < 5) continue;
       throw err;

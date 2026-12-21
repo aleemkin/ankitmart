@@ -88,6 +88,17 @@ describe("POST /orders", () => {
     expect(await stockOf(shop.rice._id)).toBe(8);
   });
 
+  test("a double tap on the last units still returns the order", async () => {
+    const { shop, addressId, place } = await customer();
+    const body = orderBody(addressId, String(shop.slot._id), [shop.rice5kg()]);
+
+    const results = await Promise.all([place(body), place(body), place(body)]);
+
+    expect(results.map((r) => r.status)).toEqual([201, 201, 201]);
+    expect(new Set(results.map((r) => r.body.id)).size).toBe(1);
+    expect(await stockOf(shop.rice._id, 1)).toBe(0);
+  });
+
   test("two customers can't both buy the last unit", async () => {
     const shop = await seedShop();
     const a = await loginUser("+919800000001");
