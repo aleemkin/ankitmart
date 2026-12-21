@@ -1,5 +1,4 @@
 import { type Request, type Response, Router } from "express";
-import type { Types } from "mongoose";
 import {
   AccessToken,
   AdminLoginBody,
@@ -14,10 +13,10 @@ import { isProduction } from "../../config.ts";
 import { iso } from "../../lib/mongo.ts";
 import { adminLoginLimit, loginLimit, refreshLimit } from "../../lib/rate-limit.ts";
 import { defineRoute } from "../../lib/route.ts";
-import { User } from "../users/user.model.ts";
+import { removePushTokens } from "../admin/notifications.service.ts";
 import { toMe } from "../users/users.service.ts";
-import { Admin } from "./admin.model.ts";
 import {
+  type ActiveSession,
   createSession,
   endSession,
   loginAdmin,
@@ -51,10 +50,9 @@ async function issueTokens(
   res: Response,
   client: ClientKind,
   ownerType: OwnerType,
-  ownerId: Types.ObjectId,
-  sessionId: string,
-  refreshToken?: string,
+  session: ActiveSession,
 ): Promise<AccessToken> {
+  const { sessionId, ownerId, refreshToken } = session;
   const access = await signAccessToken({ sub: String(ownerId), kind: ownerType, sid: sessionId });
   if (refreshToken && client === "web") {
     res.cookie(COOKIE[ownerType], refreshToken, cookieOptions(ownerType));
@@ -62,11 +60,9 @@ async function issueTokens(
   return {
     accessToken: access.token,
     expiresAt: iso(access.expiresAt),
-    ...(refreshToken && client === "app" && { refreshToken }),
+    ...(client === "app" && { refreshToken }),
   };
 }
-
-// ── Customers ────────────────────────────────────────────────────────────────────────────────
 
 defineRoute(authRouter, {
   method: "post",
@@ -78,51 +74,15 @@ defineRoute(authRouter, {
   response: UserSession,
   handler: async ({ body, res }) => {
     const user = await loginWithFirebase(body.idToken);
-    const session = await createSession("user", user._id);
     const tokens = await issueTokens(
       res,
       body.client,
       "user",
-      user._id,
-      session.sessionId,
-      session.refreshToken,
+      await createSession("user", user._id),
     );
     return { ...tokens, user: toMe(user), needsName: !user.name };
   },
 });
-
-defineRoute(authRouter, {
-  method: "post",
-  path: "/auth/refresh",
-  summary: "Get a new access token",
-  tags: ["Auth"],
-  middleware: [refreshLimit],
-  body: SessionBody,
-  response: AccessToken,
-  handler: async ({ body, req, res }) => {
-    const { sessionId, ownerId } = await refreshSession("user", refreshTokenOf(req, "user", body));
-    return issueTokens(res, body.client, "user", ownerId, sessionId);
-  },
-});
-
-defineRoute(authRouter, {
-  method: "post",
-  path: "/auth/logout",
-  summary: "Log out this device",
-  tags: ["Auth"],
-  body: SessionBody,
-  response: Ok,
-  handler: async ({ body, req, res }) => {
-    const userId = await endSession("user", refreshTokenOf(req, "user", body));
-    if (userId && body.fcmToken) {
-      await User.updateOne({ _id: userId }, { $pull: { fcmTokens: body.fcmToken } });
-    }
-    res.clearCookie(COOKIE.user, baseCookie);
-    return { ok: true };
-  },
-});
-
-// ── Admin ────────────────────────────────────────────────────────────────────────────────────
 
 defineRoute(authRouter, {
   method: "post",
@@ -134,49 +94,47 @@ defineRoute(authRouter, {
   response: AdminSession,
   handler: async ({ body, res }) => {
     const admin = await loginAdmin(body.username, body.password);
-    const session = await createSession("admin", admin._id);
     const tokens = await issueTokens(
       res,
       body.client,
       "admin",
-      admin._id,
-      session.sessionId,
-      session.refreshToken,
+      await createSession("admin", admin._id),
     );
     return { ...tokens, admin: { id: String(admin._id), username: admin.username } };
   },
 });
 
-defineRoute(authRouter, {
-  method: "post",
-  path: "/admin/auth/refresh",
-  summary: "Get a new admin access token",
-  tags: ["Admin: auth"],
-  middleware: [refreshLimit],
-  body: SessionBody,
-  response: AccessToken,
-  handler: async ({ body, req, res }) => {
-    const { sessionId, ownerId } = await refreshSession(
-      "admin",
-      refreshTokenOf(req, "admin", body),
-    );
-    return issueTokens(res, body.client, "admin", ownerId, sessionId);
-  },
-});
+// Renewing and ending a session work the same for customers and the admin.
+for (const { ownerType, path, tags } of [
+  { ownerType: "user", path: "/auth", tags: ["Auth"] },
+  { ownerType: "admin", path: "/admin/auth", tags: ["Admin: auth"] },
+] as const) {
+  defineRoute(authRouter, {
+    method: "post",
+    path: `${path}/refresh`,
+    summary: "Get a new access token",
+    tags: [...tags],
+    middleware: [refreshLimit],
+    body: SessionBody,
+    response: AccessToken,
+    handler: async ({ body, req, res }) => {
+      const session = await refreshSession(ownerType, refreshTokenOf(req, ownerType, body));
+      return issueTokens(res, body.client, ownerType, session);
+    },
+  });
 
-defineRoute(authRouter, {
-  method: "post",
-  path: "/admin/auth/logout",
-  summary: "Log the admin out of this device",
-  tags: ["Admin: auth"],
-  body: SessionBody,
-  response: Ok,
-  handler: async ({ body, req, res }) => {
-    const adminId = await endSession("admin", refreshTokenOf(req, "admin", body));
-    if (adminId && body.fcmToken) {
-      await Admin.updateOne({ _id: adminId }, { $pull: { fcmTokens: body.fcmToken } });
-    }
-    res.clearCookie(COOKIE.admin, baseCookie);
-    return { ok: true };
-  },
-});
+  defineRoute(authRouter, {
+    method: "post",
+    path: `${path}/logout`,
+    summary: "Log out this device",
+    tags: [...tags],
+    body: SessionBody,
+    response: Ok,
+    handler: async ({ body, req, res }) => {
+      const ownerId = await endSession(ownerType, refreshTokenOf(req, ownerType, body));
+      if (ownerId && body.fcmToken) await removePushTokens(ownerType, ownerId, [body.fcmToken]);
+      res.clearCookie(COOKIE[ownerType], baseCookie);
+      return { ok: true };
+    },
+  });
+}

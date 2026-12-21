@@ -9,9 +9,11 @@ import { Admin, type AdminDoc } from "./admin.model.ts";
 import { type OwnerType, Session } from "./session.model.ts";
 import { hashToken, newRefreshToken, SESSION_DAYS } from "./tokens.ts";
 
-interface NewSession {
+export interface ActiveSession {
   sessionId: string;
-  refreshToken: string;
+  ownerId: Types.ObjectId;
+  /** Only for a new session. Renewing keeps the token the client already has. */
+  refreshToken?: string;
 }
 
 const blocked = () =>
@@ -20,7 +22,7 @@ const blocked = () =>
 export async function createSession(
   ownerType: OwnerType,
   ownerId: Types.ObjectId,
-): Promise<NewSession> {
+): Promise<ActiveSession> {
   const refreshToken = newRefreshToken();
   const session = await Session.create({
     ownerId,
@@ -28,7 +30,7 @@ export async function createSession(
     refreshTokenHash: hashToken(refreshToken),
     expiresAt: sessionExpiry(ownerType),
   });
-  return { sessionId: String(session._id), refreshToken };
+  return { sessionId: String(session._id), ownerId, refreshToken };
 }
 
 /**
@@ -38,7 +40,7 @@ export async function createSession(
 export async function refreshSession(
   ownerType: OwnerType,
   refreshToken: string | undefined,
-): Promise<{ sessionId: string; ownerId: Types.ObjectId }> {
+): Promise<ActiveSession> {
   if (!refreshToken) throw unauthorized();
   const session = await Session.findOneAndUpdate(
     { refreshTokenHash: hashToken(refreshToken), ownerType, expiresAt: { $gt: new Date() } },

@@ -349,44 +349,6 @@
           "app"
         ]
       },
-      "AccessToken": {
-        "type": "object",
-        "properties": {
-          "accessToken": {
-            "type": "string"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "refreshToken": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "accessToken",
-          "expiresAt"
-        ]
-      },
-      "SessionBody": {
-        "type": "object",
-        "properties": {
-          "client": {
-            "$ref": "#/components/schemas/ClientKind"
-          },
-          "refreshToken": {
-            "type": "string",
-            "minLength": 1
-          },
-          "fcmToken": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "required": [
-          "client"
-        ]
-      },
       "AdminSession": {
         "type": "object",
         "properties": {
@@ -443,6 +405,44 @@
         "required": [
           "username",
           "password",
+          "client"
+        ]
+      },
+      "AccessToken": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refreshToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessToken",
+          "expiresAt"
+        ]
+      },
+      "SessionBody": {
+        "type": "object",
+        "properties": {
+          "client": {
+            "$ref": "#/components/schemas/ClientKind"
+          },
+          "refreshToken": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fcmToken": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
           "client"
         ]
       },
@@ -2696,6 +2696,45 @@
         }
       }
     },
+    "/admin/auth/login": {
+      "post": {
+        "summary": "Admin login with username and password",
+        "tags": [
+          "Admin: auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLoginBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSession"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/refresh": {
       "post": {
         "summary": "Get a new access token",
@@ -2774,48 +2813,9 @@
         }
       }
     },
-    "/admin/auth/login": {
-      "post": {
-        "summary": "Admin login with username and password",
-        "tags": [
-          "Admin: auth"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminLoginBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminSession"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/admin/auth/refresh": {
       "post": {
-        "summary": "Get a new admin access token",
+        "summary": "Get a new access token",
         "tags": [
           "Admin: auth"
         ],
@@ -2854,7 +2854,7 @@
     },
     "/admin/auth/logout": {
       "post": {
-        "summary": "Log the admin out of this device",
+        "summary": "Log out this device",
         "tags": [
           "Admin: auth"
         ],
