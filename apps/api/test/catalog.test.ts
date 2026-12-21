@@ -39,8 +39,16 @@ describe("browsing", () => {
       "Salt",
       "Sugar",
     ]);
-    // A pincode the shop doesn't deliver to shows everything, as if none was set.
-    expect(names((await api().get("/products?pincode=110001")).body)).toHaveLength(3);
+  });
+
+  test("a pincode the shop doesn't deliver to, or stopped delivering to, has no products", async () => {
+    await seedShop();
+    await Pincode.updateOne({ code: OTHER_PINCODE }, { $set: { isActive: false } });
+
+    expect(names((await api().get("/products?pincode=110001")).body)).toEqual([]);
+    expect(names((await api().get(`/products?pincode=${OTHER_PINCODE}`)).body)).toEqual([]);
+    expect((await api().get(`/products/salt?pincode=${OTHER_PINCODE}`)).status).toBe(404);
+    expect((await api().get(`/products/salt?pincode=${PINCODE}`)).body.name).toBe("Salt");
   });
 
   test("switched-off products, sizes and pincodes are hidden", async () => {

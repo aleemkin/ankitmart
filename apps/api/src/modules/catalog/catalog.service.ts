@@ -105,14 +105,15 @@ export async function checkPincode(code: string): Promise<PincodeCheck> {
 }
 
 /**
- * Which products a customer may see: those of their pincode, or with no pincode (or one the
- * shop doesn't deliver to), every product sold in at least one active pincode.
+ * Which products a customer may see: those sold in their pincode, or without one, in any
+ * pincode. A switched-off pincode has no products.
  */
 async function visibleIn(pincode: string | undefined): Promise<QueryFilter<ProductDoc>> {
-  const base = { isActive: true, "variants.isActive": true };
-  if (pincode && (await isServed(pincode))) return { ...base, pincodes: pincode };
-  const active = await Pincode.find({ isActive: true }, { code: 1 }).lean();
-  return { ...base, pincodes: { $in: active.map((p) => p.code) } };
+  const active = await Pincode.distinct("code", {
+    isActive: true,
+    ...(pincode && { code: pincode }),
+  });
+  return { isActive: true, "variants.isActive": true, pincodes: { $in: active } };
 }
 
 /** Products from A to Z, whether their names start with a capital letter or not. */

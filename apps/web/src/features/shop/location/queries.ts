@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { toast } from "sonner";
 import type { PincodeCheck, ServedAreaList } from "#shared";
 import { api } from "@/lib/api.ts";
+import { deliveryLocation } from "./location.ts";
 
 export const checkPincode = (code: string) => api.get<PincodeCheck>(`/pincodes/check/${code}`);
 
@@ -11,3 +14,24 @@ export const useServedAreas = () =>
     queryFn: () => api.get<ServedAreaList>("/pincodes"),
     staleTime: 10 * 60_000,
   });
+
+/**
+ * The shop may stop delivering to the area chosen earlier. While the customer is shopping, that
+ * area is then forgotten, so the location picker opens again.
+ */
+export function useForgetClosedArea(shopping: boolean): void {
+  const pincode = deliveryLocation.use()?.pincode;
+  const { data: area } = useQuery({
+    queryKey: ["chosen-area", pincode],
+    queryFn: () => checkPincode(pincode ?? ""),
+    enabled: shopping && pincode !== undefined,
+    refetchInterval: 60_000,
+    // An old answer must not count when the same area is chosen again later.
+    gcTime: 0,
+  });
+  useEffect(() => {
+    if (!shopping || !pincode || area?.serviceable !== false) return;
+    deliveryLocation.set(null);
+    toast.info(`We don't deliver to ${pincode} any more. Please choose another location.`);
+  }, [shopping, pincode, area]);
+}

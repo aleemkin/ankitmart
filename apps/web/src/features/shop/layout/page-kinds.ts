@@ -2,13 +2,6 @@
 export const isCheckoutPage = (pathname: string) =>
   pathname === "/cart" || pathname === "/checkout";
 
-/**
- * Pages that work without a delivery location: the privacy policy, and account deletion, which
- * the Play Store listing links to.
- */
-export const needsNoLocation = (pathname: string) =>
-  pathname === "/privacy" || pathname === "/account/delete";
-
 /** Browsing pages get the search box pinned under the header on phones. */
 export const isBrowsePage = (pathname: string) =>
   pathname === "/" || pathname.startsWith("/c/") || pathname.startsWith("/p/");
@@ -16,3 +9,10 @@ export const isBrowsePage = (pathname: string) =>
 /** Pages for finding and adding products, where the floating cart bar helps. */
 export const isShoppingPage = (pathname: string) =>
   isBrowsePage(pathname) || pathname === "/categories" || pathname === "/search";
+
+/**
+ * What the shop sells depends on the area, so shopping needs a delivery location. Orders, the
+ * account, the privacy policy and account deletion open without one.
+ */
+export const needsLocation = (pathname: string) =>
+  isShoppingPage(pathname) || isCheckoutPage(pathname);

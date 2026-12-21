@@ -5,17 +5,20 @@ import { cn } from "@/lib/utils.ts";
 import { useCartTotals } from "../cart/cart.ts";
 import { LocationDialog } from "../location/LocationDialog.tsx";
 import { deliveryLocation } from "../location/location.ts";
+import { useForgetClosedArea } from "../location/queries.ts";
 import { useSettings } from "../queries.ts";
 import { CartBar } from "./BottomBars.tsx";
 import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
-import { isBrowsePage, isCheckoutPage, isShoppingPage, needsNoLocation } from "./page-kinds.ts";
+import { isBrowsePage, isCheckoutPage, isShoppingPage, needsLocation } from "./page-kinds.ts";
 
 export function ShopLayout() {
   const settings = useSettings();
   const { pathname } = useLocation();
   const { count } = useCartTotals();
   const location = deliveryLocation.use();
+  const shopping = needsLocation(pathname);
+  useForgetClosedArea(shopping);
   // Only while shopping: on forms, orders and the account page it would cover what's there.
   // Product pages have their own floating Add card in that spot instead.
   const showCartBar = count > 0 && isShoppingPage(pathname) && !pathname.startsWith("/p/");
@@ -56,7 +59,7 @@ export function ShopLayout() {
       {/* On phones the cart and checkout bars would cover it; those pages link it elsewhere. */}
       <Footer hideOnPhones={!footerOnPhones} roomForCartBar={showCartBar} />
       {showCartBar && <CartBar />}
-      <LocationDialog required={!location && !needsNoLocation(pathname)} />
+      <LocationDialog required={!location && shopping} />
       <ScrollRestoration />
     </div>
   );

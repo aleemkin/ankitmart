@@ -39,8 +39,9 @@ export function toValues(product: AdminProduct | undefined, pincodes: Pincode[])
       description: "",
       categoryId: "",
       isActive: true,
-      // A new product is sold everywhere the shop delivers, unless the admin unticks some.
-      pincodes: pincodes.filter((p) => p.isActive).map((p) => p.code),
+      // A new product is sold everywhere, unless the admin unticks some. That includes pincodes
+      // that are switched off, so it's there when they're switched on again.
+      pincodes: pincodes.map((p) => p.code),
       images: [],
       variants: [{ ...emptyVariant }],
     };

@@ -41,12 +41,13 @@ The tech stack is in [tech-stack.md](tech-stack.md).
 - The admin manages a list of pincodes the shop delivers to.
 - Each product is tied to one or more pincodes. When adding a product, the default will select all pincodes.
 - When adding a pincode, the admin chooses either **add it to all products** or **add it to none** (then ties products to it one by one).
-- **No location set (website):** on arrival a "Choose your delivery location" dialog opens and can't be closed until a location is set, like Blinkit. Customers tap **Detect my location** (the phone's GPS, matched to the nearest area the shop serves within 6 km), search the areas by name or pincode (`GET /pincodes`), or pick a saved address. The admin pins each area on the map once (Pincodes page, free OpenStreetMap); no geocoding service is used. The privacy page and the account deletion page open without a location.
+- **No location set (website):** on arrival a "Welcome to Ankitmart" dialog asks for the delivery location and can't be closed until one is set, like Blinkit. Customers tap **Detect my location** (the phone's GPS, matched to the nearest area the shop serves within 6 km), search the areas by name or pincode (`GET /pincodes`), or pick a saved address. The admin pins each area on the map once (Pincodes page, free OpenStreetMap); no geocoding service is used. Only shopping needs a location: the customer's orders and account, the privacy page and the account deletion page open without one.
 - **Location set:** customers see only products for their pincode, taken from the selected address or entered before login, and can add them to the cart.
 - If they enter a pincode the shop doesn't deliver to, the dialog says "We don't deliver to <pincode> yet" and asks for another location. Checkout needs an address in an active pincode, and `POST /orders` refuses any other pincode.
 - **An order goes through only when everything in the cart is available.** Items can run out or change while they sit in the cart, so the cart calls `POST /cart/quote` each time it opens and again at checkout. Items that are out of stock, short of the quantity, or not available in the delivery pincode are marked. The customer must remove or reduce them before Place order is enabled. `POST /orders` checks again and refuses the whole order if anything is missing.
 - Stock and price are the **same in every pincode**.
-- Pincodes are **deactivated, never deleted**. Products disappear from that area automatically because catalog queries filter by the customer's active pincode. No updates to products are needed.
+- Pincodes are **deactivated, never deleted**. A switched-off pincode lists no products, so nothing is sold there and no product has to be updated. Customers who had chosen it are told, and asked for another location.
+- A new product is tied to switched-off pincodes too (unless the admin unticks them), so it's there when they're switched on again.
 
 ## Stock
 
@@ -137,7 +138,7 @@ Session   { ownerId, ownerType: 'user'|'admin', refreshTokenHash, expiresAt (aut
 Address   { userId, label, name, phone, line1, landmark, pincode,
             location: { type:'Point', coordinates:[lng,lat] }, isDefault }
 
-Pincode   { code (unique), area, isActive }
+Pincode   { code (unique), area, isActive, pin?:{ lat, lng } }   // pin: where Detect my location finds the area
 Category  { name, slug (unique), image, sortOrder, isActive }
 
 Product   { name, slug (unique), description, categoryId, images[],

@@ -42,7 +42,7 @@ export const ProductPage = pageOf(Product, "ProductPage");
 export type ProductPage = z.infer<typeof ProductPage>;
 
 export const ProductQuery = PageQuery.extend({
-  /** Without a pincode, or with one the shop doesn't deliver to, all products are listed. */
+  /** Only the products sold there. Without a pincode, all products are listed. */
   pincode: PincodeCode.optional(),
   /** A category slug. */
   category: Slug.optional(),
