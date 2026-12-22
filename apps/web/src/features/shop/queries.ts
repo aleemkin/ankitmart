@@ -23,11 +23,18 @@ export const keys = {
   deletion: ["deletion"] as const,
 };
 
+/**
+ * For what the admin can change: load it again whenever someone comes back to the tab, however
+ * recent the copy is. The old copy stays on screen meanwhile.
+ */
+export const refreshOnReturn = { refetchOnWindowFocus: "always" } as const;
+
 export const useSettings = () =>
   useQuery({
     queryKey: keys.settings,
     queryFn: () => api.get<Settings>("/settings/public"),
     staleTime: 60_000,
+    ...refreshOnReturn,
   });
 
 /** True once we know the customer is logged in. */

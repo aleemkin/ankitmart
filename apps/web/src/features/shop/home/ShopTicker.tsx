@@ -1,5 +1,6 @@
 import { CalendarClock, MapPinned, ShoppingBag, Truck, Wallet, Zap } from "lucide-react";
 import { formatPaise } from "#shared";
+import { deliveryFeeText } from "@/lib/format.ts";
 import { payBy } from "../payment-methods.ts";
 import { useSettings } from "../queries.ts";
 
@@ -14,7 +15,7 @@ export function ShopTicker() {
   if (!s) return <div className="h-12" />;
   const pay = payBy(s);
   const items = [
-    { icon: Truck, text: `Delivery ${formatPaise(s.deliveryFee)}` },
+    { icon: Truck, text: deliveryFeeText(s.deliveryFee) },
     s.expressEnabled && { icon: Zap, text: `Express delivery +${formatPaise(s.expressFee)}` },
     pay && { icon: Wallet, text: `Pay by ${pay}` },
     { icon: CalendarClock, text: "Pick your delivery slot" },

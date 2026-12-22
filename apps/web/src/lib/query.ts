@@ -45,7 +45,7 @@ interface PageOf<T> {
 export function usePagedQuery<T>(
   queryKey: QueryKey,
   load: (page: number) => Promise<PageOf<T>>,
-  options: { enabled?: boolean; refetchInterval?: number } = {},
+  options: { enabled?: boolean; refetchInterval?: number; refetchOnWindowFocus?: "always" } = {},
 ) {
   return useInfiniteQuery({
     queryKey,

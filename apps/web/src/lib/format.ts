@@ -1,3 +1,5 @@
+import { formatPaise } from "#shared";
+
 // The shop is in India: dates and times are always shown in India time.
 const IST = "Asia/Kolkata";
 
@@ -49,3 +51,7 @@ export const formatAddress = (a: {
 
 /** "1 order", "3 orders" */
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/** "Delivery ₹20", or "Free delivery" when there's no fee. */
+export const deliveryFeeText = (fee: number) =>
+  fee > 0 ? `Delivery ${formatPaise(fee)}` : "Free delivery";

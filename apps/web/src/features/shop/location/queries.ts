@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 import type { PincodeCheck, ServedAreaList } from "#shared";
 import { api } from "@/lib/api.ts";
+import { refreshOnReturn } from "../queries.ts";
 import { deliveryLocation } from "./location.ts";
 
 export const checkPincode = (code: string) => api.get<PincodeCheck>(`/pincodes/check/${code}`);
@@ -13,6 +14,7 @@ export const useServedAreas = () =>
     queryKey: ["served-areas"],
     queryFn: () => api.get<ServedAreaList>("/pincodes"),
     staleTime: 10 * 60_000,
+    ...refreshOnReturn,
   });
 
 /**
@@ -26,6 +28,7 @@ export function useForgetClosedArea(shopping: boolean): void {
     queryFn: () => checkPincode(pincode ?? ""),
     enabled: shopping && pincode !== undefined,
     refetchInterval: 60_000,
+    ...refreshOnReturn,
     // An old answer must not count when the same area is chosen again later.
     gcTime: 0,
   });

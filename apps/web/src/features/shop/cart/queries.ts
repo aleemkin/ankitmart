@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { CartQuote, CartQuoteBody, DeliveryOptions } from "#shared";
 import { api } from "@/lib/api.ts";
-import { keys } from "../queries.ts";
+import { keys, refreshOnReturn } from "../queries.ts";
 
 export const useDeliveryOptions = () =>
   useQuery({
@@ -9,6 +9,7 @@ export const useDeliveryOptions = () =>
     queryFn: () => api.get<DeliveryOptions>("/slots"),
     // Today's slots close as the day goes on.
     refetchInterval: 5 * 60_000,
+    ...refreshOnReturn,
   });
 
 /** Real prices, stock and problems for the cart. */

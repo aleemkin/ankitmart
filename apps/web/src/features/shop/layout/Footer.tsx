@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { formatPaise } from "#shared";
 import { Brand } from "@/components/brand.tsx";
+import { deliveryFeeText } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import { CallShop } from "../CallShop.tsx";
 import { useCategories } from "../catalog/queries.ts";
@@ -74,9 +75,7 @@ export function Footer({
             <ul className="grid gap-2.5 py-1 text-sm text-ink-2">
               <li className="flex items-center gap-2">
                 <Truck className="size-4 shrink-0 text-add" aria-hidden />
-                {settings.deliveryFee > 0
-                  ? `Delivery ${formatPaise(settings.deliveryFee)}`
-                  : "Free delivery"}
+                {deliveryFeeText(settings.deliveryFee)}
               </li>
               {settings.minOrderValue > 0 && (
                 <li className="flex items-center gap-2">

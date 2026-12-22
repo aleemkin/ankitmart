@@ -3,15 +3,14 @@ import type { BannerList, CategoryList, Product, ProductPage } from "#shared";
 import { api } from "@/lib/api.ts";
 import { usePagedQuery } from "@/lib/query.ts";
 import { deliveryLocation } from "../location/location.ts";
-import { keys } from "../queries.ts";
+import { keys, refreshOnReturn } from "../queries.ts";
 
 export const useCategories = () =>
   useQuery({
     queryKey: keys.categories,
     queryFn: () => api.get<CategoryList>("/categories"),
     staleTime: 5 * 60_000,
-    // The admin changes these in another tab, and comes back here to look.
-    refetchOnWindowFocus: "always",
+    ...refreshOnReturn,
   });
 
 export const useBanners = () =>
@@ -19,7 +18,7 @@ export const useBanners = () =>
     queryKey: keys.banners,
     queryFn: () => api.get<BannerList>("/banners"),
     staleTime: 5 * 60_000,
-    refetchOnWindowFocus: "always",
+    ...refreshOnReturn,
   });
 
 /** Products, 20 at a time, for the customer's pincode (or all, without one). */
@@ -32,7 +31,7 @@ export function useProducts(filter: { category?: string; q?: string }, enabled =
   return usePagedQuery(
     keys.products(full),
     (page) => api.get<ProductPage>("/products", { ...full, page }),
-    { enabled },
+    { enabled, ...refreshOnReturn },
   );
 }
 
@@ -41,5 +40,6 @@ export function useProduct(slug: string) {
   return useQuery({
     queryKey: keys.product(slug, location?.pincode),
     queryFn: () => api.get<Product>(`/products/${slug}`, { pincode: location?.pincode }),
+    ...refreshOnReturn,
   });
 }
