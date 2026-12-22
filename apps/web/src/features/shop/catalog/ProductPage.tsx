@@ -94,7 +94,8 @@ export function ProductPage() {
       </nav>
 
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10 lg:gap-14">
-        <Gallery product={product} off={off} />
+        {/* Keyed, so another product starts from its own first photo. */}
+        <Gallery key={product.id} product={product} off={off} />
 
         <div className="grid content-start gap-4">
           <div className="grid gap-1.5">
