@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
+import { paymentSummary } from "@/features/admin/orders/order-text.ts";
 import { safeNext } from "../src/features/shop/auth/next.ts";
 import { discountPercent, formatAddress, formatDay, plural } from "../src/lib/format.ts";
+import { adminOrder } from "./render.tsx";
 
 describe("after login", () => {
   test("goes back to a page on this site", () => {
@@ -33,4 +35,16 @@ test("discounts and words", () => {
   expect(plural(1, "order")).toBe("1 order");
   expect(plural(0, "order")).toBe("0 orders");
   expect(formatDay("2026-12-19")).toBe("Sat, 19 Dec");
+});
+
+test("the admin's order list says when a refund's payment was never checked", () => {
+  const refund = { status: "pending" } as const;
+  const text = (status: "submitted" | "verified") =>
+    paymentSummary({
+      ...adminOrder,
+      status: "cancelled",
+      payment: { method: "upi", status, utr: "412345678901", refund },
+    }).text;
+  expect(text("submitted")).toBe("Check UTR 412345678901, then refund ₹302");
+  expect(text("verified")).toBe("Refund ₹302");
 });

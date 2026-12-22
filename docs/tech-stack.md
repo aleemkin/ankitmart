@@ -60,7 +60,7 @@ What the app is built with, and what is left out on purpose. What it does is in 
 | Phone login | Firebase JS SDK, loaded only on the login page |
 | Package manager | pnpm |
 | Lint / format | Biome |
-| Tests | Vitest |
+| Tests | Vitest + Testing Library (jsdom) |
 | Deploy | `wrangler` |
 
 ## Android App (Flutter)
