@@ -32,6 +32,8 @@ export const ErrorCode = z
     "INVALID_STATE",
     "UTR_ALREADY_USED",
     "ACCOUNT_DELETION_BLOCKED",
+    // Another phone is already sharing the delivery location
+    "SHARING_ELSEWHERE",
   ])
   .meta({ id: "ErrorCode" });
 export type ErrorCode = z.infer<typeof ErrorCode>;

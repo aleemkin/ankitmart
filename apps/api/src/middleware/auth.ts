@@ -12,6 +12,8 @@ export interface UserAuth {
 
 export interface AdminAuth {
   adminId: Types.ObjectId;
+  /** The login on this device. Every phone or browser has its own. */
+  sessionId: Types.ObjectId;
 }
 
 /**
@@ -35,7 +37,9 @@ export function authenticate(kind: AuthKind): RequestHandler {
 
     const id = new Types.ObjectId(claims.sub);
     res.locals.auth =
-      kind === "user" ? ({ userId: id } satisfies UserAuth) : ({ adminId: id } satisfies AdminAuth);
+      kind === "user"
+        ? ({ userId: id } satisfies UserAuth)
+        : ({ adminId: id, sessionId: new Types.ObjectId(claims.sid) } satisfies AdminAuth);
     next();
   };
 }

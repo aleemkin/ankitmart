@@ -1,11 +1,11 @@
 import { Router } from "express";
 import {
+  AdminLocationBody,
   AdminNotificationList,
   Customer,
   CustomerPage,
   CustomerQuery,
   FcmTokenBody,
-  LatLng,
   LocationUpdateResult,
   Ok,
   UpdateCustomerBody,
@@ -84,20 +84,22 @@ defineRoute(adminRouter, {
   summary: "The admin's position while delivering (about every 20 seconds)",
   tags: ["Admin: delivery"],
   auth: "admin",
-  body: LatLng,
+  body: AdminLocationBody,
   response: LocationUpdateResult,
-  handler: async ({ body }) => ({ keepSharing: await updateAdminLocation(body) }),
+  handler: async ({ auth, body }) => ({
+    keepSharing: await updateAdminLocation(auth.sessionId, body),
+  }),
 });
 
 defineRoute(adminRouter, {
   method: "delete",
   path: "/admin/location",
-  summary: "Stop sharing the admin's position",
+  summary: "Stop sharing the admin's position, if this phone is the one sharing",
   tags: ["Admin: delivery"],
   auth: "admin",
   response: Ok,
-  handler: async () => {
-    await stopSharingLocation();
+  handler: async ({ auth }) => {
+    await stopSharingLocation(auth.sessionId);
     return { ok: true };
   },
 });

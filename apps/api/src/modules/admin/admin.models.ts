@@ -26,6 +26,8 @@ export const AdminNotification = model<AdminNotificationDoc>(
 interface AdminLocationDoc {
   _id: Types.ObjectId;
   key: "main";
+  /** The login of the phone that is sharing. Only one phone shares at a time. */
+  sessionId?: Types.ObjectId;
   lat: number;
   lng: number;
   isSharing: boolean;
@@ -37,6 +39,7 @@ export const AdminLocation = model<AdminLocationDoc>(
   new Schema<AdminLocationDoc>(
     {
       key: { type: String, required: true, unique: true, default: "main" },
+      sessionId: { type: Schema.Types.ObjectId },
       lat: { type: Number, required: true },
       lng: { type: Number, required: true },
       isSharing: { type: Boolean, default: false },

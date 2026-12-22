@@ -110,6 +110,11 @@ The client doesn't want a gateway because of its ~2% fee.
 - **Live tracking:**
   - When the admin taps Start delivery, the app runs a location foreground service with a "Sharing location for deliveries" notification. It keeps working with the screen off or the navigation app in front, and sends the position to `POST /admin/location` about every 20 seconds.
   - The API keeps only the latest position (`AdminLocation`), not a history.
+  - **One phone shares at a time.** Several phones can be logged in as admin, but only the one that started the delivery sends its position. The API tells phones apart by their login session.
+    - If another phone taps Start delivery, the API answers 409 `SHARING_ELSEWHERE` and the app asks "Another phone is already sharing. Use this phone instead?" On yes, it sends its first position with `takeOver: true`, and only that one.
+    - A phone that gets `SHARING_ELSEWHERE` while it is sharing was replaced: it stops its location service and says so. It never sends `takeOver` by itself.
+    - Stop from a phone that isn't sharing does nothing.
+    - After 5 minutes without a position from the sharing phone, another phone can start without being asked. The app also stops sharing before it logs out.
   - While a customer's order is `out_for_delivery`, their Android app polls `GET /orders/:id/tracking` about every 20 seconds and shows the admin's position and the delivery pin on a map. The API returns the position only for the customer's own order, and only while it is out for delivery.
   - Sharing stops when the admin taps Stop, or by itself when no orders are left out for delivery.
   - The website shows only the status timeline, with no tracking map.
@@ -168,7 +173,7 @@ Order     { orderNo:'AM-7K3F9Q' (unique), idempotencyKey (unique), userId (null 
 Settings  { single document: shopName, shopPhone, upiVpa, codEnabled, upiEnabled, expressEnabled,
             minOrderValue, deliveryFee, expressFee, storeOpen }
 
-AdminLocation { single document: lat, lng, isSharing, updatedAt }  // only the latest position
+AdminLocation { single document: sessionId (the phone sharing), lat, lng, isSharing, updatedAt }  // only the latest position
 
 AdminNotification { type:'new_order'|'utr_submitted'|'customer_cancelled', orderId, orderNo, createdAt }
                   // shown in the website admin panel; deleted on Dismiss or Remove all

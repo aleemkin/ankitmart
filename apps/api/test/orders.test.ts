@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { istDate } from "../src/lib/time.ts";
+import { AdminLocation } from "../src/modules/admin/admin.models.ts";
 import { Order } from "../src/modules/orders/order.model.ts";
 import { SettingsModel } from "../src/modules/settings/settings.model.ts";
 import {
@@ -408,6 +409,80 @@ describe("tracking", () => {
 
     await api().delete("/admin/location").set(bearer(admin.token));
     expect((await track()).body).toMatchObject({ sharing: false, location: null });
+  });
+});
+
+describe("sharing the location from two admin phones", () => {
+  const AT_SHOP = { lat: 18.93, lng: 72.83 };
+  const ON_ROAD = { lat: 18.95, lng: 72.85 };
+
+  async function twoPhones() {
+    const { shop, user, addressId, place } = await customer();
+    const [rider, owner] = [await loginAdmin(), await loginAdmin()];
+    const order = await place(orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]));
+    await api()
+      .patch(`/admin/orders/${order.body.id}/status`)
+      .set(bearer(rider.token))
+      .send({ status: "out_for_delivery" });
+    const send = (phone: { token: string }, body: object) =>
+      api().post("/admin/location").set(bearer(phone.token)).send(body);
+    const stop = (phone: { token: string }) =>
+      api().delete("/admin/location").set(bearer(phone.token));
+    const track = async () =>
+      (await api().get(`/orders/${order.body.id}/tracking`).set(bearer(user.token))).body;
+    expect((await send(rider, ON_ROAD)).status).toBe(200);
+    return { rider, owner, order, send, stop, track };
+  }
+
+  test("refuses the second phone, and ignores its Stop", async () => {
+    const { rider, owner, send, stop, track } = await twoPhones();
+
+    const refused = await send(owner, AT_SHOP);
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.code).toBe("SHARING_ELSEWHERE");
+    expect((await stop(owner)).status).toBe(200);
+    expect(await track()).toMatchObject({ sharing: true, location: ON_ROAD });
+    expect((await send(rider, ON_ROAD)).status).toBe(200);
+  });
+
+  test("lets the second phone take over, and then refuses the first", async () => {
+    const { rider, owner, send, stop, track } = await twoPhones();
+
+    expect((await send(owner, { ...AT_SHOP, takeOver: true })).status).toBe(200);
+    expect((await send(rider, ON_ROAD)).body.error.code).toBe("SHARING_ELSEWHERE");
+    await stop(rider);
+    expect(await track()).toMatchObject({ sharing: true, location: AT_SHOP });
+    expect((await send(owner, AT_SHOP)).status).toBe(200);
+  });
+
+  test("lets the second phone start once the first has stopped", async () => {
+    const { rider, owner, send, stop } = await twoPhones();
+    await stop(rider);
+    expect((await send(owner, AT_SHOP)).status).toBe(200);
+  });
+
+  test("lets the second phone start once the first has been silent for 5 minutes", async () => {
+    const { owner, send } = await twoPhones();
+    const silentFor = (minutes: number) =>
+      AdminLocation.updateOne(
+        { key: "main" },
+        { $set: { updatedAt: new Date(Date.now() - minutes * 60_000) } },
+        { timestamps: false },
+      );
+    await silentFor(4);
+    expect((await send(owner, AT_SHOP)).status).toBe(409);
+    await silentFor(5);
+    expect((await send(owner, AT_SHOP)).status).toBe(200);
+  });
+
+  test("frees the location when no orders are left out for delivery", async () => {
+    const { rider, owner, order, send } = await twoPhones();
+    await api()
+      .post(`/admin/orders/${order.body.id}/deliver`)
+      .set(bearer(rider.token))
+      .send({ collectedVia: "cash" });
+    expect((await send(rider, ON_ROAD)).body).toEqual({ keepSharing: false });
+    expect((await send(owner, AT_SHOP)).status).toBe(200);
   });
 });
 

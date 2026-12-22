@@ -18,6 +18,25 @@
       }
     },
     "schemas": {
+      "LatLng": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
       "Ok": {
         "type": "object",
         "properties": {
@@ -85,7 +104,8 @@
           "PAYMENT_METHOD_UNAVAILABLE",
           "INVALID_STATE",
           "UTR_ALREADY_USED",
-          "ACCOUNT_DELETION_BLOCKED"
+          "ACCOUNT_DELETION_BLOCKED",
+          "SHARING_ELSEWHERE"
         ]
       },
       "FieldIssue": {
@@ -183,7 +203,7 @@
           "keepSharing"
         ]
       },
-      "LatLng": {
+      "AdminLocationBody": {
         "type": "object",
         "properties": {
           "lat": {
@@ -195,6 +215,9 @@
             "type": "number",
             "minimum": -180,
             "maximum": 180
+          },
+          "takeOver": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -2517,7 +2540,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LatLng"
+                "$ref": "#/components/schemas/AdminLocationBody"
               }
             }
           }
@@ -2546,7 +2569,7 @@
         }
       },
       "delete": {
-        "summary": "Stop sharing the admin's position",
+        "summary": "Stop sharing the admin's position, if this phone is the one sharing",
         "tags": [
           "Admin: delivery"
         ],

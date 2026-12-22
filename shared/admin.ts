@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DateOnly, Id, IsoDateTime, PageQuery, Phone, pageOf } from "./common.ts";
+import { DateOnly, Id, IsoDateTime, LatLng, PageQuery, Phone, pageOf } from "./common.ts";
 import { CollectedVia, OrderStatus } from "./order-states.ts";
 import { Order } from "./orders.ts";
 
@@ -58,6 +58,18 @@ export const RefundDoneBody = z
   .object({ note: z.string().trim().max(200).optional() })
   .meta({ id: "RefundDoneBody" });
 export type RefundDoneBody = z.infer<typeof RefundDoneBody>;
+
+export const AdminLocationBody = z
+  .object({
+    ...LatLng.shape,
+    /**
+     * Share from this phone even if another one is sharing. Send it only once, after the admin
+     * chose "Use this phone instead"; the other phone is then refused and stops.
+     */
+    takeOver: z.boolean().optional(),
+  })
+  .meta({ id: "AdminLocationBody" });
+export type AdminLocationBody = z.infer<typeof AdminLocationBody>;
 
 export const LocationUpdateResult = z
   .object({
