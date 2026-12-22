@@ -1,12 +1,10 @@
-import { ShoppingBasket } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { Page } from "@/components/page.tsx";
 import { plural } from "@/lib/format.ts";
-import { cn } from "@/lib/utils.ts";
 import { ProductGrid } from "./ProductGrid.tsx";
 import { useCategories, useProducts } from "./queries.ts";
 
-/** A category: its name and item count, a row of every category to switch to, then its products. */
+/** A category: its name and item count, then its products. CategoryBar, above, switches to another. */
 export function CategoryPage() {
   const { slug = "" } = useParams();
   const categories = useCategories();
@@ -45,36 +43,6 @@ export function CategoryPage() {
             <p className="shrink-0 text-sm text-muted-foreground">{plural(total, "item")}</p>
           )}
         </div>
-        {/* Every category, to switch without going back. */}
-        <nav aria-label="Categories" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
-          <ul className="flex w-max gap-2 pb-1">
-            {items.map((c) => (
-              <li key={c.id}>
-                <Link
-                  to={`/c/${c.slug}`}
-                  aria-current={c.slug === slug ? "page" : undefined}
-                  className={cn(
-                    "flex h-9 items-center gap-2 rounded-full border py-1 pr-3.5 pl-1 text-sm font-semibold whitespace-nowrap transition-colors focus-ring",
-                    c.slug === slug
-                      ? "border-add bg-add-soft text-add"
-                      : "border-hairline bg-white text-ink hover:border-add/50",
-                  )}
-                >
-                  {c.image ? (
-                    <img
-                      src={c.image.url}
-                      alt=""
-                      className="size-7 rounded-full bg-tile object-contain"
-                    />
-                  ) : (
-                    <ShoppingBasket className="ml-1.5 size-4" aria-hidden />
-                  )}
-                  {c.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
       </header>
       <ProductGrid
         category={slug}

@@ -8,6 +8,7 @@ import { deliveryLocation } from "../location/location.ts";
 import { useForgetClosedArea } from "../location/queries.ts";
 import { useSettings } from "../queries.ts";
 import { CartBar } from "./BottomBars.tsx";
+import { CategoryBar } from "./CategoryBar.tsx";
 import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
 import { isBrowsePage, isCheckoutPage, isShoppingPage, needsLocation } from "./page-kinds.ts";
@@ -48,6 +49,7 @@ export function ShopLayout() {
         </div>
       )}
       <Header browsing={isBrowsePage(pathname)} />
+      <CategoryBar />
       <main
         id="main"
         tabIndex={-1}
