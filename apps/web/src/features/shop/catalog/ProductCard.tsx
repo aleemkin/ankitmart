@@ -34,7 +34,7 @@ export function ProductCard({ product }: { product: Product }) {
         <ProductImage
           src={image?.sm}
           alt=""
-          className="aspect-square h-auto w-full object-contain"
+          className="aspect-square h-auto w-full rounded-[6px] object-contain"
         />
       </Link>
       <div className="flex w-full flex-1 flex-col px-2.5">
