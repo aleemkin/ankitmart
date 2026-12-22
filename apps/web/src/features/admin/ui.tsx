@@ -62,6 +62,7 @@ export function FormDialog({
   description,
   error,
   saving,
+  uploading = false,
   save = "Save",
   onSubmit,
   onClose,
@@ -72,6 +73,8 @@ export function FormDialog({
   description?: string;
   error?: string | undefined;
   saving: boolean;
+  /** A picture is still uploading, so the form has to wait for it. */
+  uploading?: boolean;
   save?: string;
   onSubmit: () => void;
   onClose: () => void;
@@ -95,8 +98,8 @@ export function FormDialog({
         <form onSubmit={submit} className="grid gap-4" noValidate>
           {error && <Notice tone="error">{error}</Notice>}
           {children}
-          <Button type="submit" size="lg" disabled={saving}>
-            {saving ? "Saving…" : save}
+          <Button type="submit" size="lg" disabled={saving || uploading}>
+            {saving ? "Saving…" : uploading ? "Uploading…" : save}
           </Button>
         </form>
       </DialogContent>

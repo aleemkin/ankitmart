@@ -1,24 +1,34 @@
 import { Field } from "@/components/field.tsx";
-import { Input } from "@/components/ui/input.tsx";
 
-/** Where a category or banner comes in its list. */
+/** Which place a category or banner has in its list. The API moves the others to make room. */
 export function PositionField({
   value,
+  count,
   onChange,
   error,
 }: {
-  value: string;
-  onChange: (value: string) => void;
+  /** Counted from 0. */
+  value: number;
+  /** How many places there are, with this one. */
+  count: number;
+  onChange: (position: number) => void;
   error: string | undefined;
 }) {
   return (
-    <Field label="Position" hint="Lower numbers come first." error={error}>
-      <Input
-        inputMode="numeric"
-        className="w-24"
+    <Field label="Position" hint="The others move to make room." error={error}>
+      <select
+        className="h-11 w-36 rounded-lg border border-input bg-card px-3 focus-ring"
         value={value}
-        onChange={(e) => onChange(e.target.value.replace(/[^\d-]/g, ""))}
-      />
+        onChange={(e) => onChange(Number(e.target.value))}
+      >
+        {Array.from({ length: count }, (_, place) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the place is what identifies it
+          <option key={place} value={place}>
+            {place + 1}
+            {place === 0 ? " (first)" : place === count - 1 ? " (last)" : ""}
+          </option>
+        ))}
+      </select>
     </Field>
   );
 }

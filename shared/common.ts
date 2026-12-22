@@ -51,6 +51,12 @@ export const LatLng = z
   .meta({ id: "LatLng" });
 export type LatLng = z.infer<typeof LatLng>;
 
+/**
+ * Where a category or banner goes in its list, counted from 0; the others move to make room.
+ * Left out, a new one goes last and a saved one stays where it is.
+ */
+export const ListPosition = z.number().int().min(0).optional();
+
 /** The response of endpoints that only confirm an action. */
 export const Ok = z.object({ ok: z.literal(true) }).meta({ id: "Ok" });
 export type Ok = z.infer<typeof Ok>;

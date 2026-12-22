@@ -118,17 +118,12 @@ async function replacePhotos() {
 }
 
 /** The demo banners: designed 2:1 images in banners/, one picture for every screen size. */
-const BANNERS = [
-  { file: "groceries", title: "Fresh picks. Daily staples." },
-  { file: "pantry", title: "The heart of home cooking" },
-  { file: "snacks", title: "A little crunch between meals" },
-];
+const BANNERS = ["groceries", "pantry", "snacks"];
 
 async function addBanners() {
-  for (const [index, banner] of BANNERS.entries()) {
-    const image = await readFile(new URL(`./banners/${banner.file}.webp`, import.meta.url));
+  for (const [index, file] of BANNERS.entries()) {
+    const image = await readFile(new URL(`./banners/${file}.webp`, import.meta.url));
     await Banner.create({
-      title: banner.title,
       imageId: await saveImage("banner", image),
       sortOrder: index,
     });

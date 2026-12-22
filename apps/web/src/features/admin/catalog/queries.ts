@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AdminProduct,
   AdminProductPage,
@@ -62,8 +62,14 @@ export function useAdjustStock(productId: string) {
   });
 }
 
+const UPLOAD = ["admin", "upload"];
+
+/** Whether a picture is still uploading. Saving now would leave it out. */
+export const useUploading = () => useIsMutating({ mutationKey: UPLOAD }) > 0;
+
 export function useUpload() {
   return useMutation({
+    mutationKey: UPLOAD,
     mutationFn: ({ kind, file }: { kind: UploadKind; file: File }) => {
       const form = new FormData();
       form.set("file", file);
@@ -114,11 +120,17 @@ export const useAdminPincodes = () =>
   });
 
 export function useCreatePincode() {
+  const client = useQueryClient();
   const refresh = useRefresh();
   return useMutation({
     mutationFn: (body: CreatePincodeBody) => adminApi.post<Pincode>("/admin/pincodes", body),
     meta: { quiet: true },
-    onSuccess: () => refresh(adminKeys.pincodes, PRODUCTS),
+    onSuccess: () => {
+      // It may be in every product now. A product form fills in once, when it opens, so one opened
+      // from an old copy would take the pincode out again when saved.
+      client.removeQueries({ queryKey: ["admin", "product"] });
+      return refresh(adminKeys.pincodes, PRODUCTS);
+    },
   });
 }
 

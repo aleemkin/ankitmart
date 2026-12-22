@@ -11,7 +11,7 @@ import { apiErrors, type Errors, issuesOf } from "../form-errors.ts";
 import { AdminPage, FormDialog, LIST, SwitchRow } from "../ui.tsx";
 import { SingleImageField, type UploadedImage } from "./ImageField.tsx";
 import { PositionField } from "./PositionField.tsx";
-import { useAdminCategories, useSaveCategory } from "./queries.ts";
+import { useAdminCategories, useSaveCategory, useUploading } from "./queries.ts";
 
 export function CategoriesPage() {
   const query = useAdminCategories();
@@ -36,7 +36,7 @@ export function CategoriesPage() {
           </EmptyState>
         ) : (
           <ul className={LIST}>
-            {items.map((c) => (
+            {items.map((c, index) => (
               <li key={c.id}>
                 <button
                   type="button"
@@ -60,7 +60,7 @@ export function CategoriesPage() {
                       {!c.isActive && <Badge variant="secondary">Hidden</Badge>}
                     </span>
                     <span className="block text-sm text-muted-foreground">
-                      Position {c.sortOrder}
+                      Position {index + 1}
                     </span>
                   </span>
                 </button>
@@ -72,6 +72,7 @@ export function CategoriesPage() {
       {editing && (
         <CategoryDialog
           category={editing === "new" ? undefined : editing}
+          categories={items}
           onClose={() => setEditing(null)}
         />
       )}
@@ -81,15 +82,21 @@ export function CategoriesPage() {
 
 function CategoryDialog({
   category,
+  categories,
   onClose,
 }: {
   category: Category | undefined;
+  categories: Category[];
   onClose: () => void;
 }) {
   const save = useSaveCategory();
+  const uploading = useUploading();
   const [name, setName] = useState(category?.name ?? "");
   const [image, setImage] = useState<UploadedImage | null>(category?.image ?? null);
-  const [sortOrder, setSortOrder] = useState(String(category?.sortOrder ?? 0));
+  // A new category goes last.
+  const [sortOrder, setSortOrder] = useState(
+    category ? categories.indexOf(category) : categories.length,
+  );
   const [isActive, setIsActive] = useState(category?.isActive ?? true);
   const [errors, setErrors] = useState<Errors>({});
 
@@ -97,7 +104,7 @@ function CategoryDialog({
     const parsed = CategoryInput.safeParse({
       name,
       imageId: image?.id ?? null,
-      sortOrder: Number(sortOrder) || 0,
+      sortOrder,
       isActive,
       ...(category && { slug: category.slug }),
     });
@@ -119,6 +126,7 @@ function CategoryDialog({
       title={category ? "Edit category" : "Add category"}
       error={errors.form}
       saving={save.isPending}
+      uploading={uploading}
       onSubmit={submit}
       onClose={onClose}
     >
@@ -134,7 +142,12 @@ function CategoryDialog({
           error={errors.imageId}
         />
       </div>
-      <PositionField value={sortOrder} onChange={setSortOrder} error={errors.sortOrder} />
+      <PositionField
+        value={sortOrder}
+        count={category ? categories.length : categories.length + 1}
+        onChange={setSortOrder}
+        error={errors.sortOrder}
+      />
       <SwitchRow label="Show in the shop" checked={isActive} onChange={setIsActive} />
     </FormDialog>
   );

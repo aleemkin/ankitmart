@@ -1,5 +1,6 @@
 import sharp from "sharp";
 import { describe, expect, test } from "vitest";
+import { Banner } from "../src/modules/catalog/catalog.models.ts";
 import { SettingsModel } from "../src/modules/settings/settings.model.ts";
 import { api, bearer, customer, loginAdmin, loginUser, orderBody, seedShop } from "./helpers.ts";
 
@@ -62,27 +63,58 @@ describe("settings", () => {
 });
 
 describe("banners", () => {
-  test("only active banners within their dates are shown, and a cleared field is removed", async () => {
+  test("only active banners within their dates are shown, and a cleared date is removed", async () => {
     const admin = await asAdmin();
     const imageId = await admin.upload("banner");
     const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString();
     const shown = async () =>
-      (await api().get("/banners")).body.items.map((b: { title?: string }) => b.title);
+      (await api().get("/banners")).body.items.map((b: { id: string }) => b.id);
 
-    const now = await admin.post("/admin/banners", { imageId, title: "Now", endsAt: day(1) });
-    await admin.post("/admin/banners", { imageId, title: "Later", startsAt: day(1) });
-    await admin.post("/admin/banners", { imageId, title: "Off", isActive: false });
+    const now = await admin.post("/admin/banners", { imageId, endsAt: day(1) });
+    await admin.post("/admin/banners", { imageId, startsAt: day(1) });
+    await admin.post("/admin/banners", { imageId, isActive: false });
     expect(now.status).toBe(201);
-    expect(await shown()).toEqual(["Now"]);
+    expect(await shown()).toEqual([now.body.id]);
     expect((await admin.get("/admin/banners")).body.items).toHaveLength(3);
 
-    const saved = await admin.put(`/admin/banners/${now.body.id}`, { imageId, sortOrder: 2 });
+    const saved = await admin.put(`/admin/banners/${now.body.id}`, { imageId });
     expect(saved.body).toEqual({
       id: now.body.id,
       image: now.body.image,
-      sortOrder: 2,
+      sortOrder: 0,
       isActive: true,
     });
+    const backwards = { imageId, startsAt: day(2), endsAt: day(1) };
+    expect((await admin.post("/admin/banners", backwards)).body.error.issues[0].path).toBe(
+      "endsAt",
+    );
+  });
+
+  test("a banner takes the position it's given and the others make room", async () => {
+    const admin = await asAdmin();
+    const imageId = await admin.upload("banner");
+    const ids: string[] = [];
+    for (let i = 0; i < 4; i++)
+      ids.push((await admin.post("/admin/banners", { imageId })).body.id as string);
+    const [a, b, c, d] = ids;
+    const order = async (path = "/banners") =>
+      (await admin.get(path)).body.items.map((x: { id: string }) => x.id);
+    expect(await order()).toEqual([a, b, c, d]);
+
+    // Banners saved before positions were kept apart can share one.
+    await Banner.updateMany({}, { $set: { sortOrder: 2 } });
+    const moved = await admin.put(`/admin/banners/${d}`, { imageId, sortOrder: 1 });
+    expect(moved.body.sortOrder).toBe(1);
+    expect(await order()).toEqual([a, d, b, c]);
+    expect(await order("/admin/banners")).toEqual([a, d, b, c]);
+
+    await admin.put(`/admin/banners/${a}`, { imageId, sortOrder: 99 });
+    expect(await order()).toEqual([d, b, c, a]);
+    // Saving without a position leaves it where it is.
+    await admin.put(`/admin/banners/${b}`, { imageId });
+    expect(await order()).toEqual([d, b, c, a]);
+    const items = (await admin.get("/admin/banners")).body.items;
+    expect(items.map((x: { sortOrder: number }) => x.sortOrder)).toEqual([0, 1, 2, 3]);
   });
 
   test("an image of another kind, or one never uploaded, is refused", async () => {
@@ -102,7 +134,7 @@ describe("categories", () => {
     const names = async () =>
       (await api().get("/categories")).body.items.map((c: { name: string }) => c.name);
 
-    const snacks = await admin.post("/admin/categories", { name: "Snacks", sortOrder: -1 });
+    const snacks = await admin.post("/admin/categories", { name: "Snacks", sortOrder: 0 });
     expect(snacks.body.slug).toBe("snacks");
     expect(await names()).toEqual(["Snacks", "Staples"]);
 

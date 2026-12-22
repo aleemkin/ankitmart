@@ -17,6 +17,9 @@ import { SideCard } from "./SideCard.tsx";
  */
 const FRAME = "aspect-[2/1]";
 
+/** The banners and, on wide screens, the column of cards beside them. */
+const LAYOUT = "grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]";
+
 /**
  * The top of the home page: the admin's banners in one carousel and, on wide screens, two
  * animated cards stacked beside it.
@@ -77,12 +80,19 @@ export function HeroCarousel() {
     };
   }, [api]);
 
-  if (banners.isPending) return <Skeleton className={cn("w-full rounded-[2rem]", FRAME)} />;
+  if (banners.isPending) {
+    return (
+      <div className={LAYOUT}>
+        <Skeleton className={cn("w-full rounded-[2rem]", FRAME)} />
+        <Skeleton className="hidden rounded-[2rem] lg:block" />
+      </div>
+    );
+  }
   // No banners yet: nothing at the top, rather than an empty frame.
   if (count === 0) return null;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+    <div className={LAYOUT}>
       <section aria-roledescription="carousel" aria-label="Offers" className="relative min-w-0">
         <Carousel setApi={setApi} opts={{ loop: count > 1 }}>
           <CarouselContent>
@@ -92,7 +102,7 @@ export function HeroCarousel() {
                 aria-roledescription="slide"
                 aria-label={`${index + 1} of ${count}`}
               >
-                <BannerSlide banner={banner} />
+                <BannerSlide banner={banner} first={index === 0} />
               </CarouselItem>
             ))}
           </CarouselContent>
@@ -131,15 +141,15 @@ export function HeroCarousel() {
 }
 
 /** An admin banner, filling the whole slide edge to edge. Banners are pictures, not links. */
-function BannerSlide({ banner }: { banner: Banner }) {
+function BannerSlide({ banner, first }: { banner: Banner; first: boolean }) {
   return (
     <div className={cn("overflow-hidden rounded-[2rem] bg-muted", FRAME)}>
       <img
         src={banner.image.url}
-        alt={banner.title ?? ""}
+        alt=""
         width={1656}
         height={828}
-        loading="lazy"
+        loading={first ? "eager" : "lazy"}
         className="size-full object-cover"
       />
     </div>

@@ -1,4 +1,5 @@
 import { Plus } from "lucide-react";
+import type { FormEvent } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -21,6 +22,7 @@ import {
   useAdminPincodes,
   useAdminProduct,
   useSaveProduct,
+  useUploading,
 } from "./queries.ts";
 
 export function ProductFormPage() {
@@ -55,6 +57,7 @@ function ProductForm({
 }) {
   const navigate = useNavigate();
   const save = useSaveProduct(product?.id);
+  const uploading = useUploading();
   const form = useForm<Values>({ defaultValues: toValues(product, pincodes) });
   const {
     register,
@@ -64,6 +67,7 @@ function ProductForm({
     clearErrors,
     watch,
     setValue,
+    getValues,
     reset,
     formState,
   } = form;
@@ -72,8 +76,7 @@ function ProductForm({
   // the size's real id, which tells an existing size from a new one.
   const variants = useFieldArray({ control, name: "variants", keyName: "key" });
 
-  const onSubmit = handleSubmit((values) => {
-    clearErrors();
+  const submit = handleSubmit((values) => {
     let bad = false;
     const fail = (name: `variants.${number}.${"mrp" | "price" | "stock"}`, message: string) => {
       setError(name, { message });
@@ -112,7 +115,8 @@ function ProductForm({
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
         const path = issue.path.join(".") || "name";
-        setError((path === "imageIds" ? "images" : path) as never, { message: issue.message });
+        const message = path === "categoryId" ? "Choose a category" : issue.message;
+        setError((path === "imageIds" ? "images" : path) as never, { message });
       }
       return;
     }
@@ -129,6 +133,13 @@ function ProductForm({
     });
   });
 
+  const onSubmit = (event: FormEvent) => {
+    // First: react-hook-form doesn't submit while an earlier error is left, and only clears those
+    // of plain inputs by itself, not of the photos or pincodes.
+    clearErrors();
+    void submit(event);
+  };
+
   return (
     <AdminPage
       title={product ? product.name : "Add product"}
@@ -142,7 +153,7 @@ function ProductForm({
           </Link>
         </Notice>
       )}
-      <form onSubmit={(e) => void onSubmit(e)} className="grid gap-4 pb-20 lg:pb-0" noValidate>
+      <form onSubmit={onSubmit} className="grid gap-4 pb-20 lg:pb-0" noValidate>
         <Panel title="Details">
           <div className="grid gap-4">
             <Field label="Name" error={errors.name?.message}>
@@ -179,7 +190,9 @@ function ProductForm({
         <Panel>
           <ProductImagesField
             value={watch("images")}
-            onChange={(next) => setValue("images", next, { shouldDirty: true })}
+            onChange={(change) =>
+              setValue("images", change(getValues("images")), { shouldDirty: true })
+            }
           />
           {errors.images?.message && (
             <p className="mt-1 text-sm font-medium text-destructive">{errors.images.message}</p>
@@ -232,8 +245,19 @@ function ProductForm({
         </Panel>
 
         <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
-          <Button type="submit" size="lg" className="w-full lg:w-auto" disabled={save.isPending}>
-            {save.isPending ? "Saving…" : product ? "Save changes" : "Add product"}
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full lg:w-auto"
+            disabled={save.isPending || uploading}
+          >
+            {save.isPending
+              ? "Saving…"
+              : uploading
+                ? "Uploading…"
+                : product
+                  ? "Save changes"
+                  : "Add product"}
           </Button>
         </div>
       </form>

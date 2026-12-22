@@ -619,7 +619,7 @@
           },
           "sortOrder": {
             "type": "integer",
-            "default": 0
+            "minimum": 0
           },
           "isActive": {
             "type": "boolean",
@@ -921,9 +921,6 @@
           "image": {
             "$ref": "#/components/schemas/ImageRef"
           },
-          "title": {
-            "type": "string"
-          },
           "sortOrder": {
             "type": "integer"
           },
@@ -953,13 +950,9 @@
             "type": "string",
             "pattern": "^(product|category|banner)\\/[0-9a-f-]{36}$"
           },
-          "title": {
-            "type": "string",
-            "maxLength": 80
-          },
           "sortOrder": {
             "type": "integer",
-            "default": 0
+            "minimum": 0
           },
           "isActive": {
             "type": "boolean",

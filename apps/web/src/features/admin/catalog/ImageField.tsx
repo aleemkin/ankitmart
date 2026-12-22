@@ -11,6 +11,8 @@ export interface UploadedImage {
 }
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
+/** The most photos the API takes for one product. */
+const MAX_PHOTOS = 8;
 
 /** One image, such as a category picture or a banner. */
 export function SingleImageField({
@@ -44,10 +46,10 @@ export function SingleImageField({
           error && "border-destructive",
         )}
       >
-        {value ? (
-          <img src={value.url} alt="" className="size-full bg-white object-cover" />
-        ) : upload.isPending ? (
+        {upload.isPending ? (
           <Loader2 className="size-6 animate-spin" aria-hidden />
+        ) : value ? (
+          <img src={value.url} alt="" className="size-full bg-white object-cover" />
         ) : (
           <span className="flex flex-col items-center gap-1 text-sm font-semibold">
             <ImagePlus className="size-6" aria-hidden />
@@ -92,23 +94,23 @@ export function ProductImagesField({
   onChange,
 }: {
   value: UploadedImage[];
-  onChange: (images: UploadedImage[]) => void;
+  /** Gets the change to make, not the result: photos can be moved or removed during an upload. */
+  onChange: (change: (images: UploadedImage[]) => UploadedImage[]) => void;
 }) {
   const upload = useUpload();
   const [pending, setPending] = useState(0);
 
   const add = async (files: File[]) => {
-    setPending(files.length);
-    const added: UploadedImage[] = [];
+    setPending((n) => n + files.length);
     for (const file of files) {
       try {
-        added.push(await upload.mutateAsync({ kind: "product", file }));
+        const image = await upload.mutateAsync({ kind: "product", file });
+        onChange((images) => [...images, image].slice(0, MAX_PHOTOS));
       } catch {
         // The error was shown as a toast; the other photos still upload.
       }
       setPending((n) => n - 1);
     }
-    onChange([...value, ...added].slice(0, 8));
   };
 
   return (
@@ -133,7 +135,9 @@ export function ProductImagesField({
                   size="icon-xs"
                   variant="secondary"
                   aria-label={`Make photo ${index + 1} the main photo`}
-                  onClick={() => onChange([image, ...value.filter((i) => i.id !== image.id)])}
+                  onClick={() =>
+                    onChange((images) => [image, ...images.filter((i) => i.id !== image.id)])
+                  }
                 >
                   <Star />
                 </Button>
@@ -145,7 +149,7 @@ export function ProductImagesField({
                 size="icon-xs"
                 variant="secondary"
                 aria-label={`Remove photo ${index + 1}`}
-                onClick={() => onChange(value.filter((i) => i.id !== image.id))}
+                onClick={() => onChange((images) => images.filter((i) => i.id !== image.id))}
               >
                 <Trash2 />
               </Button>
@@ -158,7 +162,7 @@ export function ProductImagesField({
             <span role="status">Uploading {pending}…</span>
           </li>
         )}
-        {value.length + (pending > 0 ? 1 : 0) < 8 && (
+        {value.length + pending < MAX_PHOTOS && (
           <li>
             <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed bg-muted text-sm font-semibold text-muted-foreground has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50">
               <ImagePlus className="size-6" aria-hidden />
@@ -179,7 +183,7 @@ export function ProductImagesField({
         )}
       </ul>
       <p className="text-sm text-muted-foreground">
-        Square photos on a plain background look best. Up to 8.
+        Square photos on a plain background look best. Up to {MAX_PHOTOS}.
       </p>
     </div>
   );

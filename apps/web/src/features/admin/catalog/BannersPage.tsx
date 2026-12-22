@@ -13,7 +13,7 @@ import { apiErrors, type Errors, issuesOf } from "../form-errors.ts";
 import { AdminPage, FormDialog, SwitchRow } from "../ui.tsx";
 import { SingleImageField, type UploadedImage } from "./ImageField.tsx";
 import { PositionField } from "./PositionField.tsx";
-import { useAdminBanners, useSaveBanner } from "./queries.ts";
+import { useAdminBanners, useSaveBanner, useUploading } from "./queries.ts";
 
 export function BannersPage() {
   const query = useAdminBanners();
@@ -23,7 +23,7 @@ export function BannersPage() {
   return (
     <AdminPage
       title="Banners"
-      subtitle="The pictures at the top of the home page."
+      subtitle="The pictures at the top of the home page, in this order."
       actions={
         <Button onClick={() => setEditing("new")}>
           <Plus className="size-5" aria-hidden />
@@ -38,9 +38,13 @@ export function BannersPage() {
           </EmptyState>
         ) : (
           <ul className="grid gap-3">
-            {items.map((banner) => (
+            {items.map((banner, index) => (
               <li key={banner.id}>
-                <BannerCard banner={banner} onClick={() => setEditing(banner)} />
+                <BannerCard
+                  banner={banner}
+                  position={index + 1}
+                  onClick={() => setEditing(banner)}
+                />
               </li>
             ))}
           </ul>
@@ -49,6 +53,7 @@ export function BannersPage() {
       {editing && (
         <BannerDialog
           banner={editing === "new" ? undefined : editing}
+          banners={items}
           onClose={() => setEditing(null)}
         />
       )}
@@ -56,7 +61,15 @@ export function BannersPage() {
   );
 }
 
-function BannerCard({ banner: b, onClick }: { banner: Banner; onClick: () => void }) {
+function BannerCard({
+  banner: b,
+  position,
+  onClick,
+}: {
+  banner: Banner;
+  position: number;
+  onClick: () => void;
+}) {
   const now = new Date().toISOString();
   const live = b.isActive && (!b.startsAt || b.startsAt <= now) && (!b.endsAt || b.endsAt > now);
   const dates = [
@@ -75,7 +88,7 @@ function BannerCard({ banner: b, onClick }: { banner: Banner; onClick: () => voi
         className="aspect-[2/1] w-full rounded-lg bg-muted object-cover"
       />
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold">{b.title || "Untitled banner"}</span>
+        <span className="font-semibold">Position {position}</span>
         <Badge variant={live ? "default" : "secondary"}>{live ? "Showing" : "Not showing"}</Badge>
         <span className="text-sm text-muted-foreground">{dates.join(" ")}</span>
       </div>
@@ -90,11 +103,20 @@ const endOfDay = (date: string) =>
   date ? new Date(`${date}T23:59:59+05:30`).toISOString() : undefined;
 const dayOf = (iso: string | undefined) => (iso ? istToday(new Date(iso)) : "");
 
-function BannerDialog({ banner, onClose }: { banner: Banner | undefined; onClose: () => void }) {
+function BannerDialog({
+  banner,
+  banners,
+  onClose,
+}: {
+  banner: Banner | undefined;
+  banners: Banner[];
+  onClose: () => void;
+}) {
   const save = useSaveBanner();
+  const uploading = useUploading();
   const [image, setImage] = useState<UploadedImage | null>(banner?.image ?? null);
-  const [title, setTitle] = useState(banner?.title ?? "");
-  const [sortOrder, setSortOrder] = useState(String(banner?.sortOrder ?? 0));
+  // A new banner goes last.
+  const [sortOrder, setSortOrder] = useState(banner ? banners.indexOf(banner) : banners.length);
   const [isActive, setIsActive] = useState(banner?.isActive ?? true);
   const [from, setFrom] = useState(dayOf(banner?.startsAt));
   const [until, setUntil] = useState(dayOf(banner?.endsAt));
@@ -103,8 +125,7 @@ function BannerDialog({ banner, onClose }: { banner: Banner | undefined; onClose
   const submit = () => {
     const parsed = BannerInput.safeParse({
       imageId: image?.id,
-      ...(title.trim() && { title: title.trim() }),
-      sortOrder: Number(sortOrder) || 0,
+      sortOrder,
       isActive,
       ...(from && { startsAt: startOfDay(from) }),
       ...(until && { endsAt: endOfDay(until) }),
@@ -127,6 +148,7 @@ function BannerDialog({ banner, onClose }: { banner: Banner | undefined; onClose
       title={banner ? "Edit banner" : "Add banner"}
       error={errors.form}
       saving={save.isPending}
+      uploading={uploading}
       onSubmit={submit}
       onClose={onClose}
       className="max-w-lg"
@@ -140,9 +162,6 @@ function BannerDialog({ banner, onClose }: { banner: Banner | undefined; onClose
         onChange={setImage}
         error={errors.imageId}
       />
-      <Field label="Title" optional hint="Read out by screen readers." error={errors.title}>
-        <Input maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
-      </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Show from" optional error={errors.startsAt}>
           <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
@@ -151,7 +170,12 @@ function BannerDialog({ banner, onClose }: { banner: Banner | undefined; onClose
           <Input type="date" value={until} onChange={(e) => setUntil(e.target.value)} />
         </Field>
       </div>
-      <PositionField value={sortOrder} onChange={setSortOrder} error={errors.sortOrder} />
+      <PositionField
+        value={sortOrder}
+        count={banner ? banners.length : banners.length + 1}
+        onChange={setSortOrder}
+        error={errors.sortOrder}
+      />
       <SwitchRow label="Show on the home page" checked={isActive} onChange={setIsActive} />
     </FormDialog>
   );

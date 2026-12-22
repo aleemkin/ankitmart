@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Id, Slug } from "./common.ts";
+import { Id, ListPosition, Slug } from "./common.ts";
 import { ImageId, ImageRef } from "./images.ts";
 
 export const Category = z
@@ -22,7 +22,7 @@ export const CategoryInput = z
     name: z.string().trim().min(2, "Enter a name").max(40),
     slug: Slug.optional(),
     imageId: ImageId.nullable().optional(),
-    sortOrder: z.number().int().default(0),
+    sortOrder: ListPosition,
     isActive: z.boolean().default(true),
   })
   .meta({ id: "CategoryInput" });

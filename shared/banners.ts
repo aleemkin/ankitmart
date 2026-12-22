@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Id, IsoDateTime } from "./common.ts";
+import { Id, IsoDateTime, ListPosition } from "./common.ts";
 import { ImageId, ImageRef } from "./images.ts";
 
 /** A picture in the home page carousel: one 2:1 image for every screen, not a link. */
@@ -7,8 +7,6 @@ export const Banner = z
   .object({
     id: Id,
     image: ImageRef,
-    /** Read out by screen readers. */
-    title: z.string().optional(),
     sortOrder: z.number().int(),
     isActive: z.boolean(),
     startsAt: IsoDateTime.optional(),
@@ -23,11 +21,14 @@ export type BannerList = z.infer<typeof BannerList>;
 export const BannerInput = z
   .object({
     imageId: ImageId,
-    title: z.string().trim().max(80).optional(),
-    sortOrder: z.number().int().default(0),
+    sortOrder: ListPosition,
     isActive: z.boolean().default(true),
     startsAt: IsoDateTime.optional(),
     endsAt: IsoDateTime.optional(),
+  })
+  .refine((b) => !b.startsAt || !b.endsAt || Date.parse(b.startsAt) < Date.parse(b.endsAt), {
+    message: "Choose a day on or after the first one",
+    path: ["endsAt"],
   })
   .meta({ id: "BannerInput" });
 export type BannerInput = z.input<typeof BannerInput>;

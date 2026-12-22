@@ -5,7 +5,7 @@ export type UploadKind = z.infer<typeof UploadKind>;
 
 /** The id of an uploaded image, such as "product/0b6c…". Returned by `POST /admin/uploads`. */
 export const ImageId = z
-  .string()
+  .string("Choose a picture")
   .regex(/^(product|category|banner)\/[0-9a-f-]{36}$/, "Invalid image id");
 
 export const UploadResult = z.object({ id: z.string(), url: z.url() }).meta({ id: "UploadResult" });

@@ -10,6 +10,8 @@ export const useCategories = () =>
     queryKey: keys.categories,
     queryFn: () => api.get<CategoryList>("/categories"),
     staleTime: 5 * 60_000,
+    // The admin changes these in another tab, and comes back here to look.
+    refetchOnWindowFocus: "always",
   });
 
 export const useBanners = () =>
@@ -17,6 +19,7 @@ export const useBanners = () =>
     queryKey: keys.banners,
     queryFn: () => api.get<BannerList>("/banners"),
     staleTime: 5 * 60_000,
+    refetchOnWindowFocus: "always",
   });
 
 /** Products, 20 at a time, for the customer's pincode (or all, without one). */

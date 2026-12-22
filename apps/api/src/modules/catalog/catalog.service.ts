@@ -73,7 +73,6 @@ export const toAdminProduct = (p: ProductDoc): AdminProduct => ({
 export const toBanner = (b: BannerDoc): BannerDto => ({
   id: String(b._id),
   image: singleImage(b.imageId),
-  title: b.title || undefined,
   sortOrder: b.sortOrder,
   isActive: b.isActive,
   startsAt: b.startsAt && iso(b.startsAt),
@@ -116,14 +115,17 @@ async function visibleIn(pincode: string | undefined): Promise<QueryFilter<Produ
   return { isActive: true, "variants.isActive": true, pincodes: { $in: active } };
 }
 
-/** Products from A to Z, whether their names start with a capital letter or not. */
+/**
+ * Products from A to Z, whether their names start with a capital letter or not. The id settles
+ * equal names, so that no product is on two pages or on none.
+ */
 export const productsByName = (filter: QueryFilter<ProductDoc>) =>
-  Product.find(filter).collation({ locale: "en" }).sort({ name: 1 });
+  Product.find(filter).collation({ locale: "en" }).sort({ name: 1, _id: 1 });
 
 // ── Public catalog ───────────────────────────────────────────────────────────────────────────
 
 export async function listCategories(): Promise<CategoryDoc[]> {
-  return Category.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean();
+  return Category.find({ isActive: true }).sort(CATEGORY_ORDER).lean();
 }
 
 export async function listProducts(query: ProductQuery): Promise<Paged<ProductDoc>> {
@@ -145,6 +147,10 @@ export async function getProduct(slug: string, pincode: string | undefined): Pro
   return product;
 }
 
+/** The order of the banners; those saved with the same position keep the order they were added in. */
+export const BANNER_ORDER = { sortOrder: 1, _id: 1 } as const;
+export const CATEGORY_ORDER = { sortOrder: 1, name: 1 } as const;
+
 /** Active banners whose dates (if any) include now, in their order. */
 export async function listBanners(): Promise<BannerDoc[]> {
   const now = new Date();
@@ -155,7 +161,7 @@ export async function listBanners(): Promise<BannerDoc[]> {
       { $or: [{ endsAt: { $exists: false } }, { endsAt: null }, { endsAt: { $gt: now } }] },
     ],
   })
-    .sort({ sortOrder: 1 })
+    .sort(BANNER_ORDER)
     .lean();
 }
 

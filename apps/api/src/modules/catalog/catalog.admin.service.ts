@@ -1,4 +1,4 @@
-import { type QueryFilter, Types } from "mongoose";
+import { type ClientSession, type Model, type QueryFilter, Types } from "mongoose";
 import type { z } from "zod";
 import type {
   AdminProductQuery,
@@ -32,10 +32,35 @@ import {
   Slot,
   type SlotDoc,
 } from "./catalog.models.ts";
-import { productsByName } from "./catalog.service.ts";
+import { BANNER_ORDER, CATEGORY_ORDER, productsByName } from "./catalog.service.ts";
 
 /** A product form after validation, with its defaults filled in. */
 type ProductForm = z.output<typeof ProductInput>;
+
+/**
+ * Puts a category or banner at `position` and numbers the whole list 0, 1, 2… again, so no two
+ * share a place. `list` is the list before the change, in its order. Returns the place it got.
+ */
+async function place(
+  model: unknown,
+  list: { _id: Types.ObjectId }[],
+  id: Types.ObjectId,
+  position: number | undefined,
+  session: ClientSession,
+): Promise<number> {
+  const now = list.findIndex((item) => item._id.equals(id));
+  const ids = list.map((item) => item._id).filter((other) => !other.equals(id));
+  const last = ids.length;
+  const at = Math.min(position ?? (now === -1 ? last : now), last);
+  ids.splice(at, 0, id);
+  await (model as Model<{ sortOrder: number }>).bulkWrite(
+    ids.map((_id, sortOrder) => ({
+      updateOne: { filter: { _id }, update: { $set: { sortOrder } } },
+    })),
+    { session },
+  );
+  return at;
+}
 
 // ── Pincodes ─────────────────────────────────────────────────────────────────────────────────
 
@@ -72,14 +97,23 @@ export async function updatePincode(code: string, input: UpdatePincodeBody): Pro
 // ── Categories ───────────────────────────────────────────────────────────────────────────────
 
 export async function listAllCategories(): Promise<CategoryDoc[]> {
-  return Category.find().sort({ sortOrder: 1, name: 1 }).lean();
+  return Category.find().sort(CATEGORY_ORDER).lean();
 }
 
 export async function createCategory(input: CategoryInput): Promise<CategoryDoc> {
   if (input.imageId) await assertImages([input.imageId], "category");
   const slug = input.slug ?? (await uniqueSlug(slugify(input.name), categorySlugTaken));
-  return saveUnique("This link name is already used by another category", async () =>
-    (await Category.create({ ...input, slug, imageId: input.imageId ?? null })).toObject(),
+  return saveUnique("This link name is already used by another category", () =>
+    inTransaction(async (session) => {
+      const list = await Category.find().sort(CATEGORY_ORDER).session(session).lean();
+      const [created] = await Category.create(
+        [{ ...input, slug, imageId: input.imageId ?? null }],
+        { session },
+      );
+      if (!created) throw new Error("Category wasn't created");
+      const sortOrder = await place(Category, list, created._id, input.sortOrder, session);
+      return { ...created.toObject(), sortOrder };
+    }),
   );
 }
 
@@ -88,11 +122,19 @@ export async function updateCategory(
   input: Partial<CategoryInput>,
 ): Promise<CategoryDoc> {
   if (input.imageId) await assertImages([input.imageId], "category");
-  const category = await saveUnique("This link name is already used by another category", () =>
-    Category.findByIdAndUpdate(id, { $set: input }, { returnDocument: "after", lean: true }),
+  const { sortOrder: position, ...fields } = input;
+  return saveUnique("This link name is already used by another category", () =>
+    inTransaction(async (session) => {
+      const list = await Category.find().sort(CATEGORY_ORDER).session(session).lean();
+      const category = await Category.findByIdAndUpdate(
+        id,
+        { $set: fields },
+        { returnDocument: "after", lean: true, session },
+      );
+      if (!category) throw notFound("Category");
+      return { ...category, sortOrder: await place(Category, list, id, position, session) };
+    }),
   );
-  if (!category) throw notFound("Category");
-  return category;
 }
 
 const categorySlugTaken = async (slug: string) => Boolean(await Category.exists({ slug }));
@@ -244,23 +286,33 @@ const productSlugTaken = async (slug: string) => Boolean(await Product.exists({ 
 // ── Banners ──────────────────────────────────────────────────────────────────────────────────
 
 export async function listAllBanners(): Promise<BannerDoc[]> {
-  return Banner.find().sort({ sortOrder: 1 }).lean();
+  return Banner.find().sort(BANNER_ORDER).lean();
 }
 
 export async function createBanner(input: BannerInput): Promise<BannerDoc> {
   await assertImages([input.imageId], "banner");
-  return (await Banner.create(input)).toObject();
+  return inTransaction(async (session) => {
+    const list = await Banner.find().sort(BANNER_ORDER).session(session).lean();
+    const [created] = await Banner.create([input], { session });
+    if (!created) throw new Error("Banner wasn't created");
+    const sortOrder = await place(Banner, list, created._id, input.sortOrder, session);
+    return { ...created.toObject(), sortOrder };
+  });
 }
 
 export async function updateBanner(id: Types.ObjectId, input: BannerInput): Promise<BannerDoc> {
   await assertImages([input.imageId], "banner");
-  // The whole banner is replaced, so a field cleared in the form is removed.
-  const banner = await Banner.findOneAndReplace({ _id: id }, input, {
-    returnDocument: "after",
-    lean: true,
+  return inTransaction(async (session) => {
+    const list = await Banner.find().sort(BANNER_ORDER).session(session).lean();
+    // The whole banner is replaced, so a date cleared in the form is removed.
+    const banner = await Banner.findOneAndReplace({ _id: id }, input, {
+      returnDocument: "after",
+      lean: true,
+      session,
+    });
+    if (!banner) throw notFound("Banner");
+    return { ...banner, sortOrder: await place(Banner, list, id, input.sortOrder, session) };
   });
-  if (!banner) throw notFound("Banner");
-  return banner;
 }
 
 // ── Slots ────────────────────────────────────────────────────────────────────────────────────
