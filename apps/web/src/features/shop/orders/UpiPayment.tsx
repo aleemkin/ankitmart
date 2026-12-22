@@ -1,126 +1,75 @@
-import { Copy, Smartphone } from "lucide-react";
+import { QrCode, Smartphone } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { type FormEvent, useState } from "react";
-import { toast } from "sonner";
-import { formatPaise, type Order, Utr } from "#shared";
-import { Field } from "@/components/field.tsx";
+import { useState } from "react";
+import { formatPaise, type Order } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
-import { Input } from "@/components/ui/input.tsx";
-import { problemOf } from "@/lib/api.ts";
-import { useSubmitPayment } from "./queries.ts";
+import { cn } from "@/lib/utils.ts";
+import { Step } from "../checkout/steps/Step.tsx";
+import { UtrForm } from "./UtrForm.tsx";
 
 /**
- * Paying a UPI order: scan the QR (or open a UPI app on a phone), pay, then send the 12-digit
- * UTR number from the UPI app. The shop checks it against its bank account.
+ * Paying a UPI order: pay the shop, then send the 12-digit UTR number from the UPI app. The shop
+ * checks it against its bank account. A phone can't scan its own screen, so phones get a button
+ * that opens the UPI app, with the QR code one tap away for paying from another phone.
  */
-export function UpiPayment({ order }: { order: Order }) {
-  const submit = useSubmitPayment(order.id);
-  const [utr, setUtr] = useState("");
-  const [error, setError] = useState<string>();
-  const link = order.upiLink;
-  if (!link) return null;
-  const vpa = new URLSearchParams(link.split("?")[1]).get("pa") ?? "";
-
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    const parsed = Utr.safeParse(utr.trim());
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message);
-      return;
-    }
-    submit.mutate(parsed.data, {
-      onSuccess: () => toast.success("Thanks! We'll check your payment shortly."),
-      onError: (e) => setError(problemOf(e).message),
-    });
-  };
+export function UpiPayment({ order, link }: { order: Order; link: string }) {
+  const [showQr, setShowQr] = useState(false);
+  const total = formatPaise(order.amounts.total);
 
   return (
     <section
       aria-labelledby="pay"
-      className="grid gap-4 rounded-xl border-2 border-primary bg-card p-4"
+      className="overflow-hidden rounded-xl border-2 border-primary bg-card"
     >
-      <div>
-        <h2 id="pay" className="text-lg font-semibold">
-          Pay {formatPaise(order.amounts.total)} by UPI
+      <div className="bg-secondary px-4 py-4 text-secondary-foreground sm:px-6">
+        <h2 id="pay" className="font-sans tracking-normal">
+          <span className="block text-sm font-semibold">Pay by UPI</span>
+          <span className="tabular block text-4xl leading-tight font-extrabold">{total}</span>
         </h2>
-        <p className="text-sm text-muted-foreground">
-          Your order is reserved. Pay now, then send us the UTR number.
-        </p>
+        <p className="mt-1 text-sm">Pay this exact amount, then send us the UTR number.</p>
       </div>
 
-      <ol className="grid gap-4">
-        <li className="grid gap-3">
-          <p className="font-semibold">1. Pay with any UPI app</p>
-          <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
+      <div className="grid gap-8 p-4 sm:p-6 md:grid-cols-2 md:items-start">
+        <Step number={1} title="Pay the shop">
+          <Button asChild size="lg" className="sm:hidden">
+            <a href={link}>
+              <Smartphone className="size-5" aria-hidden />
+              Open UPI app
+            </a>
+          </Button>
+          <Button
+            variant="outline"
+            className="sm:hidden"
+            aria-expanded={showQr}
+            aria-controls="upi-qr"
+            onClick={() => setShowQr(!showQr)}
+          >
+            <QrCode className="size-5" aria-hidden />
+            {showQr ? "Hide QR code" : "Pay from another phone"}
+          </Button>
+          <div
+            id="upi-qr"
+            className={cn("grid justify-items-center gap-2", !showQr && "max-sm:hidden")}
+          >
             <div className="rounded-xl border bg-white p-3">
               <QRCodeSVG
                 value={link}
-                size={176}
+                size={196}
                 level="M"
-                title={`UPI QR code to pay ${formatPaise(order.amounts.total)}`}
+                title={`UPI QR code to pay ${total}`}
+                className="block"
               />
             </div>
-            <div className="grid w-full gap-2 text-sm">
-              <Button asChild size="lg" className="sm:hidden">
-                <a href={link}>
-                  <Smartphone className="size-5" aria-hidden />
-                  Open UPI app
-                </a>
-              </Button>
-              <p className="text-muted-foreground">Scan the code, or pay to this UPI ID:</p>
-              <button
-                type="button"
-                onClick={() => {
-                  void navigator.clipboard
-                    ?.writeText(vpa)
-                    .then(() => toast.success("UPI ID copied"));
-                }}
-                className="flex min-h-11 items-center justify-between gap-2 rounded-lg border bg-muted px-3 font-mono text-sm"
-              >
-                <span className="truncate">{vpa}</span>
-                <Copy className="size-4 shrink-0" aria-label="Copy UPI ID" />
-              </button>
-              <p className="text-muted-foreground">
-                Amount:{" "}
-                <span className="tabular font-semibold text-foreground">
-                  {formatPaise(order.amounts.total)}
-                </span>
-                {" · "}Note: {order.orderNo}
-              </p>
-            </div>
-          </div>
-        </li>
-
-        <li>
-          <form onSubmit={onSubmit} className="grid gap-3" noValidate>
-            <p className="font-semibold">2. Send us the UTR number</p>
-            <Field
-              label="UTR / UPI reference number"
-              hint="The 12-digit number on the payment success screen of your UPI app"
-              error={error}
-            >
-              <Input
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={12}
-                placeholder="123456789012"
-                value={utr}
-                onChange={(e) => {
-                  setUtr(e.target.value.replace(/\D/g, ""));
-                  setError(undefined);
-                }}
-                className="tabular font-mono tracking-wider"
-              />
-            </Field>
-            <p className="text-xs text-muted-foreground">
-              You can send the UTR only once, so please check it before sending.
+            <p className="text-center text-sm text-muted-foreground">
+              Scan with any UPI app, such as Google Pay, PhonePe or Paytm.
             </p>
-            <Button type="submit" size="lg" disabled={submit.isPending}>
-              {submit.isPending ? "Sending…" : "Send UTR"}
-            </Button>
-          </form>
-        </li>
-      </ol>
+          </div>
+        </Step>
+
+        <Step number={2} title="Send us the UTR number">
+          <UtrForm orderId={order.id} />
+        </Step>
+      </div>
     </section>
   );
 }

@@ -1,6 +1,6 @@
-import { CheckCircle2, Clock, PackageX, PartyPopper, RotateCcw, XCircle, Zap } from "lucide-react";
+import { Clock, PackageX, PartyPopper, XCircle, Zap } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router";
-import { formatPaise, type Order } from "#shared";
+import { formatPaise } from "#shared";
 import { Bill, BillRow } from "@/components/bill.tsx";
 import { Page, PageHeader, Panel } from "@/components/page.tsx";
 import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
@@ -11,6 +11,7 @@ import { CallShop } from "../CallShop.tsx";
 import { ProductImage } from "../catalog/ProductCard.tsx";
 import { CancelOrder } from "./CancelOrder.tsx";
 import { OrderTimeline } from "./OrderTimeline.tsx";
+import { PaymentNotice } from "./PaymentNotice.tsx";
 import { useOrder } from "./queries.ts";
 import { StatusBadge } from "./StatusBadge.tsx";
 import { UpiPayment } from "./UpiPayment.tsx";
@@ -38,13 +39,10 @@ export function OrderPage() {
   }
   if (!query.data) return <QueryState query={query} />;
   const order = query.data;
-  const awaitingUpi =
-    order.payment.method === "upi" &&
-    order.payment.status === "pending" &&
-    order.status !== "cancelled";
+  const { address, delivery, payment } = order;
 
   return (
-    <Page narrow className="grid gap-4">
+    <Page>
       <PageHeader
         title={`Order ${order.orderNo}`}
         back="/orders"
@@ -56,130 +54,84 @@ export function OrderPage() {
           </span>
         }
       />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <div className="grid min-w-0 gap-4">
+          {justPlaced && (
+            <Notice tone="success" icon={PartyPopper}>
+              <strong>Your order is placed.</strong>{" "}
+              {order.upiLink ? "Please pay below to complete it." : "We'll keep you posted here."}
+            </Notice>
+          )}
+          {order.status === "cancelled" && (
+            <Notice tone="error" icon={XCircle}>
+              This order was cancelled{order.cancelReason ? `: ${order.cancelReason}` : "."}
+            </Notice>
+          )}
+          {order.upiLink && <UpiPayment order={order} link={order.upiLink} />}
+          <PaymentNotice order={order} />
 
-      {justPlaced && (
-        <Notice tone="success" icon={PartyPopper}>
-          <strong>Your order is placed.</strong>{" "}
-          {awaitingUpi ? "Please pay below to complete it." : "We'll keep you posted here."}
-        </Notice>
-      )}
-      {order.status === "cancelled" && (
-        <Notice tone="error" icon={XCircle}>
-          This order was cancelled{order.cancelReason ? `: ${order.cancelReason}` : "."}
-        </Notice>
-      )}
+          <Panel title="Status">
+            <OrderTimeline order={order} />
+          </Panel>
 
-      {awaitingUpi && <UpiPayment order={order} />}
-      <PaymentNotice order={order} />
+          <Panel title={`Items (${order.items.length})`}>
+            <ul className="grid gap-3">
+              {order.items.map((item) => (
+                <li key={item.variantId} className="flex items-center gap-3">
+                  <ProductImage
+                    src={item.image ?? undefined}
+                    alt=""
+                    className="size-14 shrink-0 rounded-lg border"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 font-semibold">{item.name}</p>
+                    <p className="tabular text-sm text-muted-foreground">
+                      {item.variantLabel} · {item.qty} × {formatPaise(item.price)}
+                    </p>
+                  </div>
+                  <p className="tabular font-semibold">{formatPaise(item.price * item.qty)}</p>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </div>
 
-      <Panel title="Status">
-        <OrderTimeline order={order} />
-      </Panel>
+        <aside className="grid min-w-0 gap-4 lg:sticky lg:top-24">
+          <Panel title="Delivery">
+            <p className="flex items-center gap-1.5 font-semibold">
+              {delivery.slot ? (
+                <>
+                  <Clock className="size-4 text-primary" aria-hidden />
+                  {formatDay(delivery.slot.date)}, {delivery.slot.label}
+                </>
+              ) : (
+                <>
+                  <Zap className="size-4 text-offer" aria-hidden />
+                  Express delivery
+                </>
+              )}
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {address.name} · {formatPhone(address.phone)}
+              <br />
+              {formatAddress(address)}
+            </p>
+          </Panel>
 
-      <Panel title="Delivery">
-        <p className="flex items-center gap-1.5 font-semibold">
-          {order.delivery.type === "express" ? (
-            <>
-              <Zap className="size-4 text-offer" aria-hidden /> Express delivery
-            </>
-          ) : order.delivery.slot ? (
-            <>
-              <Clock className="size-4 text-primary" aria-hidden />
-              {formatDay(order.delivery.slot.date)}, {order.delivery.slot.label}
-            </>
-          ) : null}
-        </p>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {order.address.name} · {formatPhone(order.address.phone)}
-          <br />
-          {formatAddress(order.address)}
-        </p>
-      </Panel>
+          <Panel title="Bill">
+            <Bill amounts={order.amounts}>
+              <BillRow label={PAYMENT_METHOD_LABEL[payment.method]}>
+                {paymentStatusText(payment)}
+              </BillRow>
+              {payment.utr && <BillRow label="UTR number">{payment.utr}</BillRow>}
+            </Bill>
+          </Panel>
 
-      <Panel title={`Items (${order.items.length})`}>
-        <ul className="grid gap-3">
-          {order.items.map((item) => (
-            <li key={item.variantId} className="flex items-center gap-3">
-              <ProductImage
-                src={item.image ?? undefined}
-                alt=""
-                className="size-14 shrink-0 rounded-lg border"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="line-clamp-2 font-semibold">{item.name}</p>
-                <p className="tabular text-sm text-muted-foreground">
-                  {item.variantLabel} · {item.qty} × {formatPaise(item.price)}
-                </p>
-              </div>
-              <p className="tabular font-semibold">{formatPaise(item.price * item.qty)}</p>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-
-      <Panel title="Bill">
-        <Bill amounts={order.amounts}>
-          <BillRow label={PAYMENT_METHOD_LABEL[order.payment.method]}>
-            {paymentStatusText(order.payment)}
-          </BillRow>
-          {order.payment.utr && <BillRow label="UTR">{order.payment.utr}</BillRow>}
-        </Bill>
-      </Panel>
-
-      {order.payment.status !== "rejected" && <CallShop />}
-      {order.canCancel && <CancelOrder order={order} />}
+          {/* A payment that wasn't found has its own call button, right where it says so. */}
+          {payment.status !== "rejected" && <CallShop />}
+          {order.canCancel && <CancelOrder order={order} />}
+        </aside>
+      </div>
     </Page>
   );
-}
-
-const NOT_FOUND_ADVICE: Partial<Record<Order["status"], string>> = {
-  delivered: "Please call the shop.",
-  cancelled: "There's nothing to refund. If you did pay, please call the shop.",
-};
-
-function PaymentNotice({ order }: { order: Order }) {
-  const { payment } = order;
-  if (payment.refund?.status === "pending") {
-    return (
-      <Notice icon={RotateCcw}>
-        We're sending your refund of {formatPaise(order.amounts.total)} back to your UPI account.
-      </Notice>
-    );
-  }
-  if (payment.refund?.status === "done") {
-    return (
-      <Notice tone="success" icon={CheckCircle2}>
-        Your refund was sent
-        {payment.refund.doneAt ? ` on ${formatDateTime(payment.refund.doneAt)}` : ""}.
-        {payment.refund.note ? ` ${payment.refund.note}` : ""}
-      </Notice>
-    );
-  }
-  if (payment.method !== "upi") return null;
-  if (payment.status === "submitted") {
-    return (
-      <Notice icon={Clock}>
-        We got your UTR <span className="tabular font-semibold">{payment.utr}</span> and are
-        checking the payment. Your order goes ahead in the meantime.
-      </Notice>
-    );
-  }
-  if (payment.status === "verified") {
-    return (
-      <Notice tone="success" icon={CheckCircle2}>
-        Payment received. Thank you!
-      </Notice>
-    );
-  }
-  if (payment.status === "rejected") {
-    return (
-      <Notice tone="error" icon={XCircle}>
-        We couldn't find your UPI payment.{" "}
-        {NOT_FOUND_ADVICE[order.status] ??
-          "Please call the shop, or pay when your order is delivered."}
-        <CallShop className="mt-3 flex w-fit text-foreground" />
-      </Notice>
-    );
-  }
-  return null;
 }
