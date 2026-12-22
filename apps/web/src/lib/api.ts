@@ -105,7 +105,12 @@ export function createApi(http: KyInstance) {
     delete: <T>(path: string) => call<T>(() => http.delete(path).json()),
     /** multipart/form-data, for images. */
     upload: <T>(path: string, form: FormData, query?: Query) =>
-      call<T>(() => http.post(path, { body: form, searchParams: searchParams(query) }).json()),
+      call<T>(() =>
+        http
+          // A photo of several MB can take a while on a phone's connection.
+          .post(path, { body: form, searchParams: searchParams(query), timeout: 120_000 })
+          .json(),
+      ),
   };
 }
 

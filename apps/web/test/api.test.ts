@@ -76,6 +76,20 @@ describe("the API client", () => {
     expect(localStorage.getItem("hint")).toBeNull();
   });
 
+  test("a server that is down for a moment doesn't log anyone out", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("Bad gateway", { status: 502 })),
+    );
+    const session = new Session("/auth/refresh", "hint");
+    session.signIn({ accessToken: "token-1", expiresAt: "2030-01-01T00:00:00.000Z" });
+
+    expect(await session.refresh()).toBeNull();
+
+    expect(session.status).toBe("in");
+    expect(localStorage.getItem("hint")).toBe("1");
+  });
+
   test("being offline becomes a friendly message", async () => {
     vi.stubGlobal(
       "fetch",

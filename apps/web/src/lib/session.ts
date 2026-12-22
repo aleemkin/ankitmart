@@ -82,8 +82,13 @@ export class Session {
       if (this.#status === "checking") this.#setStatus("out");
       return null;
     }
-    if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
       this.clear();
+      return null;
+    }
+    if (!response.ok) {
+      // The API is down or busy, which says nothing about the login: keep it, as when offline.
+      if (this.#status === "checking") this.#setStatus("out");
       return null;
     }
     const access = (await response.json()) as AccessToken;
