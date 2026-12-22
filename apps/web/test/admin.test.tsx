@@ -1,6 +1,7 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import type { AdminOrder } from "#shared";
+import { AdminLayout } from "@/features/admin/AdminLayout.tsx";
 import { SlotsPage } from "@/features/admin/catalog/SlotsPage.tsx";
 import { OrderDetailPage } from "@/features/admin/orders/OrderDetailPage.tsx";
 import { SettingsPage } from "@/features/admin/pages/SettingsPage.tsx";
@@ -95,4 +96,30 @@ test("money for a delivered order whose payment wasn't found can still be record
   await user.click(await screen.findByRole("button", { name: "Cash" }));
   expect(await screen.findByText("Paid on delivery (Cash)")).toBeTruthy();
   expect(sent[0]?.body).toBe(JSON.stringify({ collectedVia: "cash" }));
+});
+
+test("the phone menu closes on every link, even the page that's already open", async () => {
+  const { user } = openPage(
+    "/admin/slots",
+    [
+      {
+        path: "/admin",
+        Component: AdminLayout,
+        children: [
+          { path: "slots", element: <h1>Slots</h1> },
+          { path: "refunds", element: <h1>Refunds page</h1> },
+        ],
+      },
+    ],
+    { "GET /admin/settings": settings, "GET /admin/notifications": { items: [] } },
+  );
+  for (const [link, page] of [
+    ["Delivery slots", "Slots"],
+    ["Refunds", "Refunds page"],
+  ] as const) {
+    await user.click(await screen.findByRole("button", { name: "Menu" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("link", { name: link }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("heading", { name: page })).toBeTruthy();
+  }
 });

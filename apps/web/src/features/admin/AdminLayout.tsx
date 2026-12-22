@@ -23,11 +23,11 @@ export function RequireAdmin() {
 
 export function AdminLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const { pathname } = useLocation();
+  const { key } = useLocation();
   const settings = useAdminSettings();
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: close the menu whenever the page changes
-  useEffect(() => setMenuOpen(false), [pathname]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: every link followed gets a new key, even to the page that's already open
+  useEffect(() => setMenuOpen(false), [key]);
 
   return (
     <div data-admin className="flex min-h-dvh flex-col bg-muted">
