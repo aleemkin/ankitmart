@@ -102,14 +102,12 @@ export function AccountPage() {
         variant="outline"
         size="lg"
         disabled={logout.isPending}
-        onClick={() =>
-          logout.mutate(undefined, {
-            onSettled: () => {
-              toast.success("You're logged out");
-              navigate("/", { replace: true });
-            },
-          })
-        }
+        onClick={async () => {
+          // Not in mutate's callbacks: ending the session closes this page, which skips them.
+          await logout.mutateAsync();
+          toast.success("You're logged out");
+          navigate("/", { replace: true });
+        }}
       >
         <LogOut className="size-5" aria-hidden />
         Log out

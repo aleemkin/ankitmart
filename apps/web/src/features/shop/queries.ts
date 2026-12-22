@@ -57,9 +57,10 @@ export function useStartSession() {
 export function useLogout() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => api.post("/auth/logout", { client: "web" }),
-    // Log out in this browser even if the request failed (such as when offline).
-    onSettled: () => {
+    // Log out in this browser even if the request fails, such as when offline.
+    networkMode: "always",
+    mutationFn: () => api.post("/auth/logout", { client: "web" }).catch(() => {}),
+    onSuccess: () => {
       customerSession.clear();
       client.removeQueries({ queryKey: keys.me });
       client.removeQueries({ queryKey: keys.addresses });
