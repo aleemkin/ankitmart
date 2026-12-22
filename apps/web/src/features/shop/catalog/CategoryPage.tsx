@@ -14,7 +14,7 @@ export function CategoryPage() {
   const total = products.data?.total;
 
   return (
-    <Page className="grid gap-6 pt-4">
+    <Page className="grid grid-cols-1 gap-6 pt-4">
       <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
         <ol className="flex items-center gap-2">
           <li>

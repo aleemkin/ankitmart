@@ -31,10 +31,14 @@ export function ProductCard({ product }: { product: Product }) {
         tabIndex={-1}
         aria-hidden
       >
-        <ProductImage src={image?.sm} alt="" className="aspect-[4/3] w-full object-contain" />
+        <ProductImage
+          src={image?.sm}
+          alt=""
+          className="aspect-[4/3] h-auto w-full object-contain"
+        />
       </Link>
       <div className="flex w-full flex-1 flex-col px-2.5">
-        <div className="mb-1 flex min-h-[3.25rem] flex-col">
+        <div className="mb-1 flex min-h-14 flex-col">
           <h3 className="mb-1 line-clamp-2 font-sans text-[0.8125rem] leading-4 font-bold tracking-normal text-ink">
             <Link
               to={`/p/${product.slug}`}

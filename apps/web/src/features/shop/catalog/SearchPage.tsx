@@ -15,7 +15,7 @@ export function SearchPage() {
   const noResults = Boolean(q) && results.data?.total === 0;
 
   return (
-    <Page className="grid gap-4">
+    <Page className="grid grid-cols-1 gap-4">
       <SearchBox className="md:hidden" autoFocus={!q} />
       <h1 className="text-xl font-semibold">{q ? `Results for “${q}”` : "Search"}</h1>
       {q ? (

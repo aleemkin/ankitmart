@@ -4,7 +4,12 @@ import { cn } from "@/lib/utils.ts";
 import { ProductCard, ProductCardSkeleton } from "./ProductCard.tsx";
 import { useProducts } from "./queries.ts";
 
-const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 md:gap-4 lg:grid-cols-6";
+/**
+ * As many cards a row as fit, and never fewer than two, so a card stays about as wide as in the
+ * home rows on every screen instead of stretching.
+ */
+const GRID =
+  "grid grid-cols-[repeat(auto-fill,minmax(min(9rem,calc(50%-0.5rem)),1fr))] gap-3 md:gap-4";
 
 /** Products for a category or a search, 20 at a time with "Show more". */
 export function ProductGrid({
