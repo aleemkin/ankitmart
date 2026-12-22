@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils.ts";
 import { ProductCard, ProductCardSkeleton } from "./ProductCard.tsx";
 import { useProducts } from "./queries.ts";
 
-const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 md:gap-4 lg:grid-cols-5";
+const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 md:gap-4 lg:grid-cols-6";
 
 /** Products for a category or a search, 20 at a time with "Show more". */
 export function ProductGrid({
@@ -29,7 +29,7 @@ export function ProductGrid({
   if (query.isPending) {
     return (
       <div className={cn(GRID, className)} aria-busy="true">
-        {Array.from({ length: 10 }, (_, i) => (
+        {Array.from({ length: 12 }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
           <ProductCardSkeleton key={i} />
         ))}
