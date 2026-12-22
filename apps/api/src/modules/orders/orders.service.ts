@@ -33,7 +33,10 @@ export async function submitUpiPayment(
   if (order.payment.method !== "upi") {
     throw refused("INVALID_STATE", "This order is paid on delivery.");
   }
-  if (order.payment.status !== "pending" || order.status === "cancelled") {
+  if (order.status === "cancelled") {
+    throw refused("INVALID_STATE", "This order was cancelled, so there's nothing to pay.");
+  }
+  if (order.payment.status !== "pending") {
     throw refused("INVALID_STATE", "The payment for this order was already sent.");
   }
 
