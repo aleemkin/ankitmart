@@ -22,8 +22,14 @@ describe("UPI payments", () => {
     const { order } = await upiOrder();
 
     expect(order.body.upiLink).toBe(
-      `upi://pay?pa=ankitmart%40okaxis&pn=AnkitMart&am=48.00&cu=INR&tn=Order+${order.body.orderNo}`,
+      `upi://pay?pa=ankitmart%40okaxis&pn=AnkitMart&am=48.00&cu=INR&tn=${order.body.orderNo}`,
     );
+  });
+
+  test("a shop name with a space is written the way UPI apps read it", async () => {
+    const { order } = await upiOrder({ shopName: "Ankit Mart" });
+
+    expect(order.body.upiLink).toContain("&pn=Ankit%20Mart&");
   });
 
   test("the UTR can be sent once", async () => {

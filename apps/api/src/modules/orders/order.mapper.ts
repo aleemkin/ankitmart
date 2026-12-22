@@ -18,9 +18,10 @@ function upiLink(shop: Settings, orderNo: string, total: number): string {
     pn: shop.shopName,
     am: (total / 100).toFixed(2),
     cu: "INR",
-    tn: `Order ${orderNo}`,
+    tn: orderNo,
   });
-  return `upi://pay?${params.toString()}`;
+  // UPI apps read a space as %20. Some show the "+" that URLSearchParams writes as it is.
+  return `upi://pay?${params.toString().replaceAll("+", "%20")}`;
 }
 
 function mapOrder(o: OrderDoc, shop: Settings): OrderDto {
