@@ -34,7 +34,7 @@ export function ProductCard({ product }: { product: Product }) {
         <ProductImage
           src={image?.sm}
           alt=""
-          className="aspect-[4/3] h-auto w-full object-contain"
+          className="aspect-square h-auto w-full object-contain"
         />
       </Link>
       <div className="flex w-full flex-1 flex-col px-2.5">
@@ -176,7 +176,7 @@ export function ProductCardSkeleton() {
   return (
     <div className="w-full rounded-[8px] border-[0.5px] border-hairline bg-white pb-2 shadow-[0_2px_12px_rgba(0,0,0,0.12)]">
       <div className="p-1.5">
-        <Skeleton className="aspect-[4/3] w-full rounded-[6px]" />
+        <Skeleton className="aspect-square w-full rounded-[6px]" />
       </div>
       <div className="grid gap-1.5 px-2.5">
         <Skeleton className="h-4 w-4/5" />
