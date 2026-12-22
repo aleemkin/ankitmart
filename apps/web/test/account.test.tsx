@@ -1,6 +1,7 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { AccountPage } from "@/features/shop/account/AccountPage.tsx";
+import { AddressFormPage } from "@/features/shop/account/AddressFormPage.tsx";
 import { RequireLogin } from "@/features/shop/auth/RequireLogin.tsx";
 import { customerSession } from "@/lib/session.ts";
 import { openPage, order, refusal } from "./render.tsx";
@@ -56,4 +57,34 @@ test("logging out works while the phone is offline", async () => {
   } finally {
     window.dispatchEvent(new Event("online"));
   }
+});
+
+test("a landmark can be removed from a saved address", async () => {
+  customerSession.signIn({ accessToken: "token", expiresAt: "2030-01-01T00:00:00.000Z" });
+  const id = "6b2a29014ea82c0bfb3e31b4";
+  const address = {
+    ...order.address,
+    id,
+    label: "Home",
+    landmark: "Near the temple",
+    location: { lat: 18.94, lng: 72.82 },
+    isDefault: true,
+  };
+  const { user, sent } = openPage(
+    `/account/addresses/${id}`,
+    [
+      { path: "/account", element: <h1>Account</h1> },
+      { path: "/account/addresses/:id", Component: AddressFormPage },
+    ],
+    {
+      "GET /me": { id: "6b2a29014ea82c0bfb3e31b3", name, phone },
+      "GET /addresses": { items: [address] },
+      "GET /pincodes/check/400001": { code: "400001", serviceable: true },
+      [`PATCH /addresses/${id}`]: address,
+    },
+  );
+  await user.clear(await screen.findByLabelText(/Landmark/));
+  await user.click(screen.getByRole("button", { name: "Save address" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(JSON.parse(sent[0]?.body ?? "")).toMatchObject({ landmark: "" });
 });

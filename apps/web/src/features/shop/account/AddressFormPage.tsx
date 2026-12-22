@@ -95,19 +95,21 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
       setPinError("Move the map so the pin is on your door, or use your current location");
       return;
     }
-    save.mutate(
-      { ...values, ...(values.landmark ? {} : { landmark: undefined }) },
-      {
-        onSuccess: () => {
-          toast.success(isNew ? "Address saved" : "Address updated");
-          navigate(safeNext(params.get("next"), "/account"), { replace: true });
-        },
-        onError: (error) => {
-          const problem = problemOf(error);
-          if (!applyFieldErrors(problem.issues, setError)) toast.error(problem.message);
-        },
+    // An empty landmark is sent too: left out, the API would keep the old one.
+    save.mutate(values, {
+      onSuccess: (address) => {
+        toast.success(isNew ? "Address saved" : "Address updated");
+        navigate(safeNext(params.get("next"), "/account"), {
+          replace: true,
+          // Checkout then delivers to the address that was just added for it.
+          state: { addressId: address.id },
+        });
       },
-    );
+      onError: (error) => {
+        const problem = problemOf(error);
+        if (!applyFieldErrors(problem.issues, setError)) toast.error(problem.message);
+      },
+    });
   });
 
   return (

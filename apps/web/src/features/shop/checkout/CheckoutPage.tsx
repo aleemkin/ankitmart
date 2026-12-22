@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import type { DeliveryChoice, PaymentMethod } from "#shared";
 import { Page, PageHeader } from "@/components/page.tsx";
@@ -34,7 +34,9 @@ export function CheckoutPage() {
   // One key for this visit to checkout: sending the order again (after a dropped connection,
   // or a double tap) returns the same order instead of placing a second one.
   const [idempotencyKey] = useState(() => crypto.randomUUID());
-  const [addressId, setAddressId] = useState<string>();
+  // An address just added from here comes back chosen.
+  const added = (useLocation().state as { addressId?: string } | null)?.addressId;
+  const [addressId, setAddressId] = useState(added);
   const [delivery, setDelivery] = useState<DeliveryChoice>();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>();
 
@@ -43,7 +45,7 @@ export function CheckoutPage() {
 
   // Defaults: the default address, the first slot, and UPI when the shop takes it.
   useEffect(() => {
-    if (addressId || !addresses.data) return;
+    if (!addresses.data || addresses.data.items.some((a) => a.id === addressId)) return;
     const first = addresses.data.items.find((a) => a.isDefault) ?? addresses.data.items[0];
     if (first) setAddressId(first.id);
   }, [addresses.data, addressId]);
