@@ -62,16 +62,16 @@ export function CategoryRow({
           see all
         </Link>
       </div>
-      <ul className="relative -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] after:w-px after:shrink-0 md:gap-4">
+      <ul className="relative -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-3.5 [scrollbar-width:none] after:w-px after:shrink-0 md:gap-4">
         {products.isPending
           ? Array.from({ length: 5 }, (_, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
-              <li key={i} className="w-[9.5rem] shrink-0 md:w-[11.25rem]">
+              <li key={i} className="w-[9.5rem] shrink-0">
                 <ProductCardSkeleton />
               </li>
             ))
           : items.slice(0, 12).map((product) => (
-              <li key={product.id} className="flex w-[9.5rem] shrink-0 snap-start md:w-[11.25rem]">
+              <li key={product.id} className="flex w-[9.5rem] shrink-0 snap-start">
                 <ProductCard product={product} />
               </li>
             ))}

@@ -23,19 +23,19 @@ export function ProductCard({ product }: { product: Product }) {
   const off = variant ? discountPercent(variant.price, variant.mrp) : 0;
 
   return (
-    <article className="relative flex h-full w-full flex-col justify-between gap-0.5 rounded-[8px] border-[0.5px] border-hairline bg-white pb-3 shadow-[2px_2px_8px_rgba(0,0,0,0.04)]">
+    <article className="relative flex h-full w-full flex-col justify-between gap-0.5 rounded-[8px] border-[0.5px] border-hairline bg-white pb-2 shadow-[0_2px_12px_rgba(0,0,0,0.12)]">
       {off > 0 && <OfferTag percent={off} />}
       <Link
         to={`/p/${product.slug}`}
-        className="block overflow-hidden rounded-t-[8px]"
+        className="block overflow-hidden rounded-t-[8px] p-1.5"
         tabIndex={-1}
         aria-hidden
       >
-        <ProductImage src={image?.sm} alt="" className="aspect-square w-full object-contain" />
+        <ProductImage src={image?.sm} alt="" className="aspect-[4/3] w-full object-contain" />
       </Link>
-      <div className="flex w-full flex-1 flex-col px-3">
-        <div className="mb-2 flex min-h-[3.375rem] flex-col">
-          <h3 className="mb-1.5 line-clamp-2 font-sans text-[0.8125rem] leading-4 font-bold tracking-normal text-ink">
+      <div className="flex w-full flex-1 flex-col px-2.5">
+        <div className="mb-1 flex min-h-[3.25rem] flex-col">
+          <h3 className="mb-1 line-clamp-2 font-sans text-[0.8125rem] leading-4 font-bold tracking-normal text-ink">
             <Link
               to={`/p/${product.slug}`}
               className="rounded-sm hover:underline focus-visible:underline focus-ring"
@@ -170,9 +170,11 @@ export function ProductImage({
 
 export function ProductCardSkeleton() {
   return (
-    <div className="w-full rounded-[8px] border-[0.5px] border-hairline bg-white pb-3">
-      <Skeleton className="aspect-square w-full rounded-t-[8px] rounded-b-none" />
-      <div className="grid gap-2 px-3 pt-1">
+    <div className="w-full rounded-[8px] border-[0.5px] border-hairline bg-white pb-2 shadow-[0_2px_12px_rgba(0,0,0,0.12)]">
+      <div className="p-1.5">
+        <Skeleton className="aspect-[4/3] w-full rounded-[6px]" />
+      </div>
+      <div className="grid gap-1.5 px-2.5">
         <Skeleton className="h-4 w-4/5" />
         <Skeleton className="h-3.5 w-1/3" />
         <div className="flex items-center justify-between pt-2">
