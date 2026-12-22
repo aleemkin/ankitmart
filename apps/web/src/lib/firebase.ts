@@ -40,7 +40,7 @@ export async function sendOtp(phone: string, container: HTMLElement): Promise<Co
   } catch (error) {
     verifier.clear();
     verifier = undefined;
-    throw new Error(otpErrorMessage(error));
+    throw new Error(otpErrorMessage(error, "send"));
   }
 }
 
@@ -50,11 +50,11 @@ export async function confirmOtp(confirmation: ConfirmationResult, code: string)
     const credential = await confirmation.confirm(code);
     return await credential.user.getIdToken();
   } catch (error) {
-    throw new Error(otpErrorMessage(error));
+    throw new Error(otpErrorMessage(error, "check"));
   }
 }
 
-function otpErrorMessage(error: unknown): string {
+function otpErrorMessage(error: unknown, doing: "send" | "check"): string {
   const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
   switch (code) {
     case "auth/invalid-phone-number":
@@ -69,6 +69,6 @@ function otpErrorMessage(error: unknown): string {
     case "auth/network-request-failed":
       return "Can't connect. Check your internet and try again.";
     default:
-      return "Couldn't send the code. Please try again.";
+      return `Couldn't ${doing} the code. Please try again.`;
   }
 }

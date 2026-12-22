@@ -189,7 +189,15 @@ export function LoginPage() {
               {busy ? "Checking…" : "Log in"}
             </Button>
             <div className="flex items-center justify-between text-sm">
-              <Button variant="link" className="px-0" onClick={() => setStep("phone")}>
+              <Button
+                variant="link"
+                className="px-0"
+                disabled={busy}
+                onClick={() => {
+                  setStep("phone");
+                  setError(undefined);
+                }}
+              >
                 Change number
               </Button>
               <Button
