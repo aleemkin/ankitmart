@@ -1,0 +1,80 @@
+name: ankitmart-prod
+
+# The live API: MongoDB, the API, and the Cloudflare Tunnel that makes it https://api.ankitmart.in.
+# No port is opened on the server. How to set it up is in docs/deployment.md.
+services:
+  mongo:
+    image: mongo:8.0
+    # A single-node replica set, so MongoDB transactions work.
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo-data:/data/db
+    # MongoDB keeps a file open for every collection and index; 64000 is what it recommends.
+    ulimits:
+      nofile: { soft: 64000, hard: 64000 }
+    healthcheck:
+      # The first run starts the replica set; later runs report healthy once it is ready.
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status().ok || quit(1) } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }); quit(1) }"
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+    logging: &logging
+      options: { max-size: 10m, max-file: "3" }
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    environment:
+      MONGO_URL: mongodb://mongo:27017/ankitmart?replicaSet=rs0
+      CORS_ORIGINS: https://ankitmart.in
+      PUBLIC_API_URL: https://api.ankitmart.in
+      DATA_DIR: /data
+      JWT_SECRET: ${JWT_SECRET:?Set it in deploy/.env}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?Set it in deploy/.env}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase
+    secrets:
+      - firebase
+    volumes:
+      - media:/data
+    depends_on:
+      mongo: { condition: service_healthy }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:4000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    restart: unless-stopped
+    logging: *logging
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Set it in deploy/.env}
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+    logging: *logging
+
+secrets:
+  # The Firebase service account key, downloaded from the Firebase console.
+  firebase:
+    file: ./firebase.json
+
+volumes:
+  mongo-data:
+  # Uploaded images.
+  media:

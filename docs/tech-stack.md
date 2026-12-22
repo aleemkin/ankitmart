@@ -17,7 +17,7 @@ What the app is built with, and what is left out on purpose. What it does is in 
 | DNS / Edge | Cloudflare DNS, DDoS protection, WAF (free plan) |
 | Push notifications | Firebase Cloud Messaging, Android app only: customers and admin mode (FCM is free; the Firebase project is on Blaze because of phone OTP) |
 | Crash reporting | Firebase Crashlytics |
-| Deployment (backend) | Docker Compose |
+| Deployment (backend) | Docker Compose on one server (`deploy/docker-compose.yml`): MongoDB, the API and the tunnel. No port is open to the internet. |
 
 ## Backend (API)
 
@@ -91,8 +91,9 @@ ankitmart/
 │   └── mobile/       Flutter app: shop + admin mode
 ├── shared/           zod schemas, types and constants (order statuses, money helpers), a plain folder
 ├── seed/             the sample shop for development
-├── docs/             requirements and tech stack
-├── docker-compose.yml    MongoDB (single-node replica set)
+├── deploy/           the live API: Docker Compose file and its settings
+├── docs/             requirements, tech stack and deployment
+├── docker-compose.yml    MongoDB for development (single-node replica set)
 ├── biome.json
 └── pnpm-workspace.yaml   api, web and seed; Flutter sits alongside
 ```

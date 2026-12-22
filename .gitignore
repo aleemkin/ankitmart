@@ -11,6 +11,7 @@ coverage/
 .env.*
 !.env.example
 *firebase-adminsdk*.json
+deploy/firebase.json
 
 # Uploaded images in development, and the photos the seed downloads
 apps/api/data/

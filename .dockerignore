@@ -1,0 +1,8 @@
+# Only what apps/api/Dockerfile copies is sent to Docker, so secrets and images never are.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!shared
+!apps/api/package.json
+!apps/api/src
