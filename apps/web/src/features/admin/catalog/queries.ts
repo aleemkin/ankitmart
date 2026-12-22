@@ -90,20 +90,22 @@ export const useAdminSlots = () =>
     queryFn: () => adminApi.get<SlotList>("/admin/slots"),
   });
 
-/** Saves a category, banner or slot. The form shows the error itself. */
-function useSaveItem<Input>(path: string, key: readonly string[]) {
+/** `quiet` is for forms, which show the error themselves. */
+function useSaveItem<Input>(path: string, key: readonly string[], quiet: boolean) {
   const refresh = useRefresh();
   return useMutation({
     mutationFn: ({ id, input }: { id: string | undefined; input: Input }) =>
       saveTo(path, id, input),
-    meta: { quiet: true },
+    meta: { quiet },
     onSuccess: () => refresh(key),
   });
 }
 export const useSaveCategory = () =>
-  useSaveItem<CategoryInput>("/admin/categories", adminKeys.categories);
-export const useSaveBanner = () => useSaveItem<BannerInput>("/admin/banners", adminKeys.banners);
-export const useSaveSlot = () => useSaveItem<SlotInput>("/admin/slots", adminKeys.slots);
+  useSaveItem<CategoryInput>("/admin/categories", adminKeys.categories, true);
+export const useSaveBanner = () =>
+  useSaveItem<BannerInput>("/admin/banners", adminKeys.banners, true);
+export const useSaveSlot = ({ quiet = false } = {}) =>
+  useSaveItem<SlotInput>("/admin/slots", adminKeys.slots, quiet);
 
 export const useAdminPincodes = () =>
   useQuery({

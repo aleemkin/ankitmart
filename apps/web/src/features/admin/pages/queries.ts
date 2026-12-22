@@ -24,11 +24,12 @@ export const useAdminSettings = () =>
     queryFn: () => adminApi.get<Settings>("/admin/settings"),
   });
 
-export function useSaveSettings() {
+/** `quiet` is for the form, which shows errors next to its fields. */
+export function useSaveSettings({ quiet = false } = {}) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (patch: UpdateSettingsBody) => adminApi.patch<Settings>("/admin/settings", patch),
-    meta: { quiet: true },
+    meta: { quiet },
     onSuccess: (settings) => {
       client.setQueryData(adminKeys.settings, settings);
       // The shop's own copy too, in case the admin is also browsing it.

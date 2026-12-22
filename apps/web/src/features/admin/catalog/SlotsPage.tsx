@@ -69,7 +69,7 @@ export function SlotsPage() {
 }
 
 function SlotDialog({ slot, onClose }: { slot: Slot | undefined; onClose: () => void }) {
-  const save = useSaveSlot();
+  const save = useSaveSlot({ quiet: true });
   const [label, setLabel] = useState(slot?.label ?? "");
   const [startTime, setStartTime] = useState(slot?.startTime ?? "");
   const [errors, setErrors] = useState<Errors>({});

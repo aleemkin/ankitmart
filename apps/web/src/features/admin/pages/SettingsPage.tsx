@@ -25,7 +25,8 @@ export function SettingsPage() {
 const MONEY = ["minOrderValue", "deliveryFee", "expressFee"] as const;
 
 function SettingsForm({ settings }: { settings: Settings }) {
-  const save = useSaveSettings();
+  const save = useSaveSettings({ quiet: true });
+  const toggle = useSaveSettings();
   const [values, setValues] = useState({
     shopName: settings.shopName,
     shopPhone: settings.shopPhone,
@@ -45,7 +46,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
 
   // The shop switch saves at once: it's what the admin needs in a hurry.
   const toggleShop = (open: boolean) =>
-    save.mutate(
+    toggle.mutate(
       { storeOpen: open },
       { onSuccess: () => toast.success(open ? "The shop is open" : "The shop is closed") },
     );
@@ -96,7 +97,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
           <Switch
             id="store-open"
             checked={settings.storeOpen}
-            disabled={save.isPending}
+            disabled={toggle.isPending}
             onCheckedChange={toggleShop}
             className="scale-125"
           />
