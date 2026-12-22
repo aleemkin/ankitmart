@@ -1,9 +1,10 @@
 # AnkitMart
 
-The grocery shop at [ankitmart.in](https://ankitmart.in): a website, an admin panel and an Android app, all served by one API.
+The grocery shop at [ankitmart.in](https://ankitmart.in): a website, an admin panel and an Android app, all served by one API. The Android app isn't built yet.
 
 - What it does: [docs/requirements.md](docs/requirements.md)
 - How it's built: [docs/tech-stack.md](docs/tech-stack.md)
+- How to put it live: [docs/deployment.md](docs/deployment.md)
 
 ## Getting started
 
@@ -49,7 +50,8 @@ apps/api/    the API: one folder per module in src/modules (routes, service, mod
 apps/web/    the website and the admin panel
 shared/      zod schemas, types and money helpers used by both: import them from "#shared"
 seed/        the sample shop for development (pnpm db:seed)
-docs/        requirements and tech stack
+deploy/      the live API: MongoDB, the API and the Cloudflare Tunnel in Docker Compose
+docs/        requirements, tech stack and deployment
 ```
 
 `shared/` is a plain folder, not a package. Each app maps `#shared` to it in its `package.json` (`imports`), so a field renamed in the API is a type error in the website.
