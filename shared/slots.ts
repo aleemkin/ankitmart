@@ -2,7 +2,7 @@ import { z } from "zod";
 import { DateOnly, Id, Paise } from "./common.ts";
 
 /** A 24-hour time in India time, such as "17:00". */
-const TimeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM, such as 17:00");
+const TimeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a start time");
 
 export const Slot = z
   .object({

@@ -73,8 +73,8 @@ const VariantInput = z
     /** Set for an existing variant, left out for a new one. */
     id: Id.optional(),
     label: z.string().trim().min(1, "Enter a size, such as 500 g").max(30),
-    mrp: Paise,
-    price: Paise,
+    mrp: Paise.min(1, "Enter an MRP above ₹0"),
+    price: Paise.min(1, "Enter a price above ₹0"),
     isActive: z.boolean().default(true),
     /** Starting stock of a new variant. Existing stock changes only with a stock adjustment. */
     stock: Quantity.optional(),
@@ -95,7 +95,10 @@ export const ProductInput = z
     pincodes: z.array(PincodeCode).min(1, "Choose at least one pincode"),
     isActive: z.boolean().default(true),
     /** Variants are never deleted, only switched off, so past orders always make sense. */
-    variants: z.array(VariantInput).min(1, "Add at least one size").max(20),
+    variants: z
+      .array(VariantInput)
+      .min(1, "Add at least one size")
+      .max(20, "A product can have at most 20 sizes"),
   })
   .meta({ id: "ProductInput" });
 export type ProductInput = z.input<typeof ProductInput>;

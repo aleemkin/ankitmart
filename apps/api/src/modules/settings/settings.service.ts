@@ -22,8 +22,16 @@ export async function getSettings(): Promise<Settings> {
 }
 
 export async function updateSettings(patch: UpdateSettingsBody): Promise<Settings> {
-  const next = { ...(await getSettings()), ...patch };
+  const current = await getSettings();
+  const next = { ...current, ...patch };
 
+  // The payment link of an unpaid order is made from the UPI ID in use now.
+  if (current.upiVpa && !next.upiVpa) {
+    throw invalidField(
+      "upiVpa",
+      "Keep the UPI ID: unpaid orders may still need it. To stop UPI payments, switch them off.",
+    );
+  }
   if (next.upiEnabled && !next.upiVpa) {
     throw invalidField("upiVpa", "Add the shop's UPI ID before turning on UPI payments");
   }

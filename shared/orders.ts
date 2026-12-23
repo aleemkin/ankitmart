@@ -41,6 +41,8 @@ export const PlaceOrderBody = z
     items: z.array(CartItemInput).min(1).max(100),
     delivery: DeliveryChoice,
     paymentMethod: PaymentMethod,
+    /** The total the customer saw. The order is refused if the real total is different by now. */
+    expectedTotal: Paise.optional(),
   })
   .meta({ id: "PlaceOrderBody" });
 export type PlaceOrderBody = z.infer<typeof PlaceOrderBody>;
@@ -108,6 +110,7 @@ const StatusChange = z
   .object({
     status: OrderStatus,
     at: IsoDateTime,
+    by: z.enum(["customer", "admin"]),
     note: z.string().optional(),
   })
   .meta({ id: "StatusChange" });

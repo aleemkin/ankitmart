@@ -51,6 +51,7 @@ The tech stack is in [tech-stack.md](tech-stack.md).
 
 ## Stock
 
+- A size's price and MRP must be above ₹0.
 - Each variant's `stock` is the number of units **still available to order**.
 - Placing an order takes the ordered quantity out of stock straight away. This applies to every payment method, including UPI prepaid, where stock is taken before the admin checks the payment.
 - Cancelling an order, by the customer or the admin, puts its quantities back into stock.
@@ -97,6 +98,7 @@ The client doesn't want a gateway because of its ~2% fee.
 - **Express delivery:** at checkout the customer picks either a slot or Express. Express costs extra: the admin sets and changes the charge (`expressFee` in Settings), and it is added on top of the delivery fee. The admin has one switch (`expressEnabled` in Settings) that turns Express on or off for everyone, and the option is hidden while it's off. `POST /orders` checks the switch too, so if Express was turned off after the customer opened checkout, the order is refused and they're asked to pick a slot. Express orders are marked as Express in "Today's deliveries".
 - **Shop open/closed:** the admin has one switch (`storeOpen` in Settings) that pauses all orders, for example on a holiday or when the admin is away. While it's off, customers can still browse and use the cart, but the app and website show "Shop is closed right now" and Place order is disabled, for every slot including tomorrow's. `POST /orders` checks the switch too and refuses the order.
 - **Shop phone:** the admin sets a phone number for customers (`shopPhone` in Settings). It's shown as a call button on every order, in the footer and wherever customers are told to contact the shop. While it's empty, the buttons are hidden.
+- **Shop's UPI ID:** it can be changed but not emptied once it's set, because unpaid orders still need it. To stop UPI payments, the admin switches them off.
 - **Fees:** the admin sets the delivery fee and the Express fee in the admin panel (`deliveryFee` and `expressFee` in Settings). The app and website read them from `GET /settings/public` and show them at checkout. The server recalculates both when the order is placed, as it does for prices.
 
 ## Admin mode & live tracking (Android app)
@@ -132,7 +134,7 @@ The client doesn't want a gateway because of its ~2% fee.
 2. **Unique indexes** on `phone`, `firebaseUid`, `orderNo`, `idempotencyKey` and `payment.utr`.
 3. **Stock never goes negative:** a conditional `$inc` that only applies where `stock >= qty`.
 4. Placing an order runs in **one MongoDB transaction** (the single-node replica set supports this).
-5. **Prices are recalculated on the server**, and prices sent by the client are ignored.
+5. **Prices are recalculated on the server**, and prices sent by the client are ignored. The client also sends the total the customer saw (`expectedTotal`, optional): if the real total is different by then, the order is refused, nothing is taken from stock, and the customer is shown the new total.
 6. **zod** checks all request data. **Rate limits** apply to login, OTP and order routes.
 7. **Money is stored as whole paise**, never as decimal numbers.
 8. **Cancelling puts stock back exactly once:** the status change and the stock `$inc` run in one transaction, and the status update applies only if the order isn't already cancelled. Pressing cancel twice can't return the stock twice.

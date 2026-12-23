@@ -73,6 +73,10 @@ describe("UPI payments", () => {
       .set(bearer(user.token))
       .send({ reason: "Ordered by mistake" });
     expect(cancelled.body.payment.refund).toEqual({ status: "pending" });
+    expect(cancelled.body.statusHistory.at(-1)).toMatchObject({
+      status: "cancelled",
+      by: "customer",
+    });
 
     const refunds = await api().get("/admin/refunds").set(bearer(admin.token));
     expect(refunds.body.items.map((o: { id: string }) => o.id)).toEqual([order.body.id]);

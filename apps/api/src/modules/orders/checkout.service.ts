@@ -91,12 +91,14 @@ export async function quoteCart(body: {
   const deliveryFee = settings.deliveryFee;
   const expressFee = isExpress && settings.expressEnabled ? settings.expressFee : 0;
 
+  const hasProblems = lines.some((l) => l.problem);
   const blockers: QuoteBlocker[] = [];
   if (!settings.storeOpen) blockers.push("store_closed");
   if (!served) blockers.push("pincode_not_served");
-  if (lines.some((l) => l.problem)) blockers.push("items_need_attention");
+  if (hasProblems) blockers.push("items_need_attention");
   if (isExpress && !settings.expressEnabled) blockers.push("express_unavailable");
-  if (subtotal < settings.minOrderValue) blockers.push("below_min_order");
+  // Lines with a problem aren't in the subtotal, so what's missing is only known once they're fixed.
+  if (!hasProblems && subtotal < settings.minOrderValue) blockers.push("below_min_order");
 
   return {
     lines,
@@ -194,8 +196,9 @@ async function whyNotOrderable(
 /**
  * Places the order. All or nothing, in one transaction: every item's stock is taken only if
  * there is enough, prices come from the database (never from the client), and the order is
- * saved. If anything fails, no stock is taken. The same idempotency key returns the same order,
- * so a double tap or a retry after a network error never orders twice.
+ * saved. If the total isn't the one the customer saw, the order is refused. If anything fails, no
+ * stock is taken. The same idempotency key returns the same order, so a double tap or a retry
+ * after a network error never orders twice.
  */
 export async function placeOrder(userId: Types.ObjectId, body: PlaceOrderBody): Promise<OrderDoc> {
   const existing = await findByIdempotencyKey(body.idempotencyKey, userId);
@@ -268,6 +271,13 @@ export async function placeOrder(userId: Types.ObjectId, body: PlaceOrderBody): 
           throw refused("BELOW_MIN_ORDER", "Add a few more items to reach the minimum order.");
         }
         const expressFee = delivery.type === "express" ? settings.expressFee : 0;
+        const total = subtotal + settings.deliveryFee + expressFee;
+        if (body.expectedTotal !== undefined && body.expectedTotal !== total) {
+          throw refused(
+            "CONFLICT",
+            "Prices have changed. Please check the new total, then place your order.",
+          );
+        }
         const now = new Date();
 
         const [created] = await Order.create(
@@ -292,7 +302,7 @@ export async function placeOrder(userId: Types.ObjectId, body: PlaceOrderBody): 
                 subtotal,
                 deliveryFee: settings.deliveryFee,
                 expressFee,
-                total: subtotal + settings.deliveryFee + expressFee,
+                total,
               },
               payment: { method: body.paymentMethod, status: "pending" },
               status: "placed",

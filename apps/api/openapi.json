@@ -873,11 +873,11 @@
           },
           "mrp": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 1
           },
           "price": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 1
           },
           "isActive": {
             "type": "boolean",
@@ -1646,13 +1646,21 @@
             "type": "string",
             "format": "date-time"
           },
+          "by": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "admin"
+            ]
+          },
           "note": {
             "type": "string"
           }
         },
         "required": [
           "status",
-          "at"
+          "at",
+          "by"
         ]
       },
       "AdminOrderList": {
@@ -1980,6 +1988,10 @@
           },
           "paymentMethod": {
             "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "expectedTotal": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [

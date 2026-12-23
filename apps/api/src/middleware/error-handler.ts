@@ -49,7 +49,7 @@ function toAppError(err: unknown): AppError | undefined {
       ? new AppError(
           413,
           "PAYLOAD_TOO_LARGE",
-          "The image is too large. Please choose a smaller one.",
+          "The image is over 10 MB. Please choose a smaller one.",
         )
       : new AppError(400, "BAD_REQUEST", "Please upload one image");
   }

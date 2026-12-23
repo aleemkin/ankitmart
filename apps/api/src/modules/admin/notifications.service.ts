@@ -100,7 +100,7 @@ const CUSTOMER_MESSAGES: Record<CustomerEvent, (no: string) => { title: string; 
   }),
   payment_rejected: (no) => ({
     title: "Payment not found",
-    body: `We couldn't find your UPI payment for ${no}. Please call the shop.`,
+    body: `We couldn't find your UPI payment for ${no}. Open the order to see what to do.`,
   }),
   refund_done: (no) => ({ title: "Refund sent", body: `We've sent your refund for ${no}.` }),
 };

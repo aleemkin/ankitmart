@@ -153,7 +153,8 @@ export async function deletionStatus(
   if (refundPending) {
     return {
       allowed: false,
-      reason: "We're still sending you a refund. You can delete your account once it's done.",
+      reason:
+        "A refund is still open on one of your orders. You can delete your account once it's settled.",
     };
   }
   return { allowed: true };

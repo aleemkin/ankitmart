@@ -70,7 +70,9 @@ export async function changeStatus(id: Types.ObjectId, body: AdminStatusBody): P
     throw invalid(
       current.status === next
         ? "The order already has this status."
-        : `The order is ${current.status.replaceAll("_", " ")}, so it can't go back to ${next.replaceAll("_", " ")}.`,
+        : current.status === "cancelled"
+          ? "This order was cancelled."
+          : `The order is ${current.status.replaceAll("_", " ")}, so it can't go back to ${next.replaceAll("_", " ")}.`,
     );
   }
   await notifyCustomer(order, next);

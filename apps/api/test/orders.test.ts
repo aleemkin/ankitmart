@@ -46,6 +46,16 @@ describe("POST /cart/quote", () => {
     expect(res.body.minOrderValue - res.body.subtotal).toBe(50000 - 2800);
   });
 
+  test("asks to fix the items before saying the cart is below the minimum", async () => {
+    const shop = await seedShop({ minOrderValue: 50000 });
+    const res = await api()
+      .post("/cart/quote")
+      .send({ pincode: PINCODE, items: [shop.salt1kg(), shop.rice5kg(3)] });
+
+    expect(res.body.canOrder).toBe(false);
+    expect(res.body.blockers).toEqual(["items_need_attention"]);
+  });
+
   test("a closed shop or an unserved pincode can't order", async () => {
     const shop = await seedShop({ storeOpen: false });
     const res = await api()
@@ -136,6 +146,32 @@ describe("POST /orders", () => {
     });
     expect(await stockOf(shop.rice._id)).toBe(10);
     expect(await Order.countDocuments()).toBe(0);
+  });
+
+  test("refuses a total the customer didn't see, and takes no stock", async () => {
+    const { shop, addressId, place } = await customer();
+    const body = orderBody(addressId, String(shop.slot._id), [shop.rice1kg(3)], {
+      expectedTotal: 38000,
+    });
+    await SettingsModel.updateOne({}, { $set: { deliveryFee: 2500 } });
+
+    const refusal = await place(body);
+    expect(refusal.status).toBe(409);
+    expect(refusal.body.error).toEqual({
+      code: "CONFLICT",
+      message: "Prices have changed. Please check the new total, then place your order.",
+    });
+    expect(await stockOf(shop.rice._id)).toBe(10);
+    expect(await Order.countDocuments()).toBe(0);
+
+    const placed = await place({ ...body, expectedTotal: 38500 });
+    expect(placed.status).toBe(201);
+    expect(placed.body.amounts.total).toBe(38500);
+
+    // Sent again after another change: the order exists, so it's returned as it is.
+    await SettingsModel.updateOne({}, { $set: { deliveryFee: 3000 } });
+    const again = await place({ ...body, expectedTotal: 38500 });
+    expect(again.body.id).toBe(placed.body.id);
   });
 
   test("refuses items not sold in the address's pincode", async () => {

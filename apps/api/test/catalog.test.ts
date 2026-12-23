@@ -178,6 +178,26 @@ describe("stock", () => {
       { path: "variants.0.price", message: "The price can't be more than the MRP" },
     ]);
   });
+
+  test("a size can't be free", async () => {
+    const shop = await seedShop();
+    const admin = await loginAdmin();
+
+    const res = await api()
+      .post("/admin/products")
+      .set(bearer(admin.token))
+      .send({
+        name: "Tea",
+        categoryId: String(shop.category._id),
+        pincodes: [PINCODE],
+        variants: [{ label: "250 g", mrp: 10000, price: 0 }],
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.issues).toEqual([
+      { path: "variants.0.price", message: "Enter a price above ₹0" },
+    ]);
+  });
 });
 
 describe("admin catalog", () => {
@@ -281,6 +301,36 @@ describe("admin catalog", () => {
 
     expect(res.status).toBe(400);
     expect(res.body.error.message).toBe("Please choose a JPEG, PNG or WebP image");
+  });
+
+  test("a photo over the size limit is refused with the limit", async () => {
+    const admin = await loginAdmin();
+
+    const res = await api()
+      .post("/admin/uploads?kind=product")
+      .set(bearer(admin.token))
+      .attach("file", Buffer.alloc(10 * 1024 * 1024 + 1), {
+        filename: "big.jpg",
+        contentType: "image/jpeg",
+      });
+
+    expect(res.status).toBe(413);
+    expect(res.body.error.message).toBe("The image is over 10 MB. Please choose a smaller one.");
+  });
+
+  test("a saved UPI ID can be changed but not emptied, as unpaid orders need it", async () => {
+    await seedShop();
+    const admin = await loginAdmin();
+    const save = (body: object) =>
+      api().patch("/admin/settings").set(bearer(admin.token)).send(body);
+
+    const emptied = await save({ upiVpa: "", upiEnabled: false });
+    expect(emptied.status).toBe(400);
+    expect(emptied.body.error.issues[0].path).toBe("upiVpa");
+
+    expect((await save({ upiVpa: "shop@okaxis", upiEnabled: false })).status).toBe(200);
+    // Saving the form without changing anything.
+    expect((await save({})).body.upiVpa).toBe("shop@okaxis");
   });
 
   test("UPI can't be turned on without the shop's UPI ID", async () => {

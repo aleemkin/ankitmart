@@ -183,3 +183,19 @@ describe("customers", () => {
     expect(await find("(")).toEqual([]);
   });
 });
+
+describe("orders", () => {
+  test("a step on an order the customer cancelled is refused, and says who cancelled it", async () => {
+    const { shop, user, addressId, place } = await customer();
+    const { body } = await place(orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]));
+    await api().post(`/orders/${body.id}/cancel`).set(bearer(user.token)).send({});
+    const admin = await asAdmin();
+
+    const refused = await admin.patch(`/admin/orders/${body.id}/status`, { status: "confirmed" });
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.message).toBe("This order was cancelled.");
+
+    const { statusHistory } = (await admin.get(`/admin/orders/${body.id}`)).body;
+    expect(statusHistory.at(-1)).toMatchObject({ status: "cancelled", by: "customer" });
+  });
+});

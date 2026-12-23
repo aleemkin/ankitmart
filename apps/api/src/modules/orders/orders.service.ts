@@ -57,7 +57,10 @@ export async function submitUpiPayment(
     );
   } catch (err) {
     if (isDuplicateKey(err, "payment.utr")) {
-      throw refused("UTR_ALREADY_USED", "This UTR was already used for another order.");
+      throw refused(
+        "UTR_ALREADY_USED",
+        "This UTR was already used for another order. If that's a mistake, please call the shop.",
+      );
     }
     throw err;
   }
