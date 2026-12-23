@@ -19,7 +19,7 @@ void main() {
         'warning on its panel': (c.warning, c.warningSoft),
         'danger on its panel': (c.danger, c.dangerSoft),
         'ink on tile': (c.ink, c.tile),
-        'message action': (c.accent, c.ink),
+        'message action': (c.soft, c.ink),
         for (final (name, color) in [
           ('primary', c.primary),
           ('ink', c.ink),

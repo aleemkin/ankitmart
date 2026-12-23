@@ -93,18 +93,18 @@ enum AppLook {
     ),
   ),
 
-  // A pine forest at night, with holly red for buttons, so it's far from the classic green.
+  // A pine forest at night, with holly red price tags.
   christmas(
     'Christmas',
     'Merry Christmas',
     AppColors(
       background: Color(0xFFF7FAF8),
-      primary: Color(0xFFB01E2E),
-      soft: Color(0xFFFCE8E8),
-      onSoft: Color(0xFF861522),
+      primary: Color(0xFF0E5A43),
+      soft: Color(0xFFE2F1EA),
+      onSoft: Color(0xFF0B4534),
       header: [Color(0xFF08332A), Color(0xFF0E5440)],
-      accent: Color(0xFFF2C14E),
-      onAccent: Color(0xFF3A2500),
+      accent: Color(0xFFC62838),
+      onAccent: Color(0xFFFFFFFF),
       tile: Color(0xFFEEF4F0),
       border: Color(0xFFDCE7E0),
     ),

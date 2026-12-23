@@ -67,6 +67,64 @@ class NewYearArt extends FestivalArt {
     }
   }
 
+  static const _foil = [Color(0xFFE0A526), Color(0xFF2F62C9), Color(0xFFE8588F), Color(0xFF17A79A)];
+
+  static Swag _string(Size size) => Swag.fit(size.width, 130, 7);
+
+  /// Paper confetti on the ground of the party.
+  @override
+  void bandStill(Canvas canvas, Size size) {
+    final random = Random(8);
+    canvas.drawPath(_string(size).path, line(_foil[0], 1.4));
+    for (var i = 0; i < size.width ~/ 7; i++) {
+      placed(
+        canvas,
+        Offset(random.nextDouble() * size.width, 18 + random.nextDouble() * (size.height - 20)),
+        1,
+        turn: random.nextDouble() * pi,
+        () => canvas.drawRect(
+          const Rect.fromLTRB(-2, -1, 2, 1),
+          fill(_foil[random.nextInt(4)], 0.55),
+        ),
+      );
+    }
+  }
+
+  /// Foil stars and discs turning on their threads, and balloons that bob between them.
+  @override
+  void bandMoving(Canvas canvas, Size size, double t) {
+    final string = _string(size);
+    const cords = [8.0, 20.0, 12.0, 24.0, 6.0, 17.0];
+    final count = string.count * 6;
+    for (var i = 0; i < count; i++) {
+      final from = string.at((i + 0.5) * size.width / count);
+      final swing = sin(2 * pi * (t * 3 + i * 0.19)) * 0.08;
+      final color = _foil[i % 4];
+      if (i % 6 == 2) {
+        final bob = 2.5 * sin(2 * pi * (t * 3 + i / 5));
+        placed(canvas, Offset(from.dx, 33 + bob), 1.7, turn: swing * 1.5, () {
+          _balloon(canvas, _foil[(i ~/ 6 + 1) % 4]);
+        });
+        continue;
+      }
+      hanging(canvas, from, cords[i % 6], 1, swing, const Color(0xFFCFA75A), () {
+        // Turning on the thread: seen from the side it gets narrow and catches the light.
+        final face = cos(2 * pi * (t * 4 + i * 0.17));
+        canvas
+          ..translate(0, 8)
+          ..scale(max(0.12, face.abs()), 1);
+        final shine = Color.lerp(color, const Color(0xFFFFFFFF), 0.45 * (1 - face.abs()))!;
+        if (i.isEven) {
+          canvas.drawPath(star(Offset.zero, 9, points: 5, inner: 0.46), fill(shine));
+        } else {
+          canvas
+            ..drawCircle(Offset.zero, 6, fill(shine))
+            ..drawCircle(Offset.zero, 3.4, line(const Color(0xFFFFFFFF), 1, 0.6));
+        }
+      });
+    }
+  }
+
   @override
   void motif(Canvas canvas, int index) {
     switch (index % 3) {
@@ -104,19 +162,18 @@ class NewYearArt extends FestivalArt {
     }
   }
 
-  void _balloon(Canvas canvas) {
-    const blue = Color(0xFF3F7FE0);
+  void _balloon(Canvas canvas, [Color color = const Color(0xFF3F7FE0)]) {
     canvas
       ..drawPath(
         Path()
           ..moveTo(0, 5)
           ..quadraticBezierTo(-3, 7.5, 0, 10),
-        line(blue, 1),
+        line(color, 1),
       )
-      ..drawOval(const Rect.fromLTRB(-6, -10, 6, 4), fill(blue))
+      ..drawOval(const Rect.fromLTRB(-6, -10, 6, 4), fill(color))
       ..drawPath(
         Path()..addPolygon(const [Offset(0, 3), Offset(-2, 6), Offset(2, 6)], true),
-        fill(blue),
+        fill(color),
       )
       ..drawOval(const Rect.fromLTRB(-3.6, -7.5, -1, -3), fill(const Color(0xFFFFFFFF), 0.55));
   }

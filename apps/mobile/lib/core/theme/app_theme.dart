@@ -37,7 +37,7 @@ ThemeData buildTheme(AppColors c) {
     surfaceContainerHighest: c.tile,
     inverseSurface: c.ink,
     onInverseSurface: c.card,
-    inversePrimary: c.accent,
+    inversePrimary: c.soft,
   );
   final base = ThemeData(
     colorScheme: scheme,
@@ -174,7 +174,7 @@ ThemeData buildTheme(AppColors c) {
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: c.ink,
-      actionTextColor: c.accent,
+      actionTextColor: c.soft,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
   );

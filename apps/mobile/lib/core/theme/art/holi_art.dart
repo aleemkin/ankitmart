@@ -44,6 +44,81 @@ class HoliArt extends FestivalArt {
     }
   }
 
+  static const _heaps = [
+    Color(0xFFE0307C),
+    Color(0xFFFFB800),
+    Color(0xFF16B8B3),
+    Color(0xFF8B4DF0),
+  ];
+
+  static double _step(Size size) => size.width / max(4, (size.width / 78).round());
+
+  /// Brass plates heaped with gulal, on a dusting of powder.
+  @override
+  void bandStill(Canvas canvas, Size size) {
+    final step = _step(size), floor = size.height - 6;
+    final random = Random(2);
+    for (var i = 0; i < size.width ~/ 2.2; i++) {
+      canvas.drawCircle(
+        Offset(random.nextDouble() * size.width, floor + 1 + random.nextDouble() * 5),
+        0.6 + random.nextDouble() * 1.1,
+        fill(_heaps[random.nextInt(4)], 0.6),
+      );
+    }
+    for (var i = 0; i * step < size.width; i++) {
+      final at = Offset((i + 0.5) * step, floor), color = _heaps[i % 4];
+      final heap = Path()
+        ..moveTo(at.dx - 19, at.dy - 8)
+        ..cubicTo(at.dx - 12, at.dy - 13, at.dx - 7, at.dy - 27, at.dx, at.dy - 28)
+        ..cubicTo(at.dx + 7, at.dy - 27, at.dx + 12, at.dy - 13, at.dx + 19, at.dy - 8)
+        ..close();
+      canvas
+        ..drawPath(heap, fill(color))
+        ..save()
+        ..clipPath(heap);
+      for (var k = 0; k < 60; k++) {
+        canvas.drawCircle(
+          at + Offset(random.nextDouble() * 38 - 19, -8 - random.nextDouble() * 20),
+          0.5 + random.nextDouble() * 0.9,
+          fill(k.isEven ? const Color(0xFFFFFFFF) : const Color(0xFF3A0030), k.isEven ? 0.4 : 0.14),
+        );
+      }
+      canvas.restore();
+      final plate = Path()
+        ..moveTo(at.dx - 24, at.dy - 10)
+        ..quadraticBezierTo(at.dx, at.dy - 5, at.dx + 24, at.dy - 10)
+        ..quadraticBezierTo(at.dx + 17, at.dy, at.dx + 9, at.dy)
+        ..lineTo(at.dx - 9, at.dy)
+        ..quadraticBezierTo(at.dx - 17, at.dy, at.dx - 24, at.dy - 10)
+        ..close();
+      canvas
+        ..drawPath(plate, fill(const Color(0xFFE2A63A)))
+        ..drawPath(plate, line(const Color(0xFFAF7414), 1));
+    }
+  }
+
+  /// Puffs of colour thrown up between the plates, one after the other.
+  @override
+  void bandMoving(Canvas canvas, Size size, double t) {
+    final step = _step(size);
+    for (var i = 0; i * step <= size.width; i++) {
+      final p = (t * 3 + i * 0.37) % 1;
+      final at = Offset(i * step, size.height - 16 - 20 * sin(pi / 2 * p));
+      final color = _heaps[(i + 2) % 4], alpha = sin(pi * p);
+      final random = Random(i + 3);
+      canvas
+        ..drawPath(_splash(at, 5 + 7 * p, random), fill(color, 0.75 * alpha))
+        ..drawPath(_splash(at, 2 + 4 * p, random), fill(const Color(0xFFFFFFFF), 0.35 * alpha));
+      for (var k = 0; k < 9; k++) {
+        final far = Offset.fromDirection(
+          k * 2 * pi / 9 + i,
+          (10 + random.nextDouble() * 9) * p + 4,
+        );
+        canvas.drawCircle(at + far, 0.8 + random.nextDouble() * 1.3, fill(color, alpha));
+      }
+    }
+  }
+
   @override
   void motif(Canvas canvas, int index) {
     const colors = [_turquoise, Color(0xFFE0307C), _yellow, _violet, _orange];

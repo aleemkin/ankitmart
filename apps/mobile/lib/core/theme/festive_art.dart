@@ -38,63 +38,84 @@ class FestiveHeader extends StatelessWidget {
   );
 }
 
-/// A strip of small festival drawings between two sections. Classic has none.
+/// The festival's decoration across the page, between two sections: a toran, a string of lanterns,
+/// a row of lamps. Classic has none.
 class FestiveDivider extends StatelessWidget {
   const FestiveDivider({super.key, this.look});
   final AppLook? look;
 
   @override
   Widget build(BuildContext context) =>
-      look == null ? Obx(() => _strip(LookController.to.look.value)) : _strip(look!);
+      look == null ? Obx(() => _band(LookController.to.look.value)) : _band(look!);
 
-  Widget _strip(AppLook look) {
-    final art = FestivalArt.of(look);
-    if (art == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: RepaintBoundary(
-        child: CustomPaint(
-          size: const Size(double.infinity, 26),
-          painter: _DividerPainter(art, look.colors.accent),
-        ),
-      ),
-    );
-  }
+  Widget _band(AppLook look) => switch (FestivalArt.of(look)) {
+    null => const SizedBox.shrink(),
+    final art => Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: ExcludeSemantics(child: _Band(art)),
+    ),
+  };
 }
 
-class _DividerPainter extends CustomPainter {
-  const _DividerPainter(this.art, this.color);
+class _Band extends StatefulWidget {
+  const _Band(this.art);
   final FestivalArt art;
-  final Color color;
-
-  static const _count = 5, _gap = 30.0;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final middle = size.center(Offset.zero);
-    for (var i = 0; i < _count; i++) {
-      placed(canvas, middle + Offset((i - _count ~/ 2) * _gap, 0), 1, () => art.motif(canvas, i));
-    }
-    // A thread on both sides, fading out towards the edges.
-    final inner = _count / 2 * _gap + 2;
-    final length = middle.dx - inner;
-    if (length <= 0) return;
-    for (final side in const [-1.0, 1.0]) {
-      final start = middle + Offset(side * inner, 0), end = middle + Offset(side * middle.dx, 0);
-      canvas.drawLine(
-        start,
-        end,
-        Paint()
-          ..strokeWidth = 1.5
-          ..shader = LinearGradient(
-            begin: side < 0 ? Alignment.centerRight : Alignment.centerLeft,
-            end: side < 0 ? Alignment.centerLeft : Alignment.centerRight,
-            colors: [color, color.withValues(alpha: 0)],
-          ).createShader(Rect.fromPoints(start, end).inflate(1)),
-      );
+  State<_Band> createState() => _BandState();
+}
+
+class _BandState extends State<_Band> with SingleTickerProviderStateMixin {
+  late final _motion = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 12),
+    value: 0.3,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _motion.stop();
+    } else if (!_motion.isAnimating) {
+      _motion.repeat();
     }
   }
 
   @override
-  bool shouldRepaint(_DividerPainter old) => old.art != art || old.color != color;
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: FestivalArt.bandHeight,
+    width: double.infinity,
+    child: ClipRect(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          RepaintBoundary(child: CustomPaint(painter: _BandPainter(widget.art))),
+          RepaintBoundary(child: CustomPaint(painter: _BandPainter(widget.art, _motion))),
+        ],
+      ),
+    ),
+  );
+}
+
+/// With [motion] the moving part of the band, without it the still part.
+class _BandPainter extends CustomPainter {
+  const _BandPainter(this.art, [this.motion]) : super(repaint: motion);
+  final FestivalArt art;
+  final Animation<double>? motion;
+
+  @override
+  void paint(Canvas canvas, Size size) => switch (motion) {
+    null => art.bandStill(canvas, size),
+    final motion => art.bandMoving(canvas, size, motion.value),
+  };
+
+  @override
+  bool shouldRepaint(_BandPainter old) => old.art != art;
 }

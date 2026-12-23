@@ -57,6 +57,46 @@ class GaneshArt extends FestivalArt {
     }
   }
 
+  /// A marigold toran with mango leaves, as over a front door.
+  @override
+  void bandStill(Canvas canvas, Size size) => _toran(canvas, _bandFrame(size));
+
+  static ArtFrame _bandFrame(Size size) => ArtFrame(size, top: 24, unit: 0.86);
+
+  /// Brass bells in the bows of the toran, ringing softly.
+  @override
+  void bandMoving(Canvas canvas, Size size, double t) {
+    final each = size.width / _swags;
+    for (var i = 0; i < _swags; i++) {
+      final swing = sin(2 * pi * (t * 6 + i * 0.25)) * 0.16;
+      hanging(canvas, Offset((i + 0.5) * each, 14), 13, 0.92, swing, _shadow, () => _bell(canvas));
+    }
+  }
+
+  /// A temple bell hanging from (0, 0), 20 high.
+  void _bell(Canvas canvas) {
+    final body = Path()
+      ..moveTo(-2.5, 1)
+      ..cubicTo(-8, 3, -6.5, 11, -10, 15.5)
+      ..lineTo(10, 15.5)
+      ..cubicTo(6.5, 11, 8, 3, 2.5, 1)
+      ..close();
+    canvas
+      ..drawCircle(const Offset(0, 18), 2.6, fill(const Color(0xFF9A5F10)))
+      ..drawPath(
+        body,
+        Paint()
+          ..shader = ui.Gradient.linear(
+            const Offset(-9, 0),
+            const Offset(9, 0),
+            const [Color(0xFFC98516), Color(0xFFFFE08A), Color(0xFFE0A02A), Color(0xFFA96C0E)],
+            const [0, 0.35, 0.6, 1],
+          ),
+      )
+      ..drawLine(const Offset(-10, 15.5), const Offset(10, 15.5), line(const Color(0xFF9A5F10), 2))
+      ..drawCircle(Offset.zero, 2, line(const Color(0xFFB87A14), 1.4));
+  }
+
   @override
   void motif(Canvas canvas, int index) {
     if (index.isEven) {

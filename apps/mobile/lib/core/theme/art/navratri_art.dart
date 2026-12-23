@@ -42,6 +42,57 @@ class NavratriArt extends FestivalArt {
     });
   }
 
+  static Swag _string(Size size) => Swag.fit(size.width, 130, 10);
+
+  @override
+  void bandStill(Canvas canvas, Size size) =>
+      canvas.drawPath(_string(size).path, line(const Color(0xFF6A2BC2), 1.6));
+
+  /// Embroidered flags with mirrors and tassels, moving in the air.
+  @override
+  void bandMoving(Canvas canvas, Size size, double t) {
+    const cloths = [_pink, Color(0xFF6A2BC2), _orange, Color(0xFF13A99B)];
+    final string = _string(size);
+    final flags = string.count * 5;
+    final width = size.width / flags;
+    for (var i = 0; i < flags; i++) {
+      if (i % 5 == 0) continue; // a flower's place
+      final cloth = cloths[i % 4], half = width * 0.45;
+      final swing = sin(2 * pi * (t * 4 + i * 0.13)) * 0.09;
+      hanging(canvas, string.at(i * width), 0, 1, swing, cloth, () {
+        final flag = Path()
+          ..moveTo(-half, 0)
+          ..lineTo(half, 0)
+          ..lineTo(half, 14)
+          ..lineTo(0, 29)
+          ..lineTo(-half, 14)
+          ..close();
+        final hem = Path()
+          ..moveTo(-half, 14)
+          ..lineTo(0, 29)
+          ..lineTo(half, 14);
+        canvas
+          ..drawPath(flag, fill(cloth))
+          ..drawLine(Offset(-half, 3), Offset(half, 3), line(_yellow, 1.8))
+          ..drawPath(hem, line(_yellow, 1.8));
+        _mirror(canvas, const Offset(0, 13), 4);
+        for (final x in const [-2.2, 0.0, 2.2]) {
+          canvas.drawLine(const Offset(0, 30), Offset(x, 38), line(cloth, 1.4));
+        }
+        canvas.drawCircle(const Offset(0, 30), 1.9, fill(_yellow));
+      });
+    }
+    for (var i = 0; i <= string.count; i++) {
+      placed(
+        canvas,
+        Offset(i * string.each, 15),
+        1.15,
+        turn: 2 * pi / 8 * t * (i.isEven ? 2 : -2),
+        () => motif(canvas, i),
+      );
+    }
+  }
+
   @override
   void motif(Canvas canvas, int index) {
     final color = const [_pink, Color(0xFF6A2BC2), _orange][index % 3];

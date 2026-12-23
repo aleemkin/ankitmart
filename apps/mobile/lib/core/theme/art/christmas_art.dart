@@ -61,6 +61,81 @@ class ChristmasArt extends FestivalArt {
     }
   }
 
+  static Swag _garland(Size size) => Swag.fit(size.width, 98, 15, top: 9);
+
+  /// A fir garland with red bows where it's tied.
+  @override
+  void bandStill(Canvas canvas, Size size) {
+    final garland = _garland(size), random = Random(6);
+    const greens = [_pineDark, _pine, Color(0xFF3B9A6C)];
+    for (final (layer, color) in greens.indexed) {
+      for (var x = -4.0; x < size.width + 4; x += 1.7) {
+        final at = garland.at(x);
+        for (final side in const [-1, 1]) {
+          final way =
+              side * (pi / 2 - 0.55 + random.nextDouble() * 0.9) + random.nextDouble() * 0.3;
+          final end = at + Offset.fromDirection(way, 9 - layer * 2 + random.nextDouble() * 2.5);
+          canvas.drawLine(at, end, line(color, 1.25));
+        }
+      }
+    }
+    for (var i = 0; i <= garland.count; i++) {
+      placed(canvas, Offset(i * garland.each, 10), 1, () => _bow(canvas));
+    }
+  }
+
+  /// Baubles, gifts and stars swinging from it, among lights that take turns.
+  @override
+  void bandMoving(Canvas canvas, Size size, double t) {
+    final garland = _garland(size);
+    for (var i = 0; i < garland.count * 3; i++) {
+      final from = garland.at((i + 0.5) * garland.each / 3) + const Offset(0, 6);
+      final swing = sin(2 * pi * (t * 4 + i * 0.23)) * 0.12;
+      hanging(canvas, from, 4, 0.86, swing, _gold, () {
+        canvas.translate(0, 11);
+        switch (i % 3) {
+          case 1:
+            canvas.drawPath(star(Offset.zero, 10, points: 5, inner: 0.45), fill(_gold));
+            canvas.drawPath(
+              star(Offset.zero, 10, points: 5, inner: 0.45),
+              line(const Color(0xFFC98A12), 1),
+            );
+          case 2 when i % 2 == 0:
+            _gift(canvas);
+          default:
+            _bauble(canvas);
+        }
+      });
+    }
+    final lights = garland.count * 6;
+    for (var i = 0; i < lights; i++) {
+      if (i % 6 == 0) continue;
+      final at = garland.at(i * size.width / lights) + Offset(0, i.isEven ? -2.5 : 2.5);
+      final on = 0.5 + 0.5 * sin(2 * pi * (t * 7 + (i % 3) / 3)), color = _bulbs[i % 4];
+      glow(canvas, at, 9, color, 0.75 * on);
+      canvas.drawCircle(at, 2.3, fill(Color.lerp(color, _snow, on * 0.5)!));
+    }
+  }
+
+  void _bow(Canvas canvas) {
+    for (final side in const [-1.0, 1.0]) {
+      final loop = Path()
+        ..cubicTo(side * 5, -11, side * 16, -9, side * 14, 0)
+        ..cubicTo(side * 15, 8, side * 5, 7, 0, 0)
+        ..close();
+      final tail = Path()
+        ..lineTo(side * 9, 19)
+        ..lineTo(side * 5, 17)
+        ..lineTo(side * 2, 21)
+        ..close();
+      canvas
+        ..drawPath(tail, fill(const Color(0xFFB01E2E)))
+        ..drawPath(loop, fill(_red))
+        ..drawPath(loop, line(const Color(0xFF8E1422), 1));
+    }
+    canvas.drawCircle(Offset.zero, 3.4, fill(const Color(0xFF9E1828)));
+  }
+
   @override
   void motif(Canvas canvas, int index) {
     switch (index % 4) {

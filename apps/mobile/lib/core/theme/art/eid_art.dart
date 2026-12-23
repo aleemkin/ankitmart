@@ -52,6 +52,48 @@ class EidArt extends FestivalArt {
     );
   }
 
+  static Swag _string(Size size) => Swag.fit(size.width, 98, 9);
+
+  @override
+  void bandStill(Canvas canvas, Size size) =>
+      canvas.drawPath(_string(size).path, line(_brass, 1.2));
+
+  /// Lanterns, crescents and stars hanging from a golden string.
+  @override
+  void bandMoving(Canvas canvas, Size size, double t) {
+    final string = _string(size);
+    for (var i = 0; i < string.count * 4; i++) {
+      final from = string.at((i + 0.5) * string.each / 4);
+      final swing = sin(2 * pi * (t * 3 + i * 0.21)) * 0.07;
+      switch (i % 4) {
+        case 0 || 2:
+          final twinkle = 0.7 + 0.3 * sin(2 * pi * (t * 5 + i / 7));
+          hanging(canvas, from, i % 8 == 2 ? 17 : 10, 1, swing, _brass, () {
+            canvas.drawPath(
+              star(const Offset(0, 5), 5.5, points: 5, inner: 0.45),
+              fill(_brass, twinkle),
+            );
+          });
+        case 1:
+          hanging(canvas, from, 3, 0.78, swing, _brass, () {
+            glow(canvas, const Offset(0, 29), 26, _amber, 0.5);
+            _fanous(canvas);
+          });
+        default:
+          hanging(canvas, from, 12, 1, swing, _brass, () {
+            canvas.drawPath(_crescent(const Offset(0, 10), 10), _goldLeafDark);
+          });
+      }
+    }
+  }
+
+  /// Darker than the header's moon, to stand out on a light page.
+  static final _goldLeafDark = Paint()
+    ..shader = ui.Gradient.linear(const Offset(-8, 0), const Offset(8, 20), const [
+      Color(0xFFE0B64E),
+      Color(0xFF9A6F1E),
+    ]);
+
   @override
   void motif(Canvas canvas, int index) {
     if (index.isEven) {

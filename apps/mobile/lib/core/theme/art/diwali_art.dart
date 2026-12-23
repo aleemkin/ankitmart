@@ -56,6 +56,53 @@ class DiwaliArt extends FestivalArt {
     }
   }
 
+  static double _step(Size size) => size.width / max(4, (size.width / 78).round());
+
+  /// Half rangolis along a border, with a clay lamp between each two.
+  @override
+  void bandStill(Canvas canvas, Size size) {
+    final step = _step(size), floor = size.height - 7;
+    canvas
+      ..save()
+      ..clipRect(Rect.fromLTRB(0, 0, size.width, floor));
+    for (var i = 0; i * step <= size.width; i++) {
+      final color = i.isEven ? const Color(0xFFD93A78) : const Color(0xFF6B2C91);
+      placed(canvas, Offset(i * step, floor), 1, () {
+        around(canvas, 14, (k) {
+          canvas
+            ..drawPath(petal(27, 5.5), fill(k.isEven ? color : _orange))
+            ..drawCircle(const Offset(0, -30), 1.5, fill(_gold));
+        });
+        around(canvas, 14, turn: pi / 14, (_) => canvas.drawPath(petal(18, 4), fill(_gold)));
+        canvas
+          ..drawCircle(Offset.zero, 9, fill(color))
+          ..drawCircle(Offset.zero, 6, fill(_core))
+          ..drawCircle(Offset.zero, 3.4, fill(_teal));
+      });
+    }
+    canvas
+      ..restore()
+      ..drawLine(Offset(0, floor + 0.8), Offset(size.width, floor + 0.8), line(_clay, 1.6));
+    for (var x = 4.0; x < size.width; x += 9) {
+      canvas.drawCircle(Offset(x, floor + 5), 1.3, fill(_orange));
+    }
+    for (var i = 0; i * step < size.width; i++) {
+      placed(canvas, Offset((i + 0.5) * step, floor), 0.74, () => _bowl(canvas));
+    }
+  }
+
+  @override
+  void bandMoving(Canvas canvas, Size size, double t) {
+    final step = _step(size), floor = size.height - 7;
+    for (var i = 0; i * step < size.width; i++) {
+      final at = Offset((i + 0.5) * step, floor - 9.6);
+      final flicker =
+          0.6 * sin(2 * pi * (t * 6 + i * 0.37)) + 0.4 * sin(2 * pi * (t * 11 + i * 0.61));
+      glow(canvas, at + const Offset(0, -9), 25 + 2 * flicker, _flame, 0.42);
+      placed(canvas, at, 0.78, () => _fire(canvas, flicker));
+    }
+  }
+
   @override
   void motif(Canvas canvas, int index) {
     if (index.isEven) {

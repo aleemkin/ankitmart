@@ -36,8 +36,14 @@ abstract class FestivalArt {
   /// What moves gently. [t] runs from 0 to 1 and starts again, so motion must end where it began.
   void moving(Canvas canvas, ArtFrame f, double t);
 
-  /// One small drawing around (0, 0), about 20 wide, for the strip between two sections.
+  /// One small drawing around (0, 0), about 20 wide, for the logo's cart and the opening.
   void motif(Canvas canvas, int index);
+
+  /// The decoration that hangs or stands across the page between two sections, on a light ground and
+  /// [bandHeight] high: first what never moves, then what does, with [t] as in [moving].
+  void bandStill(Canvas canvas, Size size);
+  void bandMoving(Canvas canvas, Size size, double t);
+  static const bandHeight = 58.0;
 
   static FestivalArt? of(AppLook look) => switch (look) {
     AppLook.classic => null,
@@ -116,6 +122,46 @@ void placed(Canvas canvas, Offset at, double scale, void Function() draw, {doubl
   draw();
   canvas.restore();
 }
+
+/// A string hung across the page in [count] bows, each [drop] deep.
+class Swag {
+  const Swag(this.width, this.count, this.drop, {this.top = 1});
+  final double width, drop, top;
+  final int count;
+
+  /// As many bows as look right on this width.
+  Swag.fit(this.width, double each, this.drop, {this.top = 1})
+    : count = max(2, (width / each).round());
+
+  double get each => width / count;
+
+  Offset at(double x) {
+    final k = (x / each) % 1;
+    return Offset(x, top + 4 * k * (1 - k) * drop);
+  }
+
+  Path get path {
+    final path = Path()..moveTo(0, top);
+    for (var i = 0; i < count; i++) {
+      path.relativeQuadraticBezierTo(each / 2, drop * 2, each, 0);
+    }
+    return path;
+  }
+}
+
+/// Draws something that hangs from [from] on a [cord], swinging a little.
+void hanging(
+  Canvas canvas,
+  Offset from,
+  double cord,
+  double scale,
+  double swing,
+  Color color,
+  void Function() draw,
+) => placed(canvas, from, 1, turn: swing, () {
+  if (cord > 0) canvas.drawLine(Offset.zero, Offset(0, cord), line(color, 1));
+  placed(canvas, Offset(0, cord), scale, draw);
+});
 
 /// Fades what [draw] paints towards the left, where the header's text is.
 void fadedLeft(
