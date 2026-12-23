@@ -1,6 +1,6 @@
 import { ChevronRight, Package, Zap } from "lucide-react";
 import { Link } from "react-router";
-import { formatPaise } from "#shared";
+import { formatPaise, type Order } from "#shared";
 import { Page, PageHeader } from "@/components/page.tsx";
 import { EmptyState, QueryState, ShowMore } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -8,6 +8,16 @@ import { formatDateTime, formatDay } from "@/lib/format.ts";
 import { ProductImage } from "../catalog/ProductCard.tsx";
 import { useOrders } from "./queries.ts";
 import { StatusBadge } from "./StatusBadge.tsx";
+
+/** What the customer should know about the money, if anything. */
+function paymentLine({ status, payment, upiLink }: Order): string | undefined {
+  if (payment.refund?.status === "done") return "Refunded";
+  if (payment.refund) {
+    return payment.status === "submitted" ? "Payment being checked" : "Refund to come";
+  }
+  if (payment.status === "rejected" && status !== "cancelled") return "Payment not found";
+  if (upiLink) return "Waiting for your UPI payment";
+}
 
 export function OrdersPage() {
   const query = useOrders();
@@ -73,6 +83,9 @@ export function OrdersPage() {
                       ? `${formatDay(order.delivery.slot.date)}, ${order.delivery.slot.label}`
                       : `Placed ${formatDateTime(order.createdAt)}`}
                   </p>
+                  {paymentLine(order) && (
+                    <p className="text-sm font-semibold">{paymentLine(order)}</p>
+                  )}
                 </div>
                 <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
               </Link>

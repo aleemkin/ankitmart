@@ -16,6 +16,7 @@ import { formatPhone } from "@/lib/format.ts";
 import { customerSession } from "@/lib/session.ts";
 import { useSessionStatus } from "@/lib/session-hooks.ts";
 import { useUpdateName } from "../account/queries.ts";
+import { CallShop } from "../CallShop.tsx";
 import { useStartSession } from "../queries.ts";
 import { safeNext } from "./next.ts";
 
@@ -35,9 +36,12 @@ export function LoginPage() {
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState<string>();
+  const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
   const confirmation = useRef<ConfirmationResult>(null);
+  // The code works only once: kept, so that logging in can be tried again if the API fails after it.
+  const idToken = useRef<string>(null);
   const botCheck = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -46,6 +50,16 @@ export function LoginPage() {
     return () => clearTimeout(timer);
   }, [resendIn]);
 
+  // A login that couldn't be restored earlier may work now, without another SMS.
+  useEffect(() => {
+    void customerSession.restore();
+  }, []);
+
+  const clearError = () => {
+    setError(undefined);
+    setBlocked(false);
+  };
+
   // Someone who arrives already logged in goes straight on. After a login here, `verify`
   // decides where to go, since a new customer first gives their name.
   if (status === "in" && step === "phone") return <Navigate to={next} replace />;
@@ -53,14 +67,15 @@ export function LoginPage() {
   const send = async (event?: FormEvent) => {
     event?.preventDefault();
     if (!Phone.safeParse(phone).success) {
-      setError("Enter your 10-digit mobile number");
+      setError("Enter a valid 10-digit mobile number");
       return;
     }
     if (!botCheck.current) return;
     setBusy(true);
-    setError(undefined);
+    clearError();
     try {
       confirmation.current = await sendOtp(phone, botCheck.current);
+      idToken.current = null;
       setStep("otp");
       setCode("");
       setResendIn(RESEND_AFTER_SECONDS);
@@ -74,15 +89,29 @@ export function LoginPage() {
   const verify = async (otp = code) => {
     if (!confirmation.current || otp.length !== 6) return;
     setBusy(true);
-    setError(undefined);
+    clearError();
     try {
-      const idToken = await confirmOtp(confirmation.current, otp);
-      const session = await api.post<UserSession>("/auth/firebase", { idToken, client: "web" });
+      idToken.current ??= await confirmOtp(confirmation.current, otp);
+      const session = await api.post<UserSession>("/auth/firebase", {
+        idToken: idToken.current,
+        client: "web",
+      });
       if (session.needsName) setStep("name");
       startSession(session);
       if (!session.needsName) navigate(next, { replace: true });
     } catch (e) {
-      setError(e instanceof Error && !("status" in e) ? e.message : problemOf(e).message);
+      if (!idToken.current) {
+        // From confirmOtp, whose messages can be shown as they are.
+        setError((e as Error).message);
+        setCode("");
+        return;
+      }
+      const { status, code: reason, message } = problemOf(e);
+      setError(message);
+      setBlocked(reason === "ACCOUNT_BLOCKED");
+      // The API was down or busy: "Log in" sends the same proof again.
+      if (status === 0 || status === 429 || status >= 500) return;
+      idToken.current = null;
       setCode("");
     } finally {
       setBusy(false);
@@ -119,7 +148,8 @@ export function LoginPage() {
             {step === "name" ? "What's your name?" : "Log in with your phone"}
           </h1>
           <p className="mt-1 text-muted-foreground">
-            {step === "phone" && "We'll send a 6-digit code to your phone."}
+            {step === "phone" &&
+              "We'll send a 6-digit code to your phone. New here? This also creates your account."}
             {step === "otp" && `Enter the code we sent to ${formatPhone(phone)}.`}
             {step === "name" && "So we know who we're delivering to."}
           </p>
@@ -139,7 +169,7 @@ export function LoginPage() {
                 value={phone}
                 onChange={(next) => {
                   setPhone(next);
-                  setError(undefined);
+                  clearError();
                 }}
                 autoFocus
               />
@@ -165,7 +195,7 @@ export function LoginPage() {
                 value={code}
                 onChange={(value) => {
                   setCode(value);
-                  setError(undefined);
+                  clearError();
                   if (value.length === 6) void verify(value);
                 }}
                 autoFocus
@@ -184,6 +214,7 @@ export function LoginPage() {
                   {error}
                 </p>
               )}
+              {blocked && <CallShop className="w-fit" />}
             </div>
             <Button size="lg" disabled={busy || code.length !== 6} onClick={() => void verify()}>
               {busy ? "Checking…" : "Log in"}
@@ -195,7 +226,7 @@ export function LoginPage() {
                 disabled={busy}
                 onClick={() => {
                   setStep("phone");
-                  setError(undefined);
+                  clearError();
                 }}
               >
                 Change number
@@ -221,7 +252,7 @@ export function LoginPage() {
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
-                  setError(undefined);
+                  clearError();
                 }}
                 autoFocus
               />

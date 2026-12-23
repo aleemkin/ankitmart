@@ -103,7 +103,7 @@ export const order: Order = {
   delivery: { type: "slot", slot: { date: "2030-01-02", label: "5–7 PM", startTime: "17:00" } },
   amounts: { subtotal: 28200, deliveryFee: 2000, expressFee: 0, total: 30200 },
   payment: { method: "upi", status: "pending" },
-  statusHistory: [{ status: "placed", at: AT }],
+  statusHistory: [{ status: "placed", at: AT, by: "customer" }],
   canCancel: true,
   upiLink: "upi://pay?pa=ankitmart%40okaxis&pn=AnkitMart&am=302.00&tn=AM-7K3F9Q&cu=INR",
   createdAt: AT,

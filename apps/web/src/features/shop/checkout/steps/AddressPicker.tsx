@@ -4,6 +4,7 @@ import type { Address } from "#shared";
 import { EmptyState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { formatAddress, formatPhone } from "@/lib/format.ts";
+import { useServedAreas } from "../../location/queries.ts";
 import { Choice } from "./Step.tsx";
 
 export function AddressPicker({
@@ -15,6 +16,8 @@ export function AddressPicker({
   value: string | undefined;
   onChange: (id: string) => void;
 }) {
+  // Undefined until the list has loaded. Such an address can still be chosen: the API decides.
+  const served = useServedAreas().data?.items;
   const addLink = (
     <Button variant="outline" asChild className="justify-start">
       <Link to="/account/addresses/new?next=/checkout">
@@ -52,6 +55,11 @@ export function AddressPicker({
               {a.name} · {formatPhone(a.phone)}
               <br />
               {formatAddress(a)}
+              {served && !served.some((area) => area.code === a.pincode) && (
+                <span className="block font-semibold text-destructive">
+                  We don't deliver here yet
+                </span>
+              )}
             </>
           }
         />

@@ -1,4 +1,5 @@
 import { Minus, Plus } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils.ts";
 import { cart, MAX_QTY } from "../cart/cart.ts";
 
@@ -11,8 +12,8 @@ const SIZE = {
   },
   /** On cart lines. */
   cart: {
-    box: "h-9 w-[5.5rem] rounded-[6px] bg-add text-sm text-white",
-    button: "w-7",
+    box: "h-10 w-[6.5rem] rounded-[6px] bg-add text-sm text-white",
+    button: "w-9",
     icon: "size-3.5",
   },
   md: {
@@ -47,9 +48,18 @@ export function QtyStepper({
 }) {
   const { box, button, icon } = SIZE[size];
   const step = cn(
-    "flex h-full shrink-0 items-center justify-center transition-colors hover:bg-black/10 focus-visible:ring-[3px] focus-visible:ring-white/60 focus-visible:outline-none disabled:opacity-40",
+    "flex h-full shrink-0 items-center justify-center transition-colors hover:bg-black/10 focus-visible:ring-[3px] focus-visible:ring-white/60 focus-visible:outline-none aria-disabled:opacity-40",
     button,
   );
+  const atLimit = qty >= Math.min(max, MAX_QTY);
+  const addOne = () => {
+    if (!atLimit) return cart.setQty(variantId, qty + 1);
+    toast.info(
+      max < MAX_QTY ? `Only ${max} available` : `You can order up to ${MAX_QTY} of one item`,
+      // One id, so tapping again doesn't stack the same message.
+      { id: "qty-limit" },
+    );
+  };
   return (
     <div className={cn("flex items-center justify-between", box, className)}>
       <button
@@ -67,8 +77,9 @@ export function QtyStepper({
       <button
         type="button"
         aria-label={`Add one more ${name}`}
-        disabled={qty >= Math.min(max, MAX_QTY)}
-        onClick={() => cart.setQty(variantId, qty + 1)}
+        // Not `disabled`: a tap at the limit says why it can't go up.
+        aria-disabled={atLimit}
+        onClick={addOne}
         className={cn(step, "rounded-r-[inherit]")}
       >
         <Plus className={icon} aria-hidden />

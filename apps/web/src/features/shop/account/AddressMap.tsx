@@ -1,7 +1,7 @@
 // Loaded only on the address page, so Leaflet isn't in the shop's main download.
 import "leaflet/dist/leaflet.css";
 import { LocateFixed, MapPin } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import type { LatLng } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
@@ -63,9 +63,14 @@ export default function AddressMap({
 }
 
 function FollowCenter({ onMove }: { onMove: (position: LatLng) => void }) {
-  const map = useMapEvents({
+  const map = useMap();
+  const last = useRef(map.getCenter());
+  useMapEvents({
+    // Zooming and resizing end with this event too, but leave the pin where it was.
     moveend: () => {
       const center = map.getCenter();
+      if (map.distance(last.current, center) <= 5) return;
+      last.current = center;
       onMove({ lat: round(center.lat), lng: round(center.lng) });
     },
   });
@@ -75,7 +80,8 @@ function FollowCenter({ onMove }: { onMove: (position: LatLng) => void }) {
 function FlyTo({ target }: { target: LatLng | undefined }) {
   const map = useMap();
   useEffect(() => {
-    if (target) map.setView(target, 18);
+    // Not animated: Leaflet throws if the page is left in the middle of its zoom animation.
+    if (target) map.setView(target, 18, { animate: false });
   }, [map, target]);
   return null;
 }

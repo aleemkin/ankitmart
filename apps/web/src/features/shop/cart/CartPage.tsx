@@ -11,12 +11,14 @@ import { deliveryLocation, locationPrompt } from "../location/location.ts";
 import { useLoggedIn } from "../queries.ts";
 import { BillCard } from "./BillCard.tsx";
 import { CartRow } from "./CartRow.tsx";
+import { useCartTotals } from "./cart.ts";
 import { blockerText, useCartQuote } from "./cart-quote.ts";
 
 export function CartPage() {
   const location = deliveryLocation.use();
   const { items, quote } = useCartQuote(location?.pincode);
   const loggedIn = useLoggedIn();
+  const { count } = useCartTotals();
 
   if (items.length === 0) {
     return (
@@ -49,7 +51,7 @@ export function CartPage() {
 
   return (
     <Page className="pb-28 md:pb-6">
-      <PageHeader title="Cart" back="/" subtitle={plural(items.length, "item")} />
+      <PageHeader title="Cart" back="/" subtitle={plural(count, "item")} />
       <div className="grid gap-6 md:grid-cols-[1fr_22rem] md:items-start">
         <div className="grid gap-3">
           {!location && (

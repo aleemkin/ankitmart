@@ -29,7 +29,7 @@ export function PaymentPicker({
           onSelect={() => onChange("upi")}
           icon={<Smartphone className="size-5" aria-hidden />}
           title="Pay now by UPI"
-          detail="Scan the QR code with any UPI app, then enter the UTR number"
+          detail="Place the order, then pay with any UPI app and send us the 12-digit UTR number it shows"
         />
       )}
       {settings.codEnabled && (

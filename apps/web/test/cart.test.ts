@@ -34,6 +34,19 @@ describe("cart", () => {
     expect(JSON.parse(localStorage.getItem("am_cart") ?? "[]")).toHaveLength(1);
   });
 
+  test("takes the API's new prices, and says when a price changed", async () => {
+    const { cart } = await import("../src/features/shop/cart/cart.ts");
+    cart.clear();
+    cart.add(rice, 2);
+    const before = cart.items();
+
+    expect(cart.updatePrices([{ variantId: "v1", price: 12000, mrp: 15000 }])).toBe(false);
+    expect(cart.items()).toBe(before);
+
+    expect(cart.updatePrices([{ variantId: "v1", price: 13000, mrp: 15000 }])).toBe(true);
+    expect(cart.items()).toEqual([{ ...rice, price: 13000, qty: 2 }]);
+  });
+
   test("a broken stored cart starts empty instead of crashing", async () => {
     const { storedValue } = await import("../src/lib/stored.ts");
     localStorage.setItem("broken", "{not json");

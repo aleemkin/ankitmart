@@ -44,7 +44,8 @@ export function ShopLayout() {
         <div className="bg-warning text-warning-foreground">
           <p className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 text-sm font-medium">
             <Store className="size-4 shrink-0" aria-hidden />
-            The shop is closed right now. You can still browse and fill your cart.
+            The shop is closed right now, so we can't take orders, even for tomorrow. You can still
+            browse and fill your cart.
           </p>
         </div>
       )}

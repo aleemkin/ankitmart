@@ -61,7 +61,17 @@ export function CartRow({
           </p>
         )}
         <div className="mt-1 flex items-center justify-between gap-2">
-          <Price price={price * item.qty} {...(mrp > price && { mrp: mrp * item.qty })} size="sm" />
+          {line?.problem ? (
+            <span className="text-sm text-muted-foreground">
+              {tooMany && "Not in the bill yet"}
+            </span>
+          ) : (
+            <Price
+              price={price * item.qty}
+              {...(mrp > price && { mrp: mrp * item.qty })}
+              size="sm"
+            />
+          )}
           {blocked ? (
             <Button variant="outline" size="sm" onClick={() => cart.remove(item.variantId)}>
               Remove

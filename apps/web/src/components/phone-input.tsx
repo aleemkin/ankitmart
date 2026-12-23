@@ -30,10 +30,11 @@ export function PhoneInput({
         className={cn("rounded-l-none", className)}
         value={value.replace(/^\+91/, "")}
         onChange={(e) => {
-          // Autofill and pasted numbers can bring the country code or spaces along.
+          // Autofill and pasted numbers can bring +91, 91 or 0 in front, or spaces, along.
           const digits = e.target.value
             .replace(/^\s*\+91/, "")
             .replace(/\D/g, "")
+            .replace(/^(?:0|91)(?=\d{10}$)/, "")
             .slice(0, 10);
           onChange(digits && `+91${digits}`);
         }}

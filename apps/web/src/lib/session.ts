@@ -1,7 +1,8 @@
 import type { AccessToken } from "#shared";
 import { env } from "./env.ts";
 
-export type SessionStatus = "checking" | "in" | "out";
+/** "unreachable": there may be a login, but the API couldn't be reached to restore it. */
+export type SessionStatus = "checking" | "in" | "out" | "unreachable";
 
 /**
  * One login in this browser: the customer's or the admin's. The access token lives only in
@@ -52,14 +53,15 @@ export class Session {
     this.#setStatus("out");
   }
 
-  /** On page load: restores the login from the cookie, if there may be one. */
+  /** Restores the login from the cookie, if there may be one that isn't restored yet. */
   async restore(): Promise<void> {
-    if (this.#status === "checking") await this.refresh();
+    if (this.#status === "checking" || this.#status === "unreachable") await this.refresh();
   }
 
   /**
    * Gets a new access token with the refresh cookie. Requests that fail with 401 at the same
-   * moment share one refresh. Returns null when the customer is no longer logged in.
+   * moment share one refresh. Returns null when the customer is no longer logged in (the status
+   * is then "out") or when the API can't be reached.
    */
   refresh(): Promise<string | null> {
     this.#refreshing ??= this.#doRefresh().finally(() => {
@@ -69,6 +71,8 @@ export class Session {
   }
 
   async #doRefresh(): Promise<string | null> {
+    // Trying again after a failure shows the spinner again.
+    if (this.#status === "unreachable") this.#setStatus("checking");
     let response: Response;
     try {
       response = await fetch(new URL(this.#refreshPath, env.apiUrl), {
@@ -78,8 +82,8 @@ export class Session {
         body: JSON.stringify({ client: "web" }),
       });
     } catch {
-      // Offline: keep the login note so the next visit tries again.
-      if (this.#status === "checking") this.#setStatus("out");
+      // Offline: keep the login note, so it can be tried again.
+      if (this.#status === "checking") this.#setStatus("unreachable");
       return null;
     }
     if (response.status === 401 || response.status === 403) {
@@ -88,7 +92,7 @@ export class Session {
     }
     if (!response.ok) {
       // The API is down or busy, which says nothing about the login: keep it, as when offline.
-      if (this.#status === "checking") this.#setStatus("out");
+      if (this.#status === "checking") this.#setStatus("unreachable");
       return null;
     }
     const access = (await response.json()) as AccessToken;

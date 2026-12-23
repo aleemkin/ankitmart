@@ -1,81 +1,78 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router";
+import { type ReactNode, useEffect, useState } from "react";
+import { Link, Navigate, useLocation } from "react-router";
 import { toast } from "sonner";
-import type { DeliveryChoice, PaymentMethod } from "#shared";
+import type { Address } from "#shared";
 import { Page, PageHeader } from "@/components/page.tsx";
 import { LoadError, Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { problemOf } from "@/lib/api.ts";
 import { useAddresses } from "../account/queries.ts";
 import { BillCard } from "../cart/BillCard.tsx";
-import { cart } from "../cart/cart.ts";
 import { blockerText, useCartQuote } from "../cart/cart-quote.ts";
 import { useDeliveryOptions } from "../cart/queries.ts";
 import { deliveryLocation } from "../location/location.ts";
 import { checkPincode } from "../location/queries.ts";
-import { usePlaceOrder } from "../orders/queries.ts";
-import { methodOffered } from "../payment-methods.ts";
 import { keys, useSettings } from "../queries.ts";
+import { useDeliveryChoice, usePaymentChoice } from "./choices.ts";
 import { AddressPicker } from "./steps/AddressPicker.tsx";
-import { DeliveryPicker, firstChoice, isStillOffered } from "./steps/DeliveryPicker.tsx";
+import { DeliveryPicker, firstChoice } from "./steps/DeliveryPicker.tsx";
 import { PaymentPicker, placeLabel } from "./steps/PaymentPicker.tsx";
 import { Step } from "./steps/Step.tsx";
+import { useSubmitOrder } from "./submit-order.ts";
 
 export function CheckoutPage() {
-  const navigate = useNavigate();
-  const client = useQueryClient();
   const addresses = useAddresses();
   const options = useDeliveryOptions();
   const settings = useSettings();
-  const placeOrder = usePlaceOrder();
+  const { delivery, choiceGone, chooseDelivery, dropChoice } = useDeliveryChoice(options.data);
+  const { paymentMethod, choosePayment } = usePaymentChoice(settings.data);
+  const order = useSubmitOrder(dropChoice);
 
-  // One key for this visit to checkout: sending the order again (after a dropped connection,
-  // or a double tap) returns the same order instead of placing a second one.
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
   // An address just added from here comes back chosen.
   const added = (useLocation().state as { addressId?: string } | null)?.addressId;
   const [addressId, setAddressId] = useState(added);
-  const [delivery, setDelivery] = useState<DeliveryChoice>();
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>();
 
   const address = addresses.data?.items.find((a) => a.id === addressId);
-  const { items, quote } = useCartQuote(address?.pincode, delivery?.type ?? "slot");
+  // Without any address yet, the bill is for the area the customer shops in.
+  const shopPincode = deliveryLocation.use()?.pincode;
+  const pincode =
+    address?.pincode ?? (addresses.data?.items.length === 0 ? shopPincode : undefined);
+  const { items, quote } = useCartQuote(pincode, delivery?.type ?? "slot");
 
-  // Defaults: the default address, the first slot, and UPI when the shop takes it.
+  // Starts with an address in the area the customer shops in: the default one if it's there.
   useEffect(() => {
     if (!addresses.data || addresses.data.items.some((a) => a.id === addressId)) return;
-    const first = addresses.data.items.find((a) => a.isDefault) ?? addresses.data.items[0];
+    const all = addresses.data.items;
+    const here = all.filter((a) => a.pincode === deliveryLocation.get()?.pincode);
+    const isDefault = (a: Address) => a.isDefault;
+    const first = here.find(isDefault) ?? here[0] ?? all.find(isDefault) ?? all[0];
     if (first) setAddressId(first.id);
   }, [addresses.data, addressId]);
-
-  useEffect(() => {
-    if (!options.data) return;
-    if (delivery && isStillOffered(delivery, options.data)) return;
-    setDelivery(firstChoice(options.data));
-  }, [options.data, delivery]);
-
-  useEffect(() => {
-    if (!settings.data) return;
-    if (paymentMethod && methodOffered(paymentMethod, settings.data)) return;
-    setPaymentMethod(
-      methodOffered("upi", settings.data) ? "upi" : settings.data.codEnabled ? "cod" : undefined,
-    );
-  }, [settings.data, paymentMethod]);
 
   // The shop then shows products for the address the customer is ordering to.
   useEffect(() => {
     if (!address || deliveryLocation.get()?.pincode === address.pincode) return;
     checkPincode(address.pincode)
       .then((result) => {
-        if (result.serviceable)
-          deliveryLocation.set({ pincode: address.pincode, area: result.area ?? "" });
+        if (!result.serviceable) return;
+        const area = result.area ?? "";
+        deliveryLocation.set({ pincode: address.pincode, area });
+        const place = [area, address.pincode].filter(Boolean).join(", ");
+        toast.info(`Now showing what we deliver to ${place}`);
       })
       .catch(() => {});
   }, [address]);
 
-  if (items.length === 0 && !placeOrder.isSuccess) return <Navigate to="/cart" replace />;
+  // Express was switched off meanwhile: load what can be chosen now.
+  const client = useQueryClient();
+  const expressOff = quote.data?.blockers.includes("express_unavailable") ?? false;
+  useEffect(() => {
+    if (expressOff) void client.invalidateQueries({ queryKey: keys.slots });
+  }, [client, expressOff]);
+
+  if (items.length === 0 && !order.isPending && !order.isSuccess)
+    return <Navigate to="/cart" replace />;
   if (!addresses.data) return <QueryState query={addresses} />;
   if (!options.data) return <QueryState query={options} />;
   if (!settings.data) return <QueryState query={settings} />;
@@ -88,49 +85,56 @@ export function CheckoutPage() {
   );
 
   const submit = () => {
-    if (!address || !delivery || !paymentMethod) return;
-    placeOrder.mutate(
-      {
-        idempotencyKey,
-        addressId: address.id,
-        items: items.map(({ productId, variantId, qty }) => ({ productId, variantId, qty })),
-        delivery,
-        paymentMethod,
-      },
-      {
-        onSuccess: (order) => {
-          cart.clear();
-          navigate(`/orders/${order.id}`, { replace: true, state: { placed: true } });
-        },
-        onError: (error) => {
-          const problem = problemOf(error);
-          toast.error(problem.message);
-          // Show what changed: stock and prices, slots, or the shop's switches.
-          void client.invalidateQueries({ queryKey: ["quote"] });
-          if (problem.code === "SLOT_UNAVAILABLE" || problem.code === "EXPRESS_UNAVAILABLE") {
-            setDelivery(undefined);
-            void client.invalidateQueries({ queryKey: keys.slots });
-          }
-          if (
-            problem.code === "STORE_CLOSED" ||
-            problem.code === "PAYMENT_METHOD_UNAVAILABLE" ||
-            problem.code === "EXPRESS_UNAVAILABLE"
-          ) {
-            void client.invalidateQueries({ queryKey: keys.settings });
-          }
-        },
-      },
-    );
+    if (!address || !delivery || !paymentMethod || !data) return;
+    order.submit({
+      addressId: address.id,
+      items: items.map(({ productId, variantId, qty }) => ({ productId, variantId, qty })),
+      delivery,
+      paymentMethod,
+      expectedTotal: data.total,
+    });
   };
 
+  // The notices next to the bill, one for each thing in the way.
+  const notices = (data && pincode ? data.blockers : []).map((blocker) => ({
+    blocker,
+    text: (
+      <>
+        {data && pincode && blockerText(blocker, data, pincode, "Choose or add another address.")}
+        {blocker === "items_need_attention" && (
+          <>
+            {" "}
+            <Link to="/cart" className="font-semibold underline">
+              Review cart
+            </Link>
+          </>
+        )}
+      </>
+    ),
+  }));
+
+  // Phones: the notices are far below the first step, so the first reason is also at the button.
+  let reason: ReactNode = null;
+  const settled = !quote.isLoading && !quote.isPlaceholderData;
+  if (settled && !ready && !order.isPending) {
+    if (!address) reason = "Add a delivery address to place your order.";
+    else if (!delivery) {
+      reason = firstChoice(options.data)
+        ? "Choose a delivery time."
+        : "There are no delivery times left right now.";
+    } else reason = notices[0]?.text ?? quote.error?.message;
+  }
+
   const placeButton = (
-    <Button size="lg" className="w-full" disabled={!ready || placeOrder.isPending} onClick={submit}>
-      {placeOrder.isPending ? "Placing your order…" : placeLabel(paymentMethod, data?.total)}
+    <Button size="lg" className="w-full" disabled={!ready || order.isPending} onClick={submit}>
+      {order.isPending
+        ? "Placing your order…"
+        : placeLabel(paymentMethod, data?.canOrder ? data.total : undefined)}
     </Button>
   );
 
   return (
-    <Page className="pb-28 md:pb-6">
+    <Page className="pb-40 md:pb-6">
       <PageHeader title="Checkout" back="/cart" />
       <div className="grid gap-6 md:grid-cols-[1fr_22rem] md:items-start">
         <div className="grid gap-6">
@@ -142,33 +146,28 @@ export function CheckoutPage() {
             />
           </Step>
           <Step number={2} title="Delivery time">
-            <DeliveryPicker options={options.data} value={delivery} onChange={setDelivery} />
+            <DeliveryPicker
+              options={options.data}
+              value={delivery}
+              choiceGone={choiceGone}
+              onChange={chooseDelivery}
+            />
           </Step>
           <Step number={3} title="Payment">
             <PaymentPicker
               settings={settings.data}
               value={paymentMethod}
-              onChange={setPaymentMethod}
+              onChange={choosePayment}
             />
           </Step>
         </div>
 
         <aside className="grid gap-3 md:sticky md:top-20">
-          {data &&
-            address &&
-            data.blockers.map((blocker) => (
-              <Notice key={blocker} tone="warning" icon={TriangleAlert}>
-                {blockerText(blocker, data, address.pincode)}
-                {blocker === "items_need_attention" && (
-                  <>
-                    {" "}
-                    <Link to="/cart" className="font-semibold underline">
-                      Review cart
-                    </Link>
-                  </>
-                )}
-              </Notice>
-            ))}
+          {notices.map(({ blocker, text }) => (
+            <Notice key={blocker} tone="warning" icon={TriangleAlert}>
+              {text}
+            </Notice>
+          ))}
           {quote.isError && <LoadError error={quote.error} onRetry={() => void quote.refetch()} />}
           <BillCard quote={data} />
           <div className="max-md:hidden">{placeButton}</div>
@@ -176,6 +175,7 @@ export function CheckoutPage() {
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
+        <div role="status">{reason && <p className="mb-2 text-sm font-medium">{reason}</p>}</div>
         {placeButton}
       </div>
     </Page>

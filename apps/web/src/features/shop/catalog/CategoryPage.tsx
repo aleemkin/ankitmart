@@ -1,5 +1,8 @@
+import { PackageSearch } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { Page } from "@/components/page.tsx";
+import { EmptyState } from "@/components/states.tsx";
+import { Button } from "@/components/ui/button.tsx";
 import { plural } from "@/lib/format.ts";
 import { ProductGrid } from "./ProductGrid.tsx";
 import { useCategories, useProducts } from "./queries.ts";
@@ -11,7 +14,25 @@ export function CategoryPage() {
   const items = categories.data?.items ?? [];
   const category = items.find((c) => c.slug === slug);
   const products = useProducts({ category: slug });
-  const total = products.data?.total;
+  // While another category loads, the last one's products are still held.
+  const total = products.isPlaceholderData ? undefined : products.data?.total;
+
+  if (categories.isSuccess && !category) {
+    return (
+      <EmptyState
+        pageTitle
+        icon={PackageSearch}
+        title="This category isn't available"
+        action={
+          <Button asChild>
+            <Link to="/categories">See all categories</Link>
+          </Button>
+        }
+      >
+        It may have been removed. Try another one.
+      </EmptyState>
+    );
+  }
 
   return (
     <Page className="grid grid-cols-1 gap-6 pt-4">
@@ -46,8 +67,8 @@ export function CategoryPage() {
       </header>
       <ProductGrid
         category={slug}
-        emptyTitle="Nothing in this category yet"
-        emptyText="Try another category, or search for what you need."
+        emptyTitle="Nothing in this category for your area"
+        emptyText="Try another category, or change your delivery location at the top."
       />
     </Page>
   );

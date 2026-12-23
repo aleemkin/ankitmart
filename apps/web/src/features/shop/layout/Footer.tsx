@@ -12,8 +12,8 @@ import { useSettings } from "../queries.ts";
 
 /**
  * The shop's footer: categories, account links and the ordering terms from Settings.
- * Phones get their own short version (PhoneFooter): just the name and the privacy link, since
- * the header's profile icon leads to Account and Your orders.
+ * Phones get their own short version (PhoneFooter): the name, the call button and the privacy
+ * link, since the header's profile icon leads to Account and Your orders.
  */
 export function Footer({
   hideOnPhones,
@@ -86,7 +86,9 @@ export function Footer({
               {settings.expressEnabled && (
                 <li className="flex items-center gap-2">
                   <Zap className="size-4 shrink-0 text-add" aria-hidden />
-                  Express +{formatPaise(settings.expressFee)}
+                  {settings.expressFee > 0
+                    ? `Express +${formatPaise(settings.expressFee)}`
+                    : "Express"}
                 </li>
               )}
               {pay && (
@@ -111,8 +113,8 @@ export function Footer({
 }
 
 /**
- * Phones: two rows on the page background with no lines, the logo, then the copyright beside the
- * privacy link. Delete account isn't linked from the footer: it's on the Account page, and Google
+ * Phones: three rows on the page background with no lines: the logo, the button to call the shop,
+ * then the copyright beside the privacy link. Delete account isn't linked from the footer: it's on the Account page, and Google
  * Play only needs its URL.
  */
 function PhoneFooter() {
@@ -120,6 +122,7 @@ function PhoneFooter() {
     <div className="grid px-4 pt-2 pb-1.5 md:hidden">
       {/* The mark has a white background; multiply lets the cream page show through it. */}
       <Brand tone="dark" markClassName="h-7 mix-blend-multiply" />
+      <CallShop className="my-2 w-fit" />
       <div className="flex items-baseline justify-between gap-3 text-[11px] text-muted-foreground">
         <p>© {new Date().getFullYear()} Ankitmart · All prices include taxes.</p>
         <Link

@@ -1,5 +1,6 @@
 import { ShoppingBasket } from "lucide-react";
 import { Link } from "react-router";
+import { LoadError } from "@/components/states.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useCategories } from "../catalog/queries.ts";
 
@@ -19,7 +20,10 @@ export function CategoryGrid() {
       </div>
     );
   }
-  const items = categories.data?.items ?? [];
+  if (!categories.data) {
+    return <LoadError error={categories.error} onRetry={() => void categories.refetch()} />;
+  }
+  const { items } = categories.data;
   if (items.length === 0) return null;
 
   return (

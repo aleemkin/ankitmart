@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { ApiProblem, createApi, createHttp } from "../src/lib/api.ts";
+import { ApiProblem, createApi, createHttp, OFFLINE } from "../src/lib/api.ts";
 import { Session } from "../src/lib/session.ts";
 
 // A fake API: it accepts only the current access token, and /auth/refresh hands out the next one.
@@ -90,6 +90,26 @@ describe("the API client", () => {
     expect(localStorage.getItem("hint")).toBe("1");
   });
 
+  test("an open page whose login can't be renewed isn't told to log in again", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input instanceof Request ? input.url : input).endsWith("/auth/refresh")
+          ? new Response("Bad gateway", { status: 502 })
+          : new Response("{}", { status: 401 }),
+      ),
+    );
+    const session = new Session("/auth/refresh", "hint");
+    session.signIn({ accessToken: "token-1", expiresAt: "2030-01-01T00:00:00.000Z" });
+
+    const error = await createApi(createHttp(session))
+      .get("/me")
+      .catch((e: unknown) => e);
+
+    expect(error).toMatchObject({ code: "NETWORK", message: OFFLINE });
+    expect(session.status).toBe("in");
+  });
+
   test("being offline becomes a friendly message", async () => {
     vi.stubGlobal(
       "fetch",
@@ -101,10 +121,7 @@ describe("the API client", () => {
 
     const error = await api.post("/cart/quote", {}).catch((e: unknown) => e);
 
-    expect(error).toMatchObject({
-      code: "NETWORK",
-      message: "Can't reach AnkitMart. Check your internet and try again.",
-    });
+    expect(error).toMatchObject({ code: "NETWORK", message: OFFLINE });
   });
 
   test("a visitor who never logged in isn't sent to the API to check", async () => {

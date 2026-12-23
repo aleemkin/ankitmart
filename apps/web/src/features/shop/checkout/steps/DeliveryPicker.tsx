@@ -1,4 +1,4 @@
-import { Zap } from "lucide-react";
+import { TriangleAlert, Zap } from "lucide-react";
 import type { DeliveryChoice, DeliveryOptions } from "#shared";
 import { formatPaise } from "#shared";
 import { Notice } from "@/components/states.tsx";
@@ -9,14 +9,16 @@ import { Choice } from "./Step.tsx";
 export function DeliveryPicker({
   options,
   value,
+  choiceGone,
   onChange,
 }: {
   options: DeliveryOptions;
   value: DeliveryChoice | undefined;
+  /** What the customer had chosen isn't offered any more, so they have to choose again. */
+  choiceGone: boolean;
   onChange: (choice: DeliveryChoice) => void;
 }) {
-  const hasSlots = options.days.some((d) => d.slots.length > 0);
-  if (!hasSlots && !options.express.enabled) {
+  if (!firstChoice(options)) {
     return (
       <Notice tone="warning">
         There are no delivery times left right now. Please check back later.
@@ -25,6 +27,11 @@ export function DeliveryPicker({
   }
   return (
     <div className="grid gap-4">
+      {choiceGone && !value && (
+        <Notice tone="warning" icon={TriangleAlert}>
+          The time you chose isn't available any more. Please choose another one.
+        </Notice>
+      )}
       {options.express.enabled && (
         <Choice
           name="delivery"
@@ -33,7 +40,9 @@ export function DeliveryPicker({
           icon={<Zap className="size-5" aria-hidden />}
           title="Express delivery"
           detail="As soon as possible, today"
-          trailing={`+${formatPaise(options.express.fee)}`}
+          trailing={
+            options.express.fee > 0 ? `+${formatPaise(options.express.fee)}` : "No extra fee"
+          }
         />
       )}
       {options.days.map((day) =>

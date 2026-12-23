@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { Category } from "#shared";
 import { Page } from "@/components/page.tsx";
+import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
 import { ProductCard, ProductCardSkeleton } from "../catalog/ProductCard.tsx";
 import { useCategories, useProducts } from "../catalog/queries.ts";
@@ -47,7 +48,9 @@ export function CategoryRow({
 }) {
   const products = useProducts({ category: category.slug });
   const items = (products.data?.items ?? []).filter((product) => product.id !== exclude);
-  if (products.isSuccess && items.length === 0) return null;
+  // After the delivery location changes, the old area's products are held until the new ones come.
+  const loading = products.isPending || products.isPlaceholderData;
+  if (products.data && !loading && items.length === 0) return null;
 
   return (
     <section aria-labelledby={`row-${category.id}`} className="grid min-w-0 grid-cols-1 gap-3">
@@ -62,20 +65,29 @@ export function CategoryRow({
           see all
         </Link>
       </div>
-      <ul className="relative -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-3.5 [scrollbar-width:none] after:w-px after:shrink-0 md:gap-4">
-        {products.isPending
-          ? Array.from({ length: 5 }, (_, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
-              <li key={i} className="w-[9.5rem] shrink-0">
-                <ProductCardSkeleton />
-              </li>
-            ))
-          : items.slice(0, 12).map((product) => (
-              <li key={product.id} className="flex w-[9.5rem] shrink-0 snap-start">
-                <ProductCard product={product} />
-              </li>
-            ))}
-      </ul>
+      {products.isError && !products.data ? (
+        <p role="alert" className="flex items-center gap-3 text-sm text-ink-2">
+          Couldn't load these products.
+          <Button variant="outline" size="sm" onClick={() => void products.refetch()}>
+            Try again
+          </Button>
+        </p>
+      ) : (
+        <ul className="relative -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-3.5 [scrollbar-width:none] after:w-px after:shrink-0 md:gap-4">
+          {loading
+            ? Array.from({ length: 5 }, (_, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
+                <li key={i} className="w-[9.5rem] shrink-0">
+                  <ProductCardSkeleton />
+                </li>
+              ))
+            : items.slice(0, 12).map((product) => (
+                <li key={product.id} className="flex w-[9.5rem] shrink-0 snap-start">
+                  <ProductCard product={product} />
+                </li>
+              ))}
+        </ul>
+      )}
     </section>
   );
 }

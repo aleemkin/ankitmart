@@ -31,7 +31,8 @@ export function ProductGrid({
     ...(q && { q }),
   });
 
-  if (query.isPending) {
+  // Placeholder data is the last category or search: never show it under the new name.
+  if (query.isPending || query.isPlaceholderData) {
     return (
       <div className={cn(GRID, className)} aria-busy="true">
         {Array.from({ length: 12 }, (_, i) => (

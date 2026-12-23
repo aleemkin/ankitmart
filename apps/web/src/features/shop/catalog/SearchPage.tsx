@@ -12,7 +12,7 @@ export function SearchPage() {
   const q = (params.get("q") ?? "").trim();
   // The same query the results list makes (shared, not repeated); nothing to ask without a word.
   const results = useProducts({ q }, Boolean(q));
-  const noResults = Boolean(q) && results.data?.total === 0;
+  const noResults = Boolean(q) && !results.isPlaceholderData && results.data?.total === 0;
 
   return (
     <Page className="grid grid-cols-1 gap-4">
@@ -21,7 +21,7 @@ export function SearchPage() {
       {q ? (
         <ProductGrid
           q={q}
-          emptyTitle={`No products match “${q}”`}
+          emptyTitle={`No products match “${q}” in your area`}
           emptyText="Check the spelling, or try a shorter word. Or browse a category below."
         />
       ) : (

@@ -1,14 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { MapPinPlus } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
-import type { z } from "zod";
 import { AddressInput, type LatLng, PincodeCode } from "#shared";
 import { applyFieldErrors, Field } from "@/components/field.tsx";
 import { Page, PageHeader } from "@/components/page.tsx";
 import { PhoneInput } from "@/components/phone-input.tsx";
-import { LoadError, Notice, PageSpinner, QueryState } from "@/components/states.tsx";
+import { EmptyState, Notice, PageSpinner, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -16,28 +16,45 @@ import { Label } from "@/components/ui/label.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { problemOf } from "@/lib/api.ts";
 import { env } from "@/lib/env.ts";
-import { cn } from "@/lib/utils.ts";
 import { safeNext } from "../auth/next.ts";
 import { deliveryLocation } from "../location/location.ts";
-import { checkPincode } from "../location/queries.ts";
+import { checkPincode, useServedAreas } from "../location/queries.ts";
 import { useMe } from "../queries.ts";
+import { AddressLabel, type FormIn, type FormOut } from "./AddressLabel.tsx";
 import { useAddresses, useSaveAddress } from "./queries.ts";
 
 const AddressMap = lazy(() => import("./AddressMap.tsx"));
-
-type FormIn = z.input<typeof AddressInput>;
-type FormOut = z.output<typeof AddressInput>;
-const LABELS = ["Home", "Work", "Other"];
 
 export function AddressFormPage() {
   const { id } = useParams();
   const addresses = useAddresses();
   const me = useMe();
+  const areas = useServedAreas();
   if (!addresses.data) return <QueryState query={addresses} />;
   if (me.isPending) return <PageSpinner />;
 
   const existing = id ? addresses.data.items.find((a) => a.id === id) : undefined;
-  if (id && !existing) return <LoadError error={new Error("This address was not found.")} />;
+  if (id && !existing) {
+    return (
+      <EmptyState
+        pageTitle
+        icon={MapPinPlus}
+        title="Address not found"
+        action={
+          <Button asChild>
+            <Link to="/account">Your account</Link>
+          </Button>
+        }
+      >
+        It may have been deleted.
+      </EmptyState>
+    );
+  }
+  // A new address opens the map at the chosen area. If the areas can't load, carry on without.
+  if (!id && areas.isPending) return <PageSpinner />;
+
+  const chosen = deliveryLocation.get()?.pincode;
+  const area = areas.data?.items.find((a) => a.code === chosen);
 
   const defaults: FormIn = existing
     ? { ...existing, landmark: existing.landmark ?? "" }
@@ -47,8 +64,8 @@ export function AddressFormPage() {
         phone: me.data?.phone ?? "",
         line1: "",
         landmark: "",
-        pincode: deliveryLocation.get()?.pincode ?? "",
-        location: env.mapCenter,
+        pincode: chosen ?? "",
+        location: area?.pin ?? env.mapCenter,
         isDefault: addresses.data.items.length === 0,
       };
   return <AddressForm id={id} defaults={defaults} />;
@@ -62,16 +79,15 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
   // A new address needs the pin placed on purpose, not left where the map opened.
   const [pinPlaced, setPinPlaced] = useState(!isNew);
   const [pinError, setPinError] = useState<string>();
+  const mapBlock = useRef<HTMLDivElement>(null);
   const [pincodeNote, setPincodeNote] = useState<string>();
 
   const form = useForm<FormIn, unknown, FormOut>({
     resolver: zodResolver(AddressInput),
     defaultValues: defaults,
   });
-  const { register, handleSubmit, setValue, watch, control, setError, formState } = form;
+  const { register, handleSubmit, watch, control, setError, formState } = form;
   const errors = formState.errors;
-  const label = watch("label");
-
   const pincode = watch("pincode");
   useEffect(() => {
     setPincodeNote(undefined);
@@ -93,6 +109,8 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
   const onSubmit = handleSubmit((values) => {
     if (!pinPlaced) {
       setPinError("Move the map so the pin is on your door, or use your current location");
+      // The error is under the map, which is often off screen from the Save button.
+      mapBlock.current?.scrollIntoView?.({ block: "center" });
       return;
     }
     // An empty landmark is sent too: left out, the API would keep the old one.
@@ -116,7 +134,7 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
     <Page narrow>
       <PageHeader title={isNew ? "Add address" : "Edit address"} back="/account" />
       <form onSubmit={(e) => void onSubmit(e)} className="grid gap-5" noValidate>
-        <div className="grid gap-2">
+        <div ref={mapBlock} className="grid gap-2">
           <Label className="text-sm font-semibold">Pin your door on the map</Label>
           <Suspense fallback={<Skeleton className="h-64 rounded-xl md:h-80" />}>
             <Controller
@@ -139,7 +157,9 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
               {pinError}
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">This helps us find you quickly.</p>
+            <p className="text-sm text-muted-foreground">
+              Move the map until the pin is on your door, so we find you quickly.
+            </p>
           )}
         </div>
 
@@ -178,34 +198,10 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
           />
         </div>
 
-        <fieldset className="grid gap-2">
-          <legend className="mb-2 text-sm font-semibold">Save as</legend>
-          <div className="flex flex-wrap gap-2">
-            {LABELS.map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={label === option}
-                onClick={() => setValue("label", option, { shouldValidate: true })}
-                className={cn(
-                  "h-10 rounded-full border-2 px-4 text-sm font-semibold transition-colors",
-                  label === option
-                    ? "border-primary bg-secondary text-secondary-foreground"
-                    : "border-border bg-card",
-                )}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
-          {!LABELS.slice(0, 2).includes(label) && (
-            <Field label="Name for this address" error={errors.label?.message}>
-              <Input maxLength={30} {...register("label")} />
-            </Field>
-          )}
-        </fieldset>
+        <AddressLabel form={form} />
 
-        {(isNew || !defaults.isDefault) && (
+        {/* A first address is the default anyway. Not `defaults`: that changes while saving. */}
+        {!formState.defaultValues?.isDefault && (
           <Controller
             control={control}
             name="isDefault"
@@ -224,6 +220,11 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
           />
         )}
 
+        {!isNew && (
+          <p className="text-sm text-muted-foreground">
+            Orders you've already placed keep the old address.
+          </p>
+        )}
         <Button type="submit" size="lg" disabled={save.isPending}>
           {save.isPending ? "Saving…" : "Save address"}
         </Button>

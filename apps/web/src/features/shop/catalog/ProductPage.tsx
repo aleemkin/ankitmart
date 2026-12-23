@@ -37,7 +37,8 @@ export function ProductPage() {
     return () => observer.disconnect();
   }, []);
 
-  if (query.error?.status === 404) {
+  // 400: the link is mistyped, so no product can have it.
+  if (query.error?.status === 404 || query.error?.status === 400) {
     return (
       <EmptyState
         icon={PackageX}
@@ -185,7 +186,12 @@ export function ProductPage() {
             title="Information"
             rows={[
               ["Sold by", settings.data?.shopName],
-              ["Delivery", "In the time slot you pick at checkout"],
+              [
+                "Delivery",
+                settings.data?.expressEnabled
+                  ? "In the time slot you pick at checkout, or by Express"
+                  : "In the time slot you pick at checkout",
+              ],
               ["Payment", pay],
               ["Price", "Inclusive of all taxes"],
             ]}

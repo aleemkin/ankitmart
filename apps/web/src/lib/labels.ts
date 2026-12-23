@@ -28,8 +28,12 @@ export const COLLECTED_VIA_LABEL: Record<CollectedVia, string> = {
 };
 
 /** "Not paid yet", or "Paid on delivery (Cash)" once the money was collected. */
-export const paymentStatusText = ({ status, collectedVia }: Order["payment"]) =>
-  PAYMENT_STATUS_LABEL[status] + (collectedVia ? ` (${COLLECTED_VIA_LABEL[collectedVia]})` : "");
+export function paymentStatusText({ status, payment }: Pick<Order, "status" | "payment">): string {
+  if (payment.refund?.status === "done") return "Refunded";
+  if (status === "cancelled" && payment.status === "pending") return "Nothing to pay";
+  const via = payment.collectedVia;
+  return PAYMENT_STATUS_LABEL[payment.status] + (via ? ` (${COLLECTED_VIA_LABEL[via]})` : "");
+}
 
 /** The steps every order goes through, in order, for the timeline. */
 export const ORDER_STEPS: OrderStatus[] = [

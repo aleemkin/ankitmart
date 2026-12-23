@@ -28,9 +28,11 @@ export function UtrForm({ orderId }: { orderId: string }) {
       <Field
         label="UTR / UPI reference number"
         hint={
-          utr && utr.length < 12
-            ? `${utr.length} of 12 digits`
-            : "The 12-digit number your UPI app shows after paying"
+          utr.length > 12
+            ? `That's ${utr.length} digits. The UTR number has exactly 12.`
+            : utr && utr.length < 12
+              ? `${utr.length} of 12 digits`
+              : "The 12-digit number your UPI app shows after paying"
         }
         error={error}
       >
@@ -39,9 +41,9 @@ export function UtrForm({ orderId }: { orderId: string }) {
           autoComplete="off"
           placeholder="123456789012"
           value={utr}
-          // Cut here, not with maxLength, which would cut a pasted "UTR: 1234…" before its end.
+          // Never cut to 12 digits: a longer number is the wrong one, and it can be sent only once.
           onChange={(e) => {
-            setUtr(e.target.value.replace(/\D/g, "").slice(0, 12));
+            setUtr(e.target.value.replace(/\D/g, ""));
             setError(undefined);
           }}
           className="tabular h-12 text-lg font-semibold tracking-widest placeholder:font-normal"

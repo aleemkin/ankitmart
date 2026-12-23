@@ -23,7 +23,7 @@ export class ApiProblem extends Error {
   }
 }
 
-const OFFLINE = "Can't reach AnkitMart. Check your internet and try again.";
+export const OFFLINE = "Can't reach AnkitMart. Check your internet, or try again in a few minutes.";
 const FAILED = "Something went wrong. Please try again.";
 
 /** Turns anything a request can throw into an ApiProblem. */
@@ -66,7 +66,11 @@ export function createHttp(session: Session): KyInstance {
         async ({ request, response }) => {
           if (response.status !== 401 || !request.headers.has("Authorization")) return;
           const token = await session.refresh();
-          if (!token) return; // logged out: the 401 goes to the caller
+          if (!token) {
+            // The login couldn't be checked, so "please log in again" would be wrong.
+            if (session.status !== "out") throw new ApiProblem(0, "NETWORK", OFFLINE);
+            return; // logged out: the 401 goes to the caller
+          }
           const again = new Request(request);
           again.headers.set("Authorization", `Bearer ${token}`);
           return fetch(again);

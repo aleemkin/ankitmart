@@ -18,11 +18,16 @@ declare module "@tanstack/react-query" {
 
 export const queryClient = new QueryClient({
   defaultOptions: {
+    // By default a request made offline waits, silently, and is sent when the signal returns:
+    // an order or a deletion could go out after the person gave up. "always" makes it fail.
     queries: {
+      networkMode: "always",
+      refetchOnReconnect: true, // "always" would turn this off
       staleTime: 30_000,
       // Errors the customer can't fix by retrying (such as 404) are shown at once.
       retry: (count, error) => count < 2 && (error.status === 0 || error.status >= 500),
     },
+    mutations: { networkMode: "always" },
   },
   mutationCache: new MutationCache({
     onError: (error, _vars, _ctx, mutation) => {

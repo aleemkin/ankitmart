@@ -52,3 +52,10 @@ test.each([
   // Twice, since the strip repeats itself to scroll without a gap.
   expect(await screen.findAllByText(text)).toHaveLength(2);
 });
+
+test("an Express fee of 0 isn't shown as +₹0", async () => {
+  openPage("/", [{ path: "/", Component: ShopTicker }], {
+    "GET /settings/public": { ...settings, expressFee: 0 },
+  });
+  expect(await screen.findAllByText("Express delivery")).toHaveLength(2);
+});

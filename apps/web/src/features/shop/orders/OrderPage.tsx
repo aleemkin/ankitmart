@@ -1,12 +1,13 @@
 import { Clock, PackageX, PartyPopper, XCircle, Zap } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router";
-import { formatPaise } from "#shared";
+import { formatPaise, OPEN_STATUSES } from "#shared";
 import { Bill, BillRow } from "@/components/bill.tsx";
 import { Page, PageHeader, Panel } from "@/components/page.tsx";
 import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { formatAddress, formatDateTime, formatDay, formatPhone } from "@/lib/format.ts";
 import { PAYMENT_METHOD_LABEL, paymentStatusText } from "@/lib/labels.ts";
+import { istToday } from "@/lib/time.ts";
 import { CallShop } from "../CallShop.tsx";
 import { ProductImage } from "../catalog/ProductCard.tsx";
 import { CancelOrder } from "./CancelOrder.tsx";
@@ -21,7 +22,8 @@ export function OrderPage() {
   const query = useOrder(id);
   const justPlaced = (useLocation().state as { placed?: boolean } | null)?.placed;
 
-  if (query.error?.status === 404) {
+  // 400: the link was cut short, so its id isn't one.
+  if (query.error?.status === 404 || query.error?.status === 400) {
     return (
       <EmptyState
         icon={PackageX}
@@ -40,6 +42,13 @@ export function OrderPage() {
   if (!query.data) return <QueryState query={query} />;
   const order = query.data;
   const { address, delivery, payment } = order;
+  const open = OPEN_STATUSES.includes(order.status);
+  const late = open && (delivery.slot?.date ?? istToday(new Date(order.createdAt))) < istToday();
+  const cancelledBy = order.statusHistory.find((change) => change.status === "cancelled")?.by;
+  // These payment notices have their own call button, right where they ask to call.
+  const callInNotice =
+    payment.status === "rejected" ||
+    (payment.method === "upi" && payment.status === "pending" && order.status === "cancelled");
 
   return (
     <Page>
@@ -56,15 +65,18 @@ export function OrderPage() {
       />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="grid min-w-0 gap-4">
-          {justPlaced && (
+          {justPlaced && order.status === "placed" && (
             <Notice tone="success" icon={PartyPopper}>
               <strong>Your order is placed.</strong>{" "}
-              {order.upiLink ? "Please pay below to complete it." : "We'll keep you posted here."}
+              {order.upiLink
+                ? "Please pay below, or the shop may cancel it."
+                : "We'll keep you posted here."}
             </Notice>
           )}
           {order.status === "cancelled" && (
             <Notice tone="error" icon={XCircle}>
-              This order was cancelled{order.cancelReason ? `: ${order.cancelReason}` : "."}
+              {cancelledBy === "customer" ? "You" : "The shop"} cancelled this order
+              {order.cancelReason ? `: ${order.cancelReason}` : "."}
             </Notice>
           )}
           {order.upiLink && <UpiPayment order={order} link={order.upiLink} />}
@@ -74,7 +86,7 @@ export function OrderPage() {
             <OrderTimeline order={order} />
           </Panel>
 
-          <Panel title={`Items (${order.items.length})`}>
+          <Panel title={`Items (${order.items.reduce((sum, i) => sum + i.qty, 0)})`}>
             <ul className="grid gap-3">
               {order.items.map((item) => (
                 <li key={item.variantId} className="flex items-center gap-3">
@@ -111,6 +123,12 @@ export function OrderPage() {
                 </>
               )}
             </p>
+            {open && !delivery.slot && !late && <p className="mt-1 text-sm">As soon as possible</p>}
+            {late && (
+              <p className="mt-1 text-sm">
+                This order is late. Please call the shop if you need to know when it's coming.
+              </p>
+            )}
             <p className="mt-2 text-sm text-muted-foreground">
               {address.name} · {formatPhone(address.phone)}
               <br />
@@ -121,15 +139,27 @@ export function OrderPage() {
           <Panel title="Bill">
             <Bill amounts={order.amounts}>
               <BillRow label={PAYMENT_METHOD_LABEL[payment.method]}>
-                {paymentStatusText(payment)}
+                {paymentStatusText(order)}
               </BillRow>
               {payment.utr && <BillRow label="UTR number">{payment.utr}</BillRow>}
             </Bill>
           </Panel>
 
-          {/* A payment that wasn't found has its own call button, right where it says so. */}
-          {payment.status !== "rejected" && <CallShop />}
-          {order.canCancel && <CancelOrder order={order} />}
+          {!callInNotice && <CallShop />}
+          {order.canCancel && (
+            <div className="grid gap-2">
+              <CancelOrder order={order} />
+              <p className="text-center text-sm text-muted-foreground">
+                You can cancel until your order is packed.
+              </p>
+            </div>
+          )}
+          {open && !order.canCancel && (
+            <p className="text-sm text-muted-foreground">
+              Your order is packed, so it can't be cancelled here. Please call the shop if there's a
+              problem.
+            </p>
+          )}
         </aside>
       </div>
     </Page>

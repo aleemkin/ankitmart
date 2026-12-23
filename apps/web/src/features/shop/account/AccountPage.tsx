@@ -179,7 +179,7 @@ function DeleteAddress({ id, label }: { id: string; label: string }) {
         </Button>
       }
       title="Delete this address?"
-      description="Past orders keep their address."
+      description="Orders you've already placed keep this address."
       keep="Keep it"
       confirm="Delete"
       onConfirm={() => remove.mutateAsync(id)}

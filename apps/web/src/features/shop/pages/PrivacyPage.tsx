@@ -17,6 +17,10 @@ export function PrivacyPage() {
             <li>
               Your name, and the addresses you save, with the map pin you set, so we can deliver.
             </li>
+            <li>
+              If you tap Detect my location, your position is used only on your phone to find your
+              area. We don't save it.
+            </li>
             <li>Your orders, and for UPI payments the transaction reference (UTR) you send.</li>
             <li>In the Android app, a notification token, to tell you about your orders.</li>
           </ul>
@@ -26,7 +30,8 @@ export function PrivacyPage() {
           <p>
             Only to take, deliver and support your orders. We don't sell your data, show ads, or
             share it with anyone except the services that run the shop: Google Firebase sends the
-            login code and app notifications.
+            login code and app notifications. Cloudflare carries the traffic between you and us, and
+            OpenStreetMap provides the map, so it sees which area of the map you open.
           </p>
         </section>
         <section className="grid gap-2">
@@ -43,7 +48,8 @@ export function PrivacyPage() {
             You can delete your account in the app or at ankitmart.in/account/delete once every
             order is delivered or cancelled and no refund is waiting. We then delete your name,
             phone number, addresses and login straight away. Past orders stay for the shop's
-            accounts and tax records, without your personal details.
+            accounts and tax records, without your name, phone number or address. The pincode and
+            any UTR stay with the order.
           </p>
         </section>
         <section className="grid gap-2">

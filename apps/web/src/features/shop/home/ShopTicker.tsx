@@ -16,7 +16,11 @@ export function ShopTicker() {
   const pay = payBy(s);
   const items = [
     { icon: Truck, text: deliveryFeeText(s.deliveryFee) },
-    s.expressEnabled && { icon: Zap, text: `Express delivery +${formatPaise(s.expressFee)}` },
+    s.expressEnabled && {
+      icon: Zap,
+      text:
+        s.expressFee > 0 ? `Express delivery +${formatPaise(s.expressFee)}` : "Express delivery",
+    },
     pay && { icon: Wallet, text: `Pay by ${pay}` },
     { icon: CalendarClock, text: "Pick your delivery slot" },
     { icon: MapPinned, text: "See each step of your order" },

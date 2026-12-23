@@ -1,8 +1,10 @@
-import { screen, waitFor } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 import { AccountPage } from "@/features/shop/account/AccountPage.tsx";
 import { AddressFormPage } from "@/features/shop/account/AddressFormPage.tsx";
 import { RequireLogin } from "@/features/shop/auth/RequireLogin.tsx";
+import { deliveryLocation } from "@/features/shop/location/location.ts";
+import { OFFLINE } from "@/lib/api.ts";
 import { customerSession } from "@/lib/session.ts";
 import { openPage, order, refusal } from "./render.tsx";
 
@@ -59,6 +61,19 @@ test("logging out works while the phone is offline", async () => {
   }
 });
 
+test("offline, saving fails at once and says why, instead of being sent later", async () => {
+  const { user } = openAccount({});
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
+  vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")));
+  window.dispatchEvent(new Event("offline"));
+  try {
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText(OFFLINE)).toBeTruthy();
+  } finally {
+    window.dispatchEvent(new Event("online"));
+  }
+});
+
 test("a landmark can be removed from a saved address", async () => {
   customerSession.signIn({ accessToken: "token", expiresAt: "2030-01-01T00:00:00.000Z" });
   const id = "6b2a29014ea82c0bfb3e31b4";
@@ -87,4 +102,58 @@ test("a landmark can be removed from a saved address", async () => {
   await user.click(screen.getByRole("button", { name: "Save address" }));
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(JSON.parse(sent[0]?.body ?? "")).toMatchObject({ landmark: "" });
+});
+
+/** The form for a first address, with the delivery location already chosen. */
+function openNewAddress() {
+  customerSession.signIn({ accessToken: "token", expiresAt: "2030-01-01T00:00:00.000Z" });
+  deliveryLocation.set({ pincode: "400001", area: "Fort" });
+  return openPage(
+    "/account/addresses/new",
+    [
+      { path: "/account", element: <h1>Account</h1> },
+      { path: "/account/addresses/new", Component: AddressFormPage },
+    ],
+    {
+      "GET /me": { id: "6b2a29014ea82c0bfb3e31b3", name, phone },
+      "GET /addresses": { items: [] },
+      "GET /pincodes": {
+        items: [{ code: "400001", area: "Fort", pin: { lat: 18.9322, lng: 72.8347 } }],
+      },
+      "GET /pincodes/check/400001": { code: "400001", serviceable: true },
+      "POST /addresses": { ...order.address, id: "6b2a29014ea82c0bfb3e31b4", label: "Home" },
+    },
+  );
+}
+
+test("zooming the map doesn't place the pin; moving it does, from the chosen area", async () => {
+  const { user, sent } = openNewAddress();
+  await user.type(await screen.findByLabelText(/House/), "12 Marine Drive");
+  const zoomIn = await screen.findByRole("button", { name: "Zoom in" });
+  const map = zoomIn.closest(".leaflet-container") as HTMLElement;
+  await user.click(zoomIn);
+  // The map reports where it is once the zoom animation is over.
+  await waitFor(() => expect(map.querySelector(".leaflet-zoom-anim")).toBeTruthy());
+  await waitFor(() => expect(map.querySelector(".leaflet-zoom-anim")).toBeNull());
+  await user.click(screen.getByRole("button", { name: "Save address" }));
+  expect(await screen.findByText(/Move the map so the pin is on your door/)).toBeTruthy();
+  expect(sent).toEqual([]);
+
+  fireEvent.focus(map);
+  fireEvent.keyDown(map, { key: "ArrowRight", keyCode: 39 });
+  await waitFor(() => expect(screen.queryByText(/Move the map so/)).toBeNull());
+  await user.click(screen.getByRole("button", { name: "Save address" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  const { location } = JSON.parse(sent[0]?.body ?? "");
+  expect(location.lat).toBeCloseTo(18.9322, 3);
+  expect(location.lng).toBeCloseTo(72.8347, 2);
+});
+
+test("an address can be named 'Home 2'", async () => {
+  const { user } = openNewAddress();
+  await user.click(await screen.findByRole("button", { name: "Other" }));
+  await user.type(screen.getByLabelText("Name for this address"), "Home 2");
+  expect(screen.getByLabelText<HTMLInputElement>("Name for this address").value).toBe("Home 2");
+  expect(screen.getByRole("button", { name: "Other" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: "Home" }).getAttribute("aria-pressed")).toBe("false");
 });

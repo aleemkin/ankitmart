@@ -3,8 +3,9 @@ import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog.tsx";
 import { Page, PageHeader } from "@/components/page.tsx";
-import { Notice, PageSpinner, QueryState } from "@/components/states.tsx";
+import { LoadError, Notice, PageSpinner, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { OFFLINE } from "@/lib/api.ts";
 import { customerSession } from "@/lib/session.ts";
 import { useSessionStatus } from "@/lib/session-hooks.ts";
 import { useDeleteAccount, useDeletionStatus } from "./queries.ts";
@@ -24,7 +25,7 @@ export function DeleteAccountPage() {
           <li>Your name, phone number, saved addresses and login are deleted straight away.</li>
           <li>
             Your past orders stay in the shop's records for accounts and tax, without your name,
-            phone number or address.
+            phone number or address. The pincode and any UTR stay with the order.
           </li>
           <li>You can sign up again later with the same number, as a new customer.</li>
         </ul>
@@ -38,6 +39,9 @@ export function DeleteAccountPage() {
         </p>
       </section>
       {status === "checking" && <PageSpinner />}
+      {status === "unreachable" && (
+        <LoadError error={new Error(OFFLINE)} onRetry={() => void customerSession.refresh()} />
+      )}
       {status === "out" && (
         <Button size="lg" asChild>
           <Link to="/login?next=/account/delete">Log in to delete your account</Link>

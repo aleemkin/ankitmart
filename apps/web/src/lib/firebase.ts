@@ -27,12 +27,23 @@ function getFirebaseAuth(): Promise<Auth> {
   return authPromise;
 }
 
+async function loadFirebase() {
+  try {
+    const auth = await getFirebaseAuth();
+    return { auth, ...(await import("firebase/auth")) };
+  } catch {
+    // The download failed: forget it, so the next try downloads again. It fails without internet,
+    // but also when the site was updated while this page was open.
+    authPromise = undefined;
+    throw new Error("Can't connect. Check your internet and try again, or reload the page.");
+  }
+}
+
 let verifier: RecaptchaVerifier | undefined;
 
 /** Sends the OTP by SMS. `container` holds Firebase's invisible bot check. */
 export async function sendOtp(phone: string, container: HTMLElement): Promise<ConfirmationResult> {
-  const auth = await getFirebaseAuth();
-  const { RecaptchaVerifier, signInWithPhoneNumber } = await import("firebase/auth");
+  const { auth, RecaptchaVerifier, signInWithPhoneNumber } = await loadFirebase();
   verifier?.clear();
   verifier = new RecaptchaVerifier(auth, container, { size: "invisible" });
   try {

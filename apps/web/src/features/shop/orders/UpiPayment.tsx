@@ -5,6 +5,7 @@ import { formatPaise, type Order } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
 import { Step } from "../checkout/steps/Step.tsx";
+import { useSettings } from "../queries.ts";
 import { UtrForm } from "./UtrForm.tsx";
 
 /**
@@ -14,6 +15,7 @@ import { UtrForm } from "./UtrForm.tsx";
  */
 export function UpiPayment({ order, link }: { order: Order; link: string }) {
   const [showQr, setShowQr] = useState(false);
+  const upiId = useSettings().data?.upiVpa;
   const total = formatPaise(order.amounts.total);
 
   return (
@@ -26,12 +28,17 @@ export function UpiPayment({ order, link }: { order: Order; link: string }) {
           <span className="block text-sm font-semibold">Pay by UPI</span>
           <span className="tabular block text-4xl leading-tight font-extrabold">{total}</span>
         </h2>
-        <p className="mt-1 text-sm">Pay this exact amount, then send us the UTR number.</p>
+        <p className="mt-1 text-sm">
+          {order.status === "out_for_delivery"
+            ? "Pay now and send us the UTR number, or pay when your order arrives. Please don't pay twice."
+            : "Pay this exact amount, then send us the UTR number. Without it, we can't find your payment."}
+        </p>
       </div>
 
       <div className="grid gap-8 p-4 sm:p-6 md:grid-cols-2 md:items-start">
         <Step number={1} title="Pay the shop">
-          <Button asChild size="lg" className="sm:hidden">
+          {/* Kept on wide touch screens too: a tablet, or a phone held sideways. */}
+          <Button asChild size="lg" className="sm:pointer-fine:hidden">
             <a href={link}>
               <Smartphone className="size-5" aria-hidden />
               Open UPI app
@@ -64,6 +71,14 @@ export function UpiPayment({ order, link }: { order: Order; link: string }) {
               Scan with any UPI app, such as Google Pay, PhonePe or Paytm.
             </p>
           </div>
+          {upiId && (
+            <p className="text-sm text-muted-foreground">
+              Or pay {total} to this UPI ID in your app:
+              <span className="block font-semibold break-all text-foreground select-all">
+                {upiId}
+              </span>
+            </p>
+          )}
         </Step>
 
         <Step number={2} title="Send us the UTR number">

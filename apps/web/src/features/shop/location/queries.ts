@@ -15,6 +15,9 @@ export const useServedAreas = () =>
     queryFn: () => api.get<ServedAreaList>("/pincodes"),
     staleTime: 10 * 60_000,
     ...refreshOnReturn,
+    // Fails when offline instead of waiting, so the location dialog can say so.
+    networkMode: "always",
+    refetchOnReconnect: true,
   });
 
 /**
@@ -35,6 +38,6 @@ export function useForgetClosedArea(shopping: boolean): void {
   useEffect(() => {
     if (!shopping || !pincode || area?.serviceable !== false) return;
     deliveryLocation.set(null);
-    toast.info(`We don't deliver to ${pincode} any more. Please choose another location.`);
+    toast.info(`We're not delivering to ${pincode} right now. Please choose another location.`);
   }, [shopping, pincode, area]);
 }
