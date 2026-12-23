@@ -14,6 +14,9 @@ abstract final class Native {
   /// Changes the app's icon on the home screen. A change closes the app: see LauncherIcon.
   static Future<bool> showIcon(String look) => _call('showIcon', look);
 
+  /// Sets the splash screen for the next start. Only from Android 12.
+  static Future<bool> showSplash(String look) => _call('showSplash', look);
+
   static Future<bool> _call(String method, [Object? argument]) async {
     try {
       return await channel.invokeMethod<bool>(method, argument) ?? false;

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tool/make_icons.dart. The splash screen of each festival, up to Android 11. -->
+<resources>
+    <color name="ground_holi">#8F1679</color>
+    <style name="LaunchTheme.holi">
+        <item name="android:windowBackground">@drawable/launch_holi</item>
+        <item name="android:statusBarColor">@color/ground_holi</item>
+    </style>
+    <color name="ground_eid">#073C4A</color>
+    <style name="LaunchTheme.eid">
+        <item name="android:windowBackground">@drawable/launch_eid</item>
+        <item name="android:statusBarColor">@color/ground_eid</item>
+    </style>
+    <color name="ground_ganesh">#A52E14</color>
+    <style name="LaunchTheme.ganesh">
+        <item name="android:windowBackground">@drawable/launch_ganesh</item>
+        <item name="android:statusBarColor">@color/ground_ganesh</item>
+    </style>
+    <color name="ground_navratri">#441681</color>
+    <style name="LaunchTheme.navratri">
+        <item name="android:windowBackground">@drawable/launch_navratri</item>
+        <item name="android:statusBarColor">@color/ground_navratri</item>
+    </style>
+    <color name="ground_diwali">#511337</color>
+    <style name="LaunchTheme.diwali">
+        <item name="android:windowBackground">@drawable/launch_diwali</item>
+        <item name="android:statusBarColor">@color/ground_diwali</item>
+    </style>
+    <color name="ground_christmas">#0A4033</color>
+    <style name="LaunchTheme.christmas">
+        <item name="android:windowBackground">@drawable/launch_christmas</item>
+        <item name="android:statusBarColor">@color/ground_christmas</item>
+    </style>
+    <color name="ground_new_year">#0D1E45</color>
+    <style name="LaunchTheme.newYear">
+        <item name="android:windowBackground">@drawable/launch_new_year</item>
+        <item name="android:statusBarColor">@color/ground_new_year</item>
+    </style>
+</resources>

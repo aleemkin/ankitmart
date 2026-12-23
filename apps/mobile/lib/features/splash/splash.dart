@@ -3,14 +3,13 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/art/cart_mark.dart';
 import '../../core/theme/art/festival_art.dart';
 import '../../core/theme/look_controller.dart';
 
 /// The opening, over the app while its first page loads. It starts as Android's own splash screen
-/// looks (res/drawable/splash_mark.xml), so the two read as one: the cart drives off, the festival's
+/// looks (LaunchTheme and splash_mark.xml, or one splash_….png per festival), so the two read as one: the cart drives off, the festival's
 /// scene and the shop's name appear, and it fades into the shop.
 class Splash extends StatefulWidget {
   const Splash({super.key, required this.child});
@@ -77,7 +76,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
       child: Material(
-        color: const AppColors().primary,
+        color: look.ground,
         child: Stack(
           alignment: Alignment.center,
           children: [

@@ -11,7 +11,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 /** The app's one screen, and the few Android things no plugin does (lib/core/native.dart). */
-class MainActivity : FlutterActivity() {
+open class MainActivity : FlutterActivity() {
     /** Waiting for the answer to the notification question. Android can show only one at a time. */
     private val asking = mutableListOf<MethodChannel.Result>()
 
@@ -28,10 +28,32 @@ class MainActivity : FlutterActivity() {
                     "askNotifications" -> askNotifications(result)
                     "showIcon" ->
                         result.success(LauncherIcon.show(this, call.arguments as String))
+                    "showSplash" -> result.success(showSplash(call.arguments as String))
                     "moveToBack" -> result.success(moveTaskToBack(true))
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /**
+     * The splash screen for the next time the app opens. From Android 12 it can follow the look at
+     * once; before that it changes together with the launcher icon.
+     */
+    private fun showSplash(look: String): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        val theme =
+            when (look) {
+                "holi" -> R.style.LaunchTheme_holi
+                "eid" -> R.style.LaunchTheme_eid
+                "ganesh" -> R.style.LaunchTheme_ganesh
+                "navratri" -> R.style.LaunchTheme_navratri
+                "diwali" -> R.style.LaunchTheme_diwali
+                "christmas" -> R.style.LaunchTheme_christmas
+                "newYear" -> R.style.LaunchTheme_newYear
+                else -> R.style.LaunchTheme
+            }
+        splashScreen.setSplashScreenTheme(theme)
+        return true
     }
 
     /** The API sends every push message to this channel (apps/api/src/lib/firebase.ts). */

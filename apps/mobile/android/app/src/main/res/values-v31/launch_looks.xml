@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tool/make_icons.dart. The splash screen of each festival, from Android 12. -->
+<resources>
+    <style name="LaunchTheme.holi">
+        <item name="android:windowBackground">@color/ground_holi</item>
+        <item name="android:windowSplashScreenBackground">@color/ground_holi</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_holi</item>
+        <item name="android:statusBarColor">@color/ground_holi</item>
+    </style>
+    <style name="LaunchTheme.eid">
+        <item name="android:windowBackground">@color/ground_eid</item>
+        <item name="android:windowSplashScreenBackground">@color/ground_eid</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_eid</item>
+        <item name="android:statusBarColor">@color/ground_eid</item>
+    </style>
+    <style name="LaunchTheme.ganesh">
+        <item name="android:windowBackground">@color/ground_ganesh</item>
+        <item name="android:windowSplashScreenBackground">@color/ground_ganesh</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_ganesh</item>
+        <item name="android:statusBarColor">@color/ground_ganesh</item>
+    </style>
+    <style name="LaunchTheme.navratri">
+        <item name="android:windowBackground">@color/ground_navratri</item>
+        <item name="android:windowSplashScreenBackground">@color/ground_navratri</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_navratri</item>
+        <item name="android:statusBarColor">@color/ground_navratri</item>
+    </style>
+    <style name="LaunchTheme.diwali">
+        <item name="android:windowBackground">@color/ground_diwali</item>
+        <item name="android:windowSplashScreenBackground">@color/ground_diwali</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_diwali</item>
+        <item name="android:statusBarColor">@color/ground_diwali</item>
+    </style>
+    <style name="LaunchTheme.christmas">
+        <item name="android:windowBackground">@color/ground_christmas</item>
+        <item name="android:windowSplashScreenBackground">@color/ground_christmas</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_christmas</item>
+        <item name="android:statusBarColor">@color/ground_christmas</item>
+    </style>
+    <style name="LaunchTheme.newYear">
+        <item name="android:windowBackground">@color/ground_new_year</item>
+        <item name="android:windowSplashScreenBackground">@color/ground_new_year</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_new_year</item>
+        <item name="android:statusBarColor">@color/ground_new_year</item>
+    </style>
+</resources>

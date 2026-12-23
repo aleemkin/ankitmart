@@ -137,6 +137,11 @@ enum AppLook {
   final AppColors colors;
 
   bool get isFestival => this != classic;
+
+  /// The plain colour the opening starts with. Android draws that part (LaunchTheme in
+  /// res/values/launch_looks.xml), so run tool/make_icons.dart after changing it.
+  Color get ground =>
+      isFestival ? Color.lerp(colors.header.first, colors.header.last, 0.4)! : colors.primary;
 }
 
 /// A festival's days in the app: [from] is a few days early, when people shop for it, and [day] is

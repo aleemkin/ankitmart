@@ -37,6 +37,50 @@
                 <data android:scheme="ankitmart-dev"/>
             </intent-filter>
         </activity>
+        <!-- The same screen once for each festival, because Android takes the splash screen from the
+             activity that an icon opens. Keep their attributes the same as MainActivity's. -->
+        <activity android:name=".HoliActivity" android:exported="false" android:theme="@style/LaunchTheme.holi"
+            android:launchMode="singleTop" android:taskAffinity="" android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode">
+            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme"/>
+        </activity>
+        <activity android:name=".EidActivity" android:exported="false" android:theme="@style/LaunchTheme.eid"
+            android:launchMode="singleTop" android:taskAffinity="" android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode">
+            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme"/>
+        </activity>
+        <activity android:name=".GaneshActivity" android:exported="false" android:theme="@style/LaunchTheme.ganesh"
+            android:launchMode="singleTop" android:taskAffinity="" android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode">
+            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme"/>
+        </activity>
+        <activity android:name=".NavratriActivity" android:exported="false" android:theme="@style/LaunchTheme.navratri"
+            android:launchMode="singleTop" android:taskAffinity="" android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode">
+            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme"/>
+        </activity>
+        <activity android:name=".DiwaliActivity" android:exported="false" android:theme="@style/LaunchTheme.diwali"
+            android:launchMode="singleTop" android:taskAffinity="" android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode">
+            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme"/>
+        </activity>
+        <activity android:name=".ChristmasActivity" android:exported="false" android:theme="@style/LaunchTheme.christmas"
+            android:launchMode="singleTop" android:taskAffinity="" android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode">
+            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme"/>
+        </activity>
+        <activity android:name=".NewYearActivity" android:exported="false" android:theme="@style/LaunchTheme.newYear"
+            android:launchMode="singleTop" android:taskAffinity="" android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode">
+            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme"/>
+        </activity>
         <!-- The app's icons on the home screen, one for each look (AppLook in festivals.dart). Only one
              is switched on at a time: see LauncherIcon.kt. Never remove or rename one that was
              released: a phone that shows it would lose the app's icon. -->
@@ -47,49 +91,49 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".Icon_holi" android:targetActivity=".MainActivity"
+        <activity-alias android:name=".Icon_holi" android:targetActivity=".HoliActivity"
             android:icon="@mipmap/ic_holi" android:enabled="false" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".Icon_eid" android:targetActivity=".MainActivity"
+        <activity-alias android:name=".Icon_eid" android:targetActivity=".EidActivity"
             android:icon="@mipmap/ic_eid" android:enabled="false" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".Icon_ganesh" android:targetActivity=".MainActivity"
+        <activity-alias android:name=".Icon_ganesh" android:targetActivity=".GaneshActivity"
             android:icon="@mipmap/ic_ganesh" android:enabled="false" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".Icon_navratri" android:targetActivity=".MainActivity"
+        <activity-alias android:name=".Icon_navratri" android:targetActivity=".NavratriActivity"
             android:icon="@mipmap/ic_navratri" android:enabled="false" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".Icon_diwali" android:targetActivity=".MainActivity"
+        <activity-alias android:name=".Icon_diwali" android:targetActivity=".DiwaliActivity"
             android:icon="@mipmap/ic_diwali" android:enabled="false" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".Icon_christmas" android:targetActivity=".MainActivity"
+        <activity-alias android:name=".Icon_christmas" android:targetActivity=".ChristmasActivity"
             android:icon="@mipmap/ic_christmas" android:enabled="false" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".Icon_newYear" android:targetActivity=".MainActivity"
+        <activity-alias android:name=".Icon_newYear" android:targetActivity=".NewYearActivity"
             android:icon="@mipmap/ic_new_year" android:enabled="false" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

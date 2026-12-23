@@ -3,10 +3,11 @@ import 'dart:ui' as ui;
 
 import 'package:ankitmart/core/theme/art/cart_mark.dart';
 import 'package:ankitmart/core/theme/festivals.dart';
+import 'package:ankitmart/features/splash/splash.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Draws the launcher icon of every festival into android/app/src/main/res, with the same cart as
+/// Draws the launcher icon and the splash screen of every festival into android/app/src/main/res, with the same cart as
 /// in the app. Run it after changing a festival's drawings or colours:
 ///
 ///     flutter test tool/make_icons.dart
@@ -15,7 +16,17 @@ import 'package:flutter_test/flutter_test.dart';
 /// seen, so everything that matters stays inside it.
 void main() => testWidgets('make icons', (tester) async {
   await tester.runAsync(() async {
-    for (final look in AppLook.values.where((look) => look.isFestival)) {
+    final looks = AppLook.values.where((look) => look.isFestival).toList();
+    await _write('values/launch_looks.xml', _themesXml(looks));
+    await _write('values-v31/launch_looks.xml', _themes31Xml(looks));
+    for (final look in looks) {
+      await _write('drawable/launch_${_snake(look.name)}.xml', _launchXml(look));
+      await _save(
+        'drawable-xxhdpi/splash_${_snake(look.name)}.png',
+        864,
+        288,
+        (c) => _splash(c, look),
+      );
       final name = 'ic_${_snake(look.name)}';
       await _write('drawable/${name}_background.xml', _backXml(look));
       await _write('mipmap-anydpi-v26/$name.xml', _iconXml(name));
@@ -90,6 +101,65 @@ String _hex(Color color) =>
 
 Future<void> _write(String path, String text) =>
     File('android/app/src/main/res/$path').writeAsString(text);
+
+/// The first picture of lib/features/splash/splash.dart: the cart in the middle of 288.
+void _splash(Canvas canvas, AppLook look) {
+  final mark = CartMark(look: look, width: Splash.cart);
+  canvas
+    ..save()
+    ..translate((288 - mark.width) / 2, (288 - mark.height) / 2);
+  CartPainter(
+    look,
+    const AlwaysStoppedAnimation(0),
+    onDark: true,
+  ).paint(canvas, Size(mark.width, mark.height));
+  canvas.restore();
+}
+
+/// Up to Android 11 the splash is the window's background.
+String _themesXml(List<AppLook> looks) =>
+    '''
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tool/make_icons.dart. The splash screen of each festival, up to Android 11. -->
+<resources>
+${[for (final look in looks) '''
+    <color name="ground_${_snake(look.name)}">${_hex(look.ground)}</color>
+    <style name="LaunchTheme.${look.name}">
+        <item name="android:windowBackground">@drawable/launch_${_snake(look.name)}</item>
+        <item name="android:statusBarColor">@color/ground_${_snake(look.name)}</item>
+    </style>
+'''].join()}</resources>
+''';
+
+/// Android 12 and later draw it themselves, from a colour and a picture.
+String _themes31Xml(List<AppLook> looks) =>
+    '''
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tool/make_icons.dart. The splash screen of each festival, from Android 12. -->
+<resources>
+${[for (final look in looks) '''
+    <style name="LaunchTheme.${look.name}">
+        <item name="android:windowBackground">@color/ground_${_snake(look.name)}</item>
+        <item name="android:windowSplashScreenBackground">@color/ground_${_snake(look.name)}</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_${_snake(look.name)}</item>
+        <item name="android:statusBarColor">@color/ground_${_snake(look.name)}</item>
+    </style>
+'''].join()}</resources>
+''';
+
+String _launchXml(AppLook look) =>
+    '''
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tool/make_icons.dart. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/ground_${_snake(look.name)}" />
+    <item
+        android:width="288dp"
+        android:height="288dp"
+        android:drawable="@drawable/splash_${_snake(look.name)}"
+        android:gravity="center" />
+</layer-list>
+''';
 
 String _snake(String name) =>
     name.replaceAllMapped(RegExp('[A-Z]'), (match) => '_${match[0]!.toLowerCase()}');
