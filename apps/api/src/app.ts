@@ -9,6 +9,9 @@ import { buildOpenApiDocument } from "./lib/openapi.ts";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.ts";
 import { routes } from "./routes.ts";
 
+/** Without the query: a search can hold a customer's name or phone, which must not stay in logs. */
+const pathOf = (url = "") => url.split("?")[0];
+
 export function createApp(): Express {
   const app = express();
 
@@ -24,13 +27,13 @@ export function createApp(): Express {
         req: (req: { id: unknown; method: string; url: string }) => ({
           id: req.id,
           method: req.method,
-          url: req.url,
+          url: pathOf(req.url),
         }),
         res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
       },
       customSuccessMessage: (req, res, responseTime) =>
-        `${req.method} ${req.url} → ${res.statusCode} (${Math.round(responseTime)} ms)`,
-      customErrorMessage: (req, res) => `${req.method} ${req.url} → ${res.statusCode}`,
+        `${req.method} ${pathOf(req.url)} → ${res.statusCode} (${Math.round(responseTime)} ms)`,
+      customErrorMessage: (req, res) => `${req.method} ${pathOf(req.url)} → ${res.statusCode}`,
       customLogLevel: (_req, res, err) => {
         if (err || res.statusCode >= 500) return "error";
         return res.statusCode >= 400 ? "warn" : "info";
