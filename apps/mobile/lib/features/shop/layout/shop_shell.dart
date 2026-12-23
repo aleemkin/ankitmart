@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../../core/delivery_location.dart';
+import '../account/account_page.dart';
+import '../cart/cart_bar.dart';
+import '../home/categories_page.dart';
+import '../home/home_page.dart';
+import '../location/location_page.dart';
+import '../orders/orders_page.dart';
+
+enum ShopTab {
+  home('Home', Icons.home_outlined, Icons.home_rounded),
+  categories('Categories', Icons.grid_view_outlined, Icons.grid_view_rounded),
+  orders('Orders', Icons.receipt_long_outlined, Icons.receipt_long_rounded),
+  account('Account', Icons.person_outline_rounded, Icons.person_rounded);
+
+  const ShopTab(this.label, this.icon, this.selectedIcon);
+  final String label;
+  final IconData icon, selectedIcon;
+}
+
+/// The shop's four tabs. Shopping needs a delivery location, so the first two ask for it until one
+/// is set; orders and the account open without one.
+class ShopShell extends StatelessWidget {
+  const ShopShell({super.key});
+
+  static final tab = ShopTab.home.obs;
+
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    final current = tab.value;
+    final located = DeliveryLocation.to.area.value != null;
+    final shopping = current == ShopTab.home || current == ShopTab.categories;
+    return PopScope(
+      canPop: current == ShopTab.home,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) tab.value = ShopTab.home;
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: current.index,
+          children: [
+            located ? const HomePage() : const LocationPage(welcome: true),
+            located ? const CategoriesPage() : const LocationPage(welcome: true),
+            const OrdersPage(),
+            const AccountPage(),
+          ],
+        ),
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (shopping && located) const CartBar(),
+            NavigationBar(
+              height: 66,
+              selectedIndex: current.index,
+              onDestinationSelected: (index) => tab.value = ShopTab.values[index],
+              destinations: [
+                for (final tab in ShopTab.values)
+                  NavigationDestination(
+                    icon: Icon(tab.icon),
+                    selectedIcon: Icon(tab.selectedIcon),
+                    label: tab.label,
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  });
+}

@@ -18,6 +18,7 @@
     "db:seed": "pnpm --filter @ankitmart/seed seed",
     "admin:set": "pnpm --filter @ankitmart/api admin:set",
     "emulators": "pnpm dlx firebase-tools@15.40.0 emulators:start --only auth --project demo-ankitmart",
+    "gen:dart": "apps/mobile/tool/gen-api.sh",
     "gen:openapi": "pnpm --filter @ankitmart/api gen:openapi"
   },
   "devDependencies": {

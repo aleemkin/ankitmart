@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/*.md", "!apps/api/openapi.json"]
+    "includes": ["**", "!**/*.md", "!apps/api/openapi.json", "!apps/mobile"]
   },
   "formatter": {
     "enabled": true,

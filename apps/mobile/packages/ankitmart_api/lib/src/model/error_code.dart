@@ -1,0 +1,64 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+
+// ignore_for_file: unused_element
+import 'package:json_annotation/json_annotation.dart';
+
+enum ErrorCode {
+  @JsonValue(r'BAD_REQUEST')
+  BAD_REQUEST(r'BAD_REQUEST'),
+  @JsonValue(r'VALIDATION_FAILED')
+  VALIDATION_FAILED(r'VALIDATION_FAILED'),
+  @JsonValue(r'INVALID_JSON')
+  INVALID_JSON(r'INVALID_JSON'),
+  @JsonValue(r'PAYLOAD_TOO_LARGE')
+  PAYLOAD_TOO_LARGE(r'PAYLOAD_TOO_LARGE'),
+  @JsonValue(r'RATE_LIMITED')
+  RATE_LIMITED(r'RATE_LIMITED'),
+  @JsonValue(r'NOT_FOUND')
+  NOT_FOUND(r'NOT_FOUND'),
+  @JsonValue(r'CONFLICT')
+  CONFLICT(r'CONFLICT'),
+  @JsonValue(r'INTERNAL')
+  INTERNAL(r'INTERNAL'),
+  @JsonValue(r'UNAUTHORIZED')
+  UNAUTHORIZED(r'UNAUTHORIZED'),
+  @JsonValue(r'FORBIDDEN')
+  FORBIDDEN(r'FORBIDDEN'),
+  @JsonValue(r'ACCOUNT_BLOCKED')
+  ACCOUNT_BLOCKED(r'ACCOUNT_BLOCKED'),
+  @JsonValue(r'STORE_CLOSED')
+  STORE_CLOSED(r'STORE_CLOSED'),
+  @JsonValue(r'PINCODE_NOT_SERVED')
+  PINCODE_NOT_SERVED(r'PINCODE_NOT_SERVED'),
+  @JsonValue(r'ITEM_UNAVAILABLE')
+  ITEM_UNAVAILABLE(r'ITEM_UNAVAILABLE'),
+  @JsonValue(r'OUT_OF_STOCK')
+  OUT_OF_STOCK(r'OUT_OF_STOCK'),
+  @JsonValue(r'BELOW_MIN_ORDER')
+  BELOW_MIN_ORDER(r'BELOW_MIN_ORDER'),
+  @JsonValue(r'SLOT_UNAVAILABLE')
+  SLOT_UNAVAILABLE(r'SLOT_UNAVAILABLE'),
+  @JsonValue(r'EXPRESS_UNAVAILABLE')
+  EXPRESS_UNAVAILABLE(r'EXPRESS_UNAVAILABLE'),
+  @JsonValue(r'PAYMENT_METHOD_UNAVAILABLE')
+  PAYMENT_METHOD_UNAVAILABLE(r'PAYMENT_METHOD_UNAVAILABLE'),
+  @JsonValue(r'INVALID_STATE')
+  INVALID_STATE(r'INVALID_STATE'),
+  @JsonValue(r'UTR_ALREADY_USED')
+  UTR_ALREADY_USED(r'UTR_ALREADY_USED'),
+  @JsonValue(r'ACCOUNT_DELETION_BLOCKED')
+  ACCOUNT_DELETION_BLOCKED(r'ACCOUNT_DELETION_BLOCKED'),
+  @JsonValue(r'SHARING_ELSEWHERE')
+  SHARING_ELSEWHERE(r'SHARING_ELSEWHERE'),
+  @JsonValue(r'unknown_default_open_api')
+  unknownDefaultOpenApi(r'unknown_default_open_api');
+
+  const ErrorCode(this.value);
+
+  final String value;
+
+  @override
+  String toString() => value;
+}
