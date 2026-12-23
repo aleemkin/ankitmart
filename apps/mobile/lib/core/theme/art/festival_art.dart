@@ -4,11 +4,13 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 
 import '../festivals.dart';
+import 'christmas_art.dart';
 import 'diwali_art.dart';
 import 'eid_art.dart';
 import 'ganesh_art.dart';
 import 'holi_art.dart';
 import 'navratri_art.dart';
+import 'new_year_art.dart';
 
 /// Where a header's art goes. [top] is the status bar's height and [ground] the part at the bottom
 /// that the child covers, so [h] is the line that lamps and arches stand on. The unit [u] makes the
@@ -44,6 +46,8 @@ abstract class FestivalArt {
     AppLook.ganesh => const GaneshArt(),
     AppLook.navratri => const NavratriArt(),
     AppLook.diwali => const DiwaliArt(),
+    AppLook.christmas => const ChristmasArt(),
+    AppLook.newYear => const NewYearArt(),
   };
 }
 

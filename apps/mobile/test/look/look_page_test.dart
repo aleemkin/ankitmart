@@ -31,7 +31,7 @@ void main() {
   });
 
   testWidgets('a tap changes the whole app, pages below too, and is remembered', (tester) async {
-    await _start(DateTime.utc(2026, 12, 23));
+    await _start(DateTime.utc(2027, 6, 1));
     late Color below;
     await pumpPage(
       tester,
@@ -64,10 +64,10 @@ void main() {
   });
 
   testWidgets('fits a small phone with large text', (tester) async {
-    await _start(DateTime.utc(2026, 12, 23));
+    await _start(DateTime.utc(2027, 6, 1));
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await pumpPage(tester, const LookPage(), size: const Size(360, 1300));
+    await pumpPage(tester, const LookPage(), size: const Size(360, 1700));
     await tester.pump(const Duration(seconds: 1));
     expect(tester.takeException(), isNull);
     expect(find.text('Diwali'), findsOneWidget);

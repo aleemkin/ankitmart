@@ -41,20 +41,34 @@ void main() {
     }
   });
 
-  test('festivals are in order, never overlap, and contain their main day', () {
-    DateTime? before;
-    for (final days in festivalCalendar) {
-      if (before != null) expect(days.from.isAfter(before), isTrue, reason: '${days.from}');
-      expect(days.day.isBefore(days.from) || days.day.isAfter(days.to), isFalse);
-      before = days.to;
+  test('Christmas goes straight over into New Year', () {
+    for (final year in [2026, 2027, 2040]) {
+      expect(lookFor(DateTime.utc(year, 12, 17)), AppLook.classic);
+      expect(lookFor(DateTime.utc(year, 12, 18)), AppLook.christmas);
+      expect(lookFor(DateTime.utc(year, 12, 26)), AppLook.christmas);
+      expect(lookFor(DateTime.utc(year, 12, 27)), AppLook.newYear);
+      expect(lookFor(DateTime.utc(year + 1, 1, 2)), AppLook.newYear);
+      expect(lookFor(DateTime.utc(year + 1, 1, 3)), AppLook.classic);
     }
   });
 
-  test('knows the next festival, and is classic after the last', () {
-    expect(nextFestival(DateTime(2026, 12, 23))!.look, AppLook.eid);
-    expect(nextFestival(DateTime(2027, 3, 10))!.look, AppLook.holi);
-    expect(nextFestival(DateTime(2027, 11, 1))!.day, DateTime.utc(2028, 2, 26));
-    expect(nextFestival(DateTime(2029, 11, 1)), isNull);
+  test('festivals are in order, never overlap, and contain their main day', () {
+    for (final year in [2026, 2027, 2028, 2029, 2030]) {
+      DateTime? before;
+      for (final days in festivalsAround(year)) {
+        if (before != null) expect(days.from.isAfter(before), isTrue, reason: '${days.from}');
+        expect(days.day.isBefore(days.from) || days.day.isAfter(days.to), isFalse);
+        before = days.to;
+      }
+    }
+  });
+
+  test('knows the next festival, also after the moon calendar ends', () {
+    expect(nextFestival(DateTime(2026, 12, 23)).look, AppLook.newYear);
+    expect(nextFestival(DateTime(2026, 12, 28)).look, AppLook.eid);
+    expect(nextFestival(DateTime(2027, 3, 10)).look, AppLook.holi);
+    expect(nextFestival(DateTime(2027, 11, 1)).day, DateTime.utc(2027, 12, 25));
+    expect(nextFestival(DateTime(2031, 3, 1)).day, DateTime.utc(2031, 12, 25));
     expect(lookFor(DateTime(2030, 3, 20)), AppLook.classic);
   });
 }

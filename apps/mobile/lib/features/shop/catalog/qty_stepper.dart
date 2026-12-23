@@ -42,8 +42,7 @@ class QtyStepper extends StatelessWidget {
       : CompactStepper(variantId: variantId, name: name, max: max, expanded: true);
 }
 
-/// The small control on cards: a + that opens to the left into − 2 +. The + stays where it is, so
-/// tapping it again adds another.
+/// The small control on cards: "Add", which opens to the left into − 2 +.
 class CompactStepper extends StatelessWidget {
   const CompactStepper({
     super.key,
@@ -59,66 +58,100 @@ class CompactStepper extends StatelessWidget {
   final bool expanded;
   final VoidCallback? onAdd;
 
+  /// The box is drawn low in a taller area that can be tapped, so it can be small and still easy to
+  /// hit.
+  static const _box = EdgeInsets.only(top: 13, bottom: 2, left: 2, right: 2);
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final still = MediaQuery.disableAnimationsOf(context);
-    final time = still ? Duration.zero : const Duration(milliseconds: 220);
-    final opened = expanded
+    final time = still ? Duration.zero : const Duration(milliseconds: 200);
+    final inside = expanded
         ? Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _Step.less(variantId, name, width: 36),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 22),
-                child: Center(widthFactor: 1, child: _Count(variantId, name)),
+              _Step.less(variantId, name, width: 33, box: _box, size: 17),
+              Padding(
+                padding: EdgeInsets.only(top: _box.top, bottom: _box.bottom),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 18),
+                  child: Center(widthFactor: 1, child: _Count(variantId, name, size: 13)),
+                ),
               ),
+              _Step.more(variantId, name, max, width: 33, box: _box, size: 17),
             ],
           )
-        : const SizedBox(height: _Step.height);
-    return Stack(
-      children: [
-        // Drawn smaller than what can be tapped.
-        Positioned.fill(
-          top: 4,
-          bottom: 4,
-          left: 2,
-          right: 2,
-          child: AnimatedContainer(
-            duration: time,
-            decoration: BoxDecoration(
-              color: expanded ? c.primary : c.card,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: c.primary, width: 1.5),
+        : _Add(name: name, onTap: onAdd ?? () {});
+    return SizedBox(
+      height: _Step.height,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            top: _box.top,
+            bottom: _box.bottom,
+            left: _box.left,
+            right: _box.right,
+            child: AnimatedContainer(
+              duration: time,
+              decoration: BoxDecoration(
+                color: expanded ? c.primary : c.card,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: c.primary, width: 1.2),
+              ),
+            ),
+          ),
+          if (still)
+            inside
+          else
+            AnimatedSize(
+              duration: time,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.centerRight,
+              child: inside,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Add extends StatelessWidget {
+  const _Add({required this.name, required this.onTap});
+  final String name;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    label: 'Add $name to cart',
+    onTap: onTap,
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        height: _Step.height,
+        child: Padding(
+          padding: CompactStepper._box + const EdgeInsets.symmetric(horizontal: 11),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              'Add',
+              textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.2,
+                fontWeight: FontWeight.w800,
+                color: context.colors.primary,
+              ),
             ),
           ),
         ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (still)
-              opened
-            else
-              AnimatedSize(
-                duration: time,
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.centerRight,
-                child: opened,
-              ),
-            if (expanded)
-              _Step.more(variantId, name, max, width: 38)
-            else
-              _Step(
-                icon: Icons.add_rounded,
-                label: 'Add $name to cart',
-                color: c.primary,
-                onTap: onAdd ?? () {},
-              ),
-          ],
-        ),
-      ],
-    );
-  }
+      ),
+    ),
+  );
 }
 
 /// How many are in the cart.
@@ -156,9 +189,19 @@ class _Step extends StatelessWidget {
     required this.onTap,
     this.color,
     this.width = 44,
+    this.box = EdgeInsets.zero,
+    this.size = 21,
   });
 
-  static Widget less(String variantId, String name, {double width = 44}) => _Step(
+  static Widget less(
+    String variantId,
+    String name, {
+    double width = 44,
+    EdgeInsets box = EdgeInsets.zero,
+    double size = 21,
+  }) => _Step(
+    box: box,
+    size: size,
     icon: Icons.remove_rounded,
     label: 'Remove one $name',
     width: width,
@@ -169,7 +212,14 @@ class _Step extends StatelessWidget {
   );
 
   /// At the limit it looks switched off, but a tap still says why it can't go up.
-  static Widget more(String variantId, String name, int? max, {double width = 44}) => Obx(() {
+  static Widget more(
+    String variantId,
+    String name,
+    int? max, {
+    double width = 44,
+    EdgeInsets box = EdgeInsets.zero,
+    double size = 21,
+  }) => Obx(() {
     final stock = max ?? Cart.maxQty;
     final atLimit = Cart.to.qtyOf(variantId) >= min(stock, Cart.maxQty);
     return Builder(
@@ -177,6 +227,8 @@ class _Step extends StatelessWidget {
         icon: Icons.add_rounded,
         label: 'Add one more $name',
         width: width,
+        box: box,
+        size: size,
         color: context.colors.onPrimary.withValues(alpha: atLimit ? 0.45 : 1),
         onTap: () {
           if (atLimit) {
@@ -202,6 +254,10 @@ class _Step extends StatelessWidget {
   final Color? color;
   final double width;
 
+  /// Where the icon stands in the area that can be tapped.
+  final EdgeInsets box;
+  final double size;
+
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
@@ -215,7 +271,10 @@ class _Step extends StatelessWidget {
         child: SizedBox(
           width: width,
           height: height,
-          child: Icon(icon, size: 21, color: color ?? context.colors.onPrimary),
+          child: Padding(
+            padding: EdgeInsets.only(top: box.top, bottom: box.bottom),
+            child: Icon(icon, size: size, color: color ?? context.colors.onPrimary),
+          ),
         ),
       ),
     ),

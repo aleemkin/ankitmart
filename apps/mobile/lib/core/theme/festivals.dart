@@ -2,7 +2,7 @@ import 'package:flutter/painting.dart';
 
 import 'app_colors.dart';
 
-/// The looks the app can wear: its own, and one for each of five Indian festivals.
+/// The looks the app can wear: its own, and one for each festival.
 enum AppLook {
   classic('Classic', '', AppColors()),
 
@@ -91,6 +91,41 @@ enum AppLook {
       tile: Color(0xFFF9F0E1),
       border: Color(0xFFF0E0C8),
     ),
+  ),
+
+  // A pine forest at night, with holly red for buttons, so it's far from the classic green.
+  christmas(
+    'Christmas',
+    'Merry Christmas',
+    AppColors(
+      background: Color(0xFFF7FAF8),
+      primary: Color(0xFFB01E2E),
+      soft: Color(0xFFFCE8E8),
+      onSoft: Color(0xFF861522),
+      header: [Color(0xFF08332A), Color(0xFF0E5440)],
+      accent: Color(0xFFF2C14E),
+      onAccent: Color(0xFF3A2500),
+      tile: Color(0xFFEEF4F0),
+      border: Color(0xFFDCE7E0),
+    ),
+  ),
+
+  // Midnight blue, with champagne.
+  newYear(
+    'New Year',
+    'Happy New Year',
+    AppColors(
+      background: Color(0xFFF8F9FD),
+      primary: Color(0xFF1D3F8F),
+      soft: Color(0xFFE4EBFB),
+      onSoft: Color(0xFF16326F),
+      header: [Color(0xFF080F2B), Color(0xFF14356B)],
+      onHeader: Color(0xFFFFF9EA),
+      accent: Color(0xFFF0CE7A),
+      onAccent: Color(0xFF2E2205),
+      tile: Color(0xFFEEF1F8),
+      border: Color(0xFFDCE2F0),
+    ),
   );
 
   const AppLook(this.label, this.greeting, this.colors);
@@ -112,14 +147,23 @@ class FestivalDays {
       day = DateTime.utc(year, day.$1, day.$2),
       to = DateTime.utc(year, to.$1, to.$2);
 
+  FestivalDays._christmas(int year) : this._(AppLook.christmas, year, (12, 18), (12, 25), (12, 26));
+
+  /// The one that begins [year], from the last days of the year before.
+  FestivalDays._newYear(int year)
+    : look = AppLook.newYear,
+      from = DateTime.utc(year - 1, 12, 27),
+      day = DateTime.utc(year),
+      to = DateTime.utc(year, 1, 2);
+
   final AppLook look;
   final DateTime from, day, to;
 }
 
-/// Written as (month, day), in order and never overlapping. The dates follow the moon, so they
-/// can't be worked out here: add the next years before 2029 ends. After the last one the app is
-/// simply classic.
-final festivalCalendar = [
+/// The festivals that follow the moon, written as (month, day), in order and never overlapping.
+/// Their dates can't be worked out here: add the next years before 2029 ends. After that only
+/// Christmas and New Year, which have the same date every year, still come.
+final moonFestivals = [
   FestivalDays._(AppLook.eid, 2027, (3, 6), (3, 10), (3, 11)),
   FestivalDays._(AppLook.holi, 2027, (3, 17), (3, 22), (3, 23)),
   FestivalDays._(AppLook.ganesh, 2027, (8, 31), (9, 4), (9, 14)),
@@ -139,22 +183,28 @@ final festivalCalendar = [
   FestivalDays._(AppLook.diwali, 2029, (10, 26), (11, 5), (11, 7)),
 ];
 
+/// All festivals from the year before [year] to the year after, in order.
+List<FestivalDays> festivalsAround(int year) => [
+  ...moonFestivals.where((days) => (days.from.year - year).abs() <= 1),
+  for (var y = year - 1; y <= year + 1; y++) ...[
+    FestivalDays._newYear(y),
+    FestivalDays._christmas(y),
+  ],
+]..sort((a, b) => a.from.compareTo(b.from));
+
 /// The look for a day in India: a festival's while its days last, otherwise [AppLook.classic].
 AppLook lookFor(DateTime indiaDate) {
   final date = _dateOnly(indiaDate);
-  for (final days in festivalCalendar) {
+  for (final days in festivalsAround(date.year)) {
     if (!date.isBefore(days.from) && !date.isAfter(days.to)) return days.look;
   }
   return AppLook.classic;
 }
 
-/// The next festival whose look hasn't started yet, or null after the calendar's last one.
-FestivalDays? nextFestival(DateTime indiaDate) {
+/// The next festival whose look hasn't started yet.
+FestivalDays nextFestival(DateTime indiaDate) {
   final date = _dateOnly(indiaDate);
-  for (final days in festivalCalendar) {
-    if (days.from.isAfter(date)) return days;
-  }
-  return null;
+  return festivalsAround(date.year).firstWhere((days) => days.from.isAfter(date));
 }
 
 DateTime _dateOnly(DateTime date) => DateTime.utc(date.year, date.month, date.day);

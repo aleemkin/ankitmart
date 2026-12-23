@@ -75,6 +75,14 @@ class _GreetingState extends State<Greeting> with SingleTickerProviderStateMixin
     const [Color(0xFFFFFFFF), Color(0xFFFFB6D6), Color(0xFFFFD88A)],
     across: true,
   ),
+  AppLook.christmas => (
+    const [Color(0xFFFFFFFF), Color(0xFFF3FAFF), Color(0xFFFFC9C4)],
+    across: false,
+  ),
+  AppLook.newYear => (
+    const [Color(0xFFFFE9B0), Color(0xFFFFFFFF), Color(0xFFF7CE74)],
+    across: true,
+  ),
   _ => (const [Color(0xFFFFF7D0), Color(0xFFFFD25E), Color(0xFFFFAF45)], across: false),
 };
 

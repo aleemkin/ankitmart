@@ -88,7 +88,7 @@ class _FollowCard extends StatelessWidget {
                   Text(
                     [
                       'Today: ${looks.today.label}',
-                      if (next != null) 'Next: ${next.look.label}, ${_date(next)}',
+                      'Next: ${next.look.label}, ${_date(next)}',
                     ].join('\n'),
                     style: TextStyle(color: c.ink, fontWeight: FontWeight.w600, height: 1.5),
                   ),

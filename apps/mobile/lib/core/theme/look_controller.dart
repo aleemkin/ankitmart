@@ -26,8 +26,8 @@ class LookController extends GetxService {
   /// What the festival calendar says for today.
   AppLook get today => lookFor(toIndia(_now()));
 
-  /// The festival after that, or null when the calendar has no more.
-  FestivalDays? get next => nextFestival(toIndia(_now()));
+  /// The festival after that.
+  FestivalDays get next => nextFestival(toIndia(_now()));
 
   @override
   void onInit() {

@@ -77,7 +77,7 @@ docs/        requirements, tech stack and deployment
 
 `apps/mobile/lib`:
 
-- `core/`: what every page shares: the API client (`api.dart`), logins, the cart, push messages, common widgets. `core/theme/` holds the colours and the five festival themes; add each year's festival dates in `festivals.dart`.
+- `core/`: what every page shares: the API client (`api.dart`), logins, the cart, push messages, common widgets. `core/theme/` holds the colours and the festival themes; add each year's moon festival dates in `festivals.dart`.
 - `features/shop/…` and `features/admin/…`: one folder per feature, each page with its controller.
 - `go.dart`: every way to open a page. `packages/ankitmart_api` is generated: don't edit it.
 

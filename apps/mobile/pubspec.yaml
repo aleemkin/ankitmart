@@ -89,3 +89,7 @@ flutter:
       fonts: [{ asset: assets/fonts/greetings/navratri.ttf }]
     - family: Greeting-diwali
       fonts: [{ asset: assets/fonts/greetings/diwali.ttf }]
+    - family: Greeting-christmas
+      fonts: [{ asset: assets/fonts/greetings/christmas.ttf }]
+    - family: Greeting-newYear
+      fonts: [{ asset: assets/fonts/greetings/newYear.ttf }]
