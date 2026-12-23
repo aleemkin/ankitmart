@@ -24,8 +24,8 @@ export function PrivacyPage() {
             <li>Your orders, and for UPI payments the transaction reference (UTR) you send.</li>
             <li>In the Android app, a notification token, to tell you about your orders.</li>
             <li>
-              In the Android app, crash reports: what went wrong and the phone's model, so we can fix
-              it.
+              In the Android app, crash reports: what went wrong and the phone's model, so we can
+              fix it.
             </li>
           </ul>
         </section>

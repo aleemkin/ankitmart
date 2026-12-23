@@ -79,6 +79,9 @@ What the app is built with, and what is left out on purpose. What it does is in 
 | Maps | `flutter_map` + OpenStreetMap tiles (set `userAgentPackageName`, as OSM's tile policy asks) |
 | Location | `geolocator` (GPS, plus its Android foreground service for live tracking) |
 | `tel:`, `geo:` and `upi://` links | `url_launcher` |
+| Animations (empty pages) | `lottie`, with the same files as the website |
+| Order keys (UUID) | `uuid` |
+| Festival themes | Drawn in code (`CustomPainter`), no picture files |
 
 ## Codebase
 
@@ -107,7 +110,7 @@ ankitmart/
   A field is changed once, and a mismatch shows up as a type error in the API, website or app instead of a bug in production.
 - **API layout:** one folder per feature (`auth`, `users`, `catalog`, `orders`, `media`, `settings`, `admin`, …), each with its routes, service and mongoose model. Routes stay thin (validate, call the service, respond); business rules live in services, where they are easy to test. One error handler returns every error in the same JSON shape.
 - **Website layout:** `src/features/<feature>`, split into shop and admin. Admin routes are lazy-loaded, so customers never download admin code.
-- **Flutter layout:** `lib/core` (API client, auth, storage, theme) and `lib/features/shop/…` and `lib/features/admin/…`, each feature with its GetX binding, controller and view.
+- **Flutter layout:** `lib/core` (API client, auth, storage, theme) and `lib/features/shop/…` and `lib/features/admin/…`, each feature with its pages and GetX controllers. A page gets its controller from `Scoped`, so two product pages can be open at once.
 - **Checks:** `pnpm check` runs Biome, the TypeScript compiler and Vitest; the app uses `flutter analyze` and `flutter test`.
 - **Local dev:** `pnpm db:up` starts MongoDB and MinIO, and `pnpm dev` runs the API and website with hot reload. Node and pnpm versions are pinned in the repo.
 

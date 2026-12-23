@@ -130,6 +130,17 @@ The client doesn't want a gateway because of its ~2% fee.
   - The data safety form declares precise location (customers' address pins and the admin's position).
   - Google's reviewers get the admin login (the single admin account) in the Play Console's App access section.
 
+## Festival themes (Android app)
+
+- The app has its own look (Classic) and one for each of five festivals: **Holi, Eid, Ganesh Chaturthi, Navratri and Diwali**. A theme changes the colours of the whole app and draws the festival, with its greeting, on the home page.
+- By itself the app wears a festival's theme from a few days before it until just after. The dates are in the app for 2027 to 2029 (`apps/mobile/lib/core/theme/festivals.dart`), because they follow the moon: later years need an app update.
+- Customers can pick one theme for good in Account → App theme.
+
+## Product card (Android app)
+
+- Different from the website's card on purpose: no box around it, the photo on a tinted tile, and **+** on the photo's corner, which opens into − 2 +.
+- The price is on a paper shelf tag, with the MRP struck through and the saving **in rupees** ("Save ₹30"), and a price per 100 g, kg, litre or piece where the size allows it.
+
 ## Reliability basics
 
 1. An **idempotency key** on `POST /orders`: the client creates a UUID when checkout opens, and a unique index makes the API return the existing order if the same key arrives again.

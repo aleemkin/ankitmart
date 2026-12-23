@@ -1,6 +1,6 @@
 # AnkitMart
 
-The grocery shop at [ankitmart.in](https://ankitmart.in): a website, an admin panel and an Android app, all served by one API. The Android app isn't built yet.
+The grocery shop at [ankitmart.in](https://ankitmart.in): a website, an admin panel and an Android app, all served by one API.
 
 - What it does: [docs/requirements.md](docs/requirements.md)
 - How it's built: [docs/tech-stack.md](docs/tech-stack.md)
@@ -27,6 +27,15 @@ Every setting has a working default for development. To change one, copy `apps/a
 ADMIN_USERNAME=ankit ADMIN_PASSWORD='a long password' pnpm admin:set
 ```
 
+**The Android app** needs [Flutter](https://docs.flutter.dev/get-started/install) and an Android phone or emulator. With the API running (and `pnpm emulators` for phone login), connect the phone to this computer's ports, then start the app:
+
+```sh
+adb reverse tcp:4000 tcp:4000 && adb reverse tcp:9099 tcp:9099
+cd apps/mobile && flutter run
+```
+
+Admin mode is in the app under Account → Shop admin login, with the same login as the admin panel.
+
 ## Commands
 
 | Command | What it does |
@@ -36,6 +45,8 @@ ADMIN_USERNAME=ankit ADMIN_PASSWORD='a long password' pnpm admin:set
 | `pnpm fix` | Fixes formatting and the lint issues that can be fixed automatically |
 | `pnpm test` | All tests (the API tests need `pnpm db:up`) |
 | `pnpm gen:openapi` | Rewrites `apps/api/openapi.json`. Run it after changing a route or schema; a test fails if you forget. |
+| `pnpm gen:dart` | Rewrites the Android app's API client from `openapi.json` (needs Docker and Flutter). Run it after `pnpm gen:openapi`. |
+| `flutter analyze` / `flutter test` | The Android app's checks. Run them in `apps/mobile`. |
 | `pnpm db:up` / `pnpm db:down` | Starts or stops MongoDB and MinIO. Data is kept in Docker volumes. To browse the images, open http://localhost:9001 (user `ankitmart`, password `ankitmart-dev`). |
 | `pnpm db:seed` | Adds the sample shop to an empty database. `pnpm db:seed --fresh` empties the development database first; `--banners` or `--photos` replace only the banners or the product and category photos. The seed lives in `seed/`: the product list is `seed/catalog.ts`, the demo banners are in `seed/banners/`, and the photos come from Wikimedia Commons (downloaded once into `seed/.cache/photos`, with `CREDITS.md`). |
 | `pnpm admin:set` | Creates the admin account or changes its password (see above) |
@@ -48,6 +59,7 @@ The OpenAPI spec of the running API is at http://localhost:4000/openapi.json (no
 ```
 apps/api/    the API: one folder per module in src/modules (routes, service, model)
 apps/web/    the website and the admin panel
+apps/mobile/ the Android app: the shop and admin mode
 shared/      zod schemas, types and money helpers used by both: import them from "#shared"
 seed/        the sample shop for development (pnpm db:seed)
 deploy/      the live API: MongoDB, MinIO, the API and the Cloudflare Tunnel in Docker Compose
@@ -62,6 +74,12 @@ docs/        requirements, tech stack and deployment
 - `features/admin/…`: the admin panel, a separate download (customers never load it), laid out the same way.
 - `components/ui/`: shadcn/ui components. `components/`: the app's own shared pieces (`Field`, `Panel`, `QueryState`, `ConfirmDialog`, …). The admin panel's own are in `features/admin/ui.tsx`.
 - `lib/api.ts`: the HTTP client. It sends the access token, refreshes it once when it expires, and turns every error into an `ApiProblem` whose message can be shown as is.
+
+`apps/mobile/lib`:
+
+- `core/`: what every page shares: the API client (`api.dart`), logins, the cart, push messages, common widgets. `core/theme/` holds the colours and the five festival themes; add each year's festival dates in `festivals.dart`.
+- `features/shop/…` and `features/admin/…`: one folder per feature, each page with its controller.
+- `go.dart`: every way to open a page. `packages/ankitmart_api` is generated: don't edit it.
 
 ## Conventions
 
