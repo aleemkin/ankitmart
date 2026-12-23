@@ -55,6 +55,7 @@ class OrderSender extends GetxService {
   }
 
   Future<SendResult> _post(PlaceOrderBody body) async {
+    final retry = _unanswered?.idempotencyKey == body.idempotencyKey;
     _unanswered = body;
     final Order order;
     try {
@@ -64,6 +65,8 @@ class OrderSender extends GetxService {
       if (problem.isOffline || problem.status >= 502 || problem.code == null) {
         return const OrderUnconfirmed();
       }
+      // These come before the API looks for the earlier try, so they say nothing about it.
+      if (retry && const [401, 429, 500].contains(problem.status)) return const OrderUnconfirmed();
       _unanswered = null;
       return OrderRefused(problem);
     }

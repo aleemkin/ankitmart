@@ -65,6 +65,7 @@ class PagedResource<T> {
     if (mine != _reload) return items; // a newer reload decides what comes next
     _page = 1;
     hasMore.value = more;
+    moreProblem.value = null; // here too: pulling down to refresh loads only [first]
     return items;
   });
   final hasMore = false.obs;
@@ -84,14 +85,16 @@ class PagedResource<T> {
     loadingMore.value = true;
     moreProblem.value = null;
     final before = first.data.value;
+    // Reloaded, or another list is shown: this page no longer belongs here, nor does its error.
+    bool replaced() => !identical(before, first.data.value) || first.loading.value;
     try {
       final (items, more) = await _fetch(_page + 1);
-      if (!identical(before, first.data.value) || first.loading.value) return; // reloaded meanwhile
+      if (replaced()) return;
       _page++;
       hasMore.value = more;
       first.data.value = [...?before, ...items];
     } catch (error) {
-      moreProblem.value = ApiProblem.of(error);
+      if (!replaced()) moreProblem.value = ApiProblem.of(error);
     } finally {
       loadingMore.value = false;
     }

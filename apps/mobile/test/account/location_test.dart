@@ -1,7 +1,9 @@
 import 'package:ankitmart/core/delivery_location.dart';
 import 'package:ankitmart/core/resource.dart';
 import 'package:ankitmart/features/shop/location/location_page.dart';
+import 'package:ankitmart/features/shop/location/phone_position.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -107,6 +109,37 @@ void main() {
     expect(find.textContaining('Location access is off'), findsOneWidget);
     await tapText(tester, 'Open settings');
     expect(phone.settingsOpened, 1);
+  });
+
+  test('a pin needs the precise position: asked for once, then the settings', () async {
+    final phone = FakeGeolocator(reduced: true);
+    final problem = isA<PositionProblem>()
+        .having((p) => p.message, 'message', contains('Allow precise location'))
+        .having((p) => p.openSettings, 'openSettings', isNotNull);
+    await expectLater(phonePosition(precise: true), throwsA(problem));
+    expect(phone.asked, 1);
+    // Finding the area doesn't need it.
+    expect((await phonePosition()).lat, 18.94);
+    expect(phone.asked, 1);
+
+    final willing = FakeGeolocator(reduced: true, canBePrecise: true);
+    expect((await phonePosition(precise: true)).lat, 18.94);
+    expect(willing.asked, 1);
+  });
+
+  test('without Location Accuracy the GPS is used', () async {
+    FakeGeolocator(declinesAccuracy: true);
+    expect((await phonePosition()).lat, 18.94);
+    expect((await phonePosition(precise: true)).lat, 18.94);
+  });
+
+  testWidgets('the welcome page has dark status bar icons', (tester) async {
+    final fakes = await startTest();
+    serveAreas(fakes.shop);
+    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light); // as the home page left it
+    await pumpPage(tester, const LocationPage(welcome: true));
+    await settle(tester);
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
   });
 
   testWidgets('a pincode typed with a space can be checked', (tester) async {

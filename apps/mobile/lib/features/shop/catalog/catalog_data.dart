@@ -83,7 +83,7 @@ class ProductFeed {
   Future<(List<Product>, bool)> _fetch(int page) async {
     final version = _version;
     final result = await _get(page);
-    // Thrown away by the resource: another list was asked for since.
+    // Ignored by the resource, whichever page it was: another list was asked for since.
     if (version != _version) throw ApiProblem.failed;
     _pagesLoaded = page;
     total.value = result.total;
@@ -121,6 +121,7 @@ class ProductFeed {
       if (version != _version || !identical(before, pages.first.data.value)) return;
       total.value = fresh.last.total;
       pages.hasMore.value = fresh.last.hasMore;
+      pages.moreProblem.value = null;
       pages.first.set([for (final page in fresh) ...page.items]);
     } on ApiProblem {
       // What's on screen stays; the cart checks prices and stock again anyway.

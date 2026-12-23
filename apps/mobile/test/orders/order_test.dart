@@ -2,9 +2,12 @@ import 'package:ankitmart/features/shop/orders/order_page.dart';
 import 'package:ankitmart/features/shop/orders/orders_page.dart';
 import 'package:ankitmart/features/shop/orders/utr_form.dart';
 import 'package:ankitmart/core/api.dart';
+import 'package:ankitmart/core/push.dart';
+import 'package:ankitmart/go.dart';
 import 'package:ankitmart/features/shop/layout/shop_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 
 import '../helpers.dart';
 import 'fake_api.dart';
@@ -179,6 +182,50 @@ void main() {
     await settle(tester);
     expect(find.text('AM-7K3F9Q'), findsNothing);
     expect(find.text('Log in'), findsOneWidget);
+    await closePage(tester);
+  });
+
+  testWidgets('the list is loaded again after an order page and after a push', (tester) async {
+    final api = await start();
+    var order = orderJson(payment: _upi, upiLink: _link);
+    api
+      ..on('GET /orders/o1', (_) => (200, order))
+      ..on(
+        'GET /orders',
+        (_) => (
+          200,
+          {
+            'items': [order],
+            'page': 1,
+            'hasMore': false,
+            'total': 1,
+          },
+        ),
+      );
+    ShopShell.tab.value = ShopTab.orders;
+    await pumpPage(tester, const OrdersPage(), size: tall);
+    await settle(tester);
+    expect(find.text('Waiting for your UPI payment'), findsOneWidget);
+
+    // Opened as checkout and notifications do, not by a tap in the list.
+    Go.order('o1').ignore();
+    await settle(tester);
+    order = orderJson(payment: {..._upi, 'status': 'submitted', 'utr': '123456789012'});
+    final asked = api.sent('GET /orders/o1').length;
+    Push.to.received.value++;
+    await settle(tester);
+    expect(api.sent('GET /orders/o1'), hasLength(asked + 1));
+    Get.back<void>();
+    await settle(tester);
+    expect(find.text('Payment being checked'), findsOneWidget);
+
+    order = orderJson(status: 'cancelled');
+    Push.to.received.value++;
+    await settle(tester);
+    expect(find.text('Payment being checked'), findsNothing);
+    final lists = api.sent('GET /orders').length;
+    await tester.pump(const Duration(minutes: 5));
+    expect(api.sent('GET /orders'), hasLength(lists), reason: 'never on a timer');
     await closePage(tester);
   });
 

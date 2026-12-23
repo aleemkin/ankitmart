@@ -4,6 +4,7 @@ import 'package:get/get.dart' hide Response;
 
 import '../../../core/api.dart';
 import '../../../core/labels.dart';
+import '../../../core/push.dart';
 import '../../../core/resource.dart';
 import '../../../core/watches.dart';
 
@@ -21,6 +22,7 @@ class OrderController extends GetxController with Watches {
   void onInit() {
     super.onInit();
     follow(shopApi.session.loggedIn, (loggedIn) => loggedIn ? load() : order.reset());
+    follow(Push.to.received, (_) => load());
     load();
   }
 

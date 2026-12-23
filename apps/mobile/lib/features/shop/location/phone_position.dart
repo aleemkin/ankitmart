@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -19,16 +21,16 @@ const _notFound = PositionProblem(
   "Couldn't find your location. Check that location is turned on in your phone, then try again.",
 );
 
+const _turnedOff = PositionProblem(
+  'Location is turned off on your phone. Turn it on, then try again.',
+  openSettings: Geolocator.openLocationSettings,
+);
+
 /// Where the phone is now, asking for permission when needed. [precise] is for the pin on a door;
 /// finding the area can use a position from a minute ago. Throws only [PositionProblem].
 Future<LatLng> phonePosition({bool precise = false}) async {
   try {
-    if (!await Geolocator.isLocationServiceEnabled()) {
-      throw const PositionProblem(
-        'Location is turned off on your phone. Turn it on, then try again.',
-        openSettings: Geolocator.openLocationSettings,
-      );
-    }
+    if (!await Geolocator.isLocationServiceEnabled()) throw _turnedOff;
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
     if (permission == LocationPermission.deniedForever) {
@@ -40,23 +42,55 @@ Future<LatLng> phonePosition({bool precise = false}) async {
     if (permission == LocationPermission.denied) {
       throw const PositionProblem('Location access is off. Allow it to use your location.');
     }
-    if (!precise) {
+    if (precise) {
+      await _needPrecise();
+    } else {
       final last = await Geolocator.getLastKnownPosition();
       if (last != null && DateTime.now().difference(last.timestamp).inSeconds.abs() < 60) {
         return LatLng(lat: last.latitude, lng: last.longitude);
       }
     }
-    final here = await Geolocator.getCurrentPosition(
-      locationSettings: AndroidSettings(
-        accuracy: precise ? LocationAccuracy.best : LocationAccuracy.medium,
-        timeLimit: const Duration(seconds: 15),
-      ),
-    );
+    final here = await _current(precise ? LocationAccuracy.best : LocationAccuracy.medium);
     return LatLng(lat: here.latitude, lng: here.longitude);
   } on PositionProblem {
     rethrow;
   } catch (_) {
     throw _notFound; // no signal in time, or the phone refused
+  }
+}
+
+/// An approximate position can be 2 km off, which is no use for a door. Android can offer the change
+/// to a precise one, so it's asked once before giving up.
+Future<void> _needPrecise() async {
+  Future<bool> reduced() async =>
+      await Geolocator.getLocationAccuracy() == LocationAccuracyStatus.reduced;
+  if (!await reduced()) return;
+  await Geolocator.requestPermission();
+  if (!await reduced()) return;
+  throw const PositionProblem(
+    "AnkitMart can only see roughly where you are. Allow precise location in your phone's "
+    'settings, then try again.',
+    openSettings: Geolocator.openAppSettings,
+  );
+}
+
+/// Google may first ask to turn on Location Accuracy. After a "No thanks", or no answer in time,
+/// the phone's own GPS can still tell; it needs longer.
+Future<Position> _current(LocationAccuracy accuracy) async {
+  try {
+    return await Geolocator.getCurrentPosition(
+      locationSettings: AndroidSettings(accuracy: accuracy, timeLimit: const Duration(seconds: 15)),
+    );
+  } on Exception catch (error) {
+    if (error is! LocationServiceDisabledException && error is! TimeoutException) rethrow;
+    if (!await Geolocator.isLocationServiceEnabled()) throw _turnedOff;
+    return Geolocator.getCurrentPosition(
+      locationSettings: AndroidSettings(
+        accuracy: accuracy,
+        forceLocationManager: true,
+        timeLimit: const Duration(seconds: 30),
+      ),
+    );
   }
 }
 

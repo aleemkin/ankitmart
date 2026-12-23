@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/api.dart';
+import '../../../core/resource.dart';
 import '../../../core/widgets/feedback.dart';
 import 'location_source.dart';
 
@@ -46,7 +47,7 @@ class DeliveryTracker extends GetxService {
 
   StreamSubscription<LatLng>? _positions;
   Timer? _timer;
-  Worker? _session;
+  Worker? _session, _resumed;
   Future<void>? _sending;
   Future<void>? _stopping;
   CancelToken? _request;
@@ -57,6 +58,9 @@ class DeliveryTracker extends GetxService {
   /// The API took a position from this phone, so "sharing elsewhere" means it was replaced.
   bool _accepted = false;
 
+  /// Positions come without Google's location service. See [_listenToGps].
+  bool _gpsOnly = false;
+
   bool get isActive => state.value == Sharing.starting || state.value == Sharing.on;
 
   @override
@@ -64,14 +68,20 @@ class DeliveryTracker extends GetxService {
     super.onInit();
     _session = ever(adminApi.session.loggedIn, (loggedIn) {
       if (!loggedIn && isActive) {
-        _end((text: 'Your admin login ended, so sharing stopped.', fix: null));
+        _end(_loggedOut);
       }
+    });
+    // Only once the app is on screen: Android may refuse to start the location service before.
+    _resumed = ever(AppResume.to.count, (_) {
+      final waiting = trouble.value == SharingTrouble.locationOff;
+      if (waiting && (_gpsOnly || position.value == null)) unawaited(_listenToGps());
     });
   }
 
   @override
   void onClose() {
     _session?.dispose();
+    _resumed?.dispose();
     _close();
     super.onClose();
   }
@@ -83,6 +93,7 @@ class DeliveryTracker extends GetxService {
     note.value = null;
     lastSent.value = null;
     _accepted = false;
+    _gpsOnly = false;
     final run = _run;
 
     final blocked = switch (await _location.access(ask: true)) {
@@ -107,7 +118,7 @@ class DeliveryTracker extends GetxService {
     await _location.askNotifications();
     if (run != _run) return;
 
-    _positions = _location.positions().listen(_moved, onError: _failed, onDone: _lost);
+    _listen();
     _timer = Timer.periodic(interval, (_) => _sendLatest());
     if (!await _location.isPrecise() && run == _run) {
       note.value = (
@@ -147,6 +158,23 @@ class DeliveryTracker extends GetxService {
     state.value = Sharing.off;
   }
 
+  void _listen() => _positions = _location
+      .positions(gpsOnly: _gpsOnly)
+      .listen(_moved, onError: _failed, onDone: _lost);
+
+  /// Google's location service says "off" and gives up when only its own "Location Accuracy" is
+  /// off. The phone's GPS works then, but has to be asked again each time the location was off.
+  Future<void> _listenToGps() async {
+    final run = _run;
+    final access = await _location.access(ask: false);
+    if (run != _run || access != LocationAccess.ready) return;
+    if (trouble.value != SharingTrouble.locationOff) return; // solved meanwhile
+    unawaited(_positions?.cancel());
+    _gpsOnly = true;
+    trouble.value = null;
+    _listen();
+  }
+
   void _moved(LatLng at) {
     final first = position.value == null;
     position.value = at;
@@ -155,20 +183,52 @@ class DeliveryTracker extends GetxService {
   }
 
   void _failed(Object error) {
-    if (error is LocationSwitchedOff) trouble.value = SharingTrouble.locationOff;
     // Anything else is one position that couldn't be found. The next one may be.
+    if (error is! LocationSwitchedOff) return;
+    trouble.value = SharingTrouble.locationOff;
+    if (!_gpsOnly && position.value == null) unawaited(_listenToGps());
   }
 
-  Future<void> _lost() async {
+  Future<void> _lost() => _stopBecause('Android stopped the sharing. Tap Start delivery again.');
+
+  Future<void> _stopBecause(String text) async {
     await stop();
-    note.value ??= (text: 'Android stopped the sharing. Tap Start delivery again.', fix: null);
+    note.value ??= (text: text, fix: null);
   }
+
+  /// While the location is off, the last position may be wrong.
+  bool get _canSend => position.value != null && trouble.value != SharingTrouble.locationOff;
 
   void _sendLatest() {
-    if (_sending != null || position.value == null) return;
-    if (trouble.value == SharingTrouble.locationOff) return; // the last position may be wrong now
-    _sending = _send().whenComplete(() => _sending = null);
+    if (_sending != null) return;
+    _sending = (_canSend ? _send() : _checkOrders()).whenComplete(() => _sending = null);
   }
+
+  /// Without a position to send, the API can't say that all deliveries are done, so this asks.
+  Future<void> _checkOrders() async {
+    final run = _run;
+    try {
+      final page = await call(
+        () => adminApi.adminOrders.adminOrdersGet(status: OrderStatus.outForDelivery),
+      );
+      if (run != _run) return;
+      // Not awaited: stopping waits for this request to end.
+      if (page.items.isEmpty) return unawaited(_stopBecause(_noOrders));
+    } on ApiProblem catch (problem) {
+      if (run != _run) return;
+      if (problem.status == 401 || problem.status == 403) return _end(_loggedOut);
+    }
+    if (_canSend) await _send(); // the first position came meanwhile
+  }
+
+  static const SharingNote _loggedOut = (
+    text: 'Your admin login ended, so sharing stopped.',
+    fix: null,
+  );
+
+  String get _noOrders => _accepted
+      ? 'All deliveries are done, so sharing stopped.'
+      : 'No order is out for delivery. Mark one "Out for delivery", then start again.';
 
   Future<void> _send({bool takeOver = false}) async {
     final run = _run;
@@ -187,12 +247,7 @@ class DeliveryTracker extends GetxService {
       );
       if (run != _run) return;
       if (!result.keepSharing) {
-        return _end((
-          text: _accepted
-              ? 'All deliveries are done, so sharing stopped.'
-              : 'No order is out for delivery. Mark one "Out for delivery", then start again.',
-          fix: null,
-        ));
+        return _end((text: _noOrders, fix: null));
       }
       _accepted = true;
       state.value = Sharing.on;
@@ -202,7 +257,7 @@ class DeliveryTracker extends GetxService {
       if (run != _run) return;
       if (problem.code == ErrorCode.SHARING_ELSEWHERE) return _elsewhere(run);
       if (problem.status == 401 || problem.status == 403) {
-        return _end((text: 'Your admin login ended, so sharing stopped.', fix: null));
+        return _end(_loggedOut);
       }
       trouble.value ??= SharingTrouble.noAnswer; // the timer tries again
     }

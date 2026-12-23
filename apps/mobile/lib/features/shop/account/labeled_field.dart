@@ -20,6 +20,7 @@ class LabeledField extends StatelessWidget {
     this.formatters = const [],
     this.prefix,
     this.autofocus = false,
+    this.readOnly = false,
     this.action = TextInputAction.next,
     this.onChanged,
     this.onSubmitted,
@@ -28,7 +29,7 @@ class LabeledField extends StatelessWidget {
   final String label;
   final TextEditingController controller;
   final String? error, hint;
-  final bool optional, autofocus;
+  final bool optional, autofocus, readOnly;
   final int? maxLength;
   final TextInputType? keyboardType;
   final TextCapitalization capitalization;
@@ -64,6 +65,7 @@ class LabeledField extends StatelessWidget {
         child: TextField(
           controller: controller,
           autofocus: autofocus,
+          readOnly: readOnly,
           keyboardType: keyboardType,
           textCapitalization: capitalization,
           autofillHints: autofillHints,
@@ -89,6 +91,7 @@ class PhoneField extends StatelessWidget {
     required this.controller,
     this.error,
     this.autofocus = false,
+    this.readOnly = false,
     this.action = TextInputAction.next,
     this.onChanged,
     this.onSubmitted,
@@ -97,7 +100,7 @@ class PhoneField extends StatelessWidget {
   final String label;
   final TextEditingController controller;
   final String? error;
-  final bool autofocus;
+  final bool autofocus, readOnly;
   final TextInputAction action;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -109,6 +112,7 @@ class PhoneField extends StatelessWidget {
     error: error,
     hint: '98765 43210',
     autofocus: autofocus,
+    readOnly: readOnly,
     action: action,
     keyboardType: TextInputType.phone,
     autofillHints: const [AutofillHints.telephoneNumberNational],

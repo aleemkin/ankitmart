@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:lottie/lottie.dart';
 
@@ -27,40 +28,44 @@ class LocationPage extends StatelessWidget {
         if (!welcome) closePage<void>(context);
       },
     ),
-    builder: (context, controller) => Scaffold(
-      appBar: welcome ? null : AppBar(title: const Text('Change location')),
-      body: SafeArea(
-        child: Obx(() {
-          final pincode = controller.notServed.value;
-          if (pincode != null) {
-            return EmptyState(
-              icon: Icons.location_off_outlined,
-              title: "We don't deliver to $pincode yet",
-              message:
-                  "We're a local shop and deliver to a few areas nearby. Try another pincode, "
-                  'such as where you work or a family member lives.',
-              action: 'Try another location',
-              onAction: () {
-                controller.clearSearch();
-                controller.notServed.value = null;
-              },
-            );
-          }
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            children: [
-              if (welcome) const _Welcome(),
-              if (reason case final reason?) ...[
-                Notice(icon: Icons.near_me_outlined, message: reason),
-                const SizedBox(height: 16),
+    // Without an app bar the status bar would keep the white icons of the home page's header.
+    builder: (context, controller) => AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        appBar: welcome ? null : AppBar(title: const Text('Change location')),
+        body: SafeArea(
+          child: Obx(() {
+            final pincode = controller.notServed.value;
+            if (pincode != null) {
+              return EmptyState(
+                icon: Icons.location_off_outlined,
+                title: "We don't deliver to $pincode yet",
+                message:
+                    "We're a local shop and deliver to a few areas nearby. Try another pincode, "
+                    'such as where you work or a family member lives.',
+                action: 'Try another location',
+                onAction: () {
+                  controller.clearSearch();
+                  controller.notServed.value = null;
+                },
+              );
+            }
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              children: [
+                if (welcome) const _Welcome(),
+                if (reason case final reason?) ...[
+                  Notice(icon: Icons.near_me_outlined, message: reason),
+                  const SizedBox(height: 16),
+                ],
+                _Finder(controller),
+                SavedPlaces(controller),
+                AreaList(controller),
               ],
-              _Finder(controller),
-              SavedPlaces(controller),
-              AreaList(controller),
-            ],
-          );
-        }),
+            );
+          }),
+        ),
       ),
     ),
   );

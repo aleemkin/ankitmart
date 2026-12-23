@@ -12,11 +12,15 @@ import 'api.dart';
 import 'env.dart';
 import 'native.dart';
 import 'resource.dart';
+import 'store.dart';
 import 'widgets/feedback.dart';
 
 /// Where push messages come from, so tests can send their own.
 abstract interface class PushSource {
   Future<String?> token();
+
+  /// Ends the token, so what is still sent to it doesn't arrive. The next [token] is a new one.
+  Future<void> deleteToken();
   Stream<String> get newTokens;
 
   /// Messages that arrive while the app is on screen. Android shows the others by itself.
@@ -39,6 +43,9 @@ class _Firebase implements PushSource {
   Future<String?> token() => _messaging.getToken();
   @override
   // ignore: deprecated_member_use
+  Future<void> deleteToken() => _messaging.deleteToken();
+  @override
+  // ignore: deprecated_member_use
   Stream<String> get newTokens => _messaging.onTokenRefresh;
   @override
   Stream<RemoteMessage> get received => FirebaseMessaging.onMessage;
@@ -58,12 +65,20 @@ class Push extends GetxService {
   /// What the API sends only to the admin.
   static const _adminTypes = {'new_order', 'utr_submitted', 'customer_cancelled'};
 
+  /// Kept on the phone while the push token still has to be deleted.
+  static const _deleteKey = 'delete_push_token';
+
   final PushSource? _source;
+  final _store = Get.find<Store>();
   final _listeners = <StreamSubscription<Object?>>[];
 
   /// Which token each login's account already has.
   final _sent = <Api, String>{};
   Future<void> _sending = Future.value();
+  Future<void>? _deleting;
+
+  /// Logins whose account no longer has the token.
+  final _released = <Api>{};
 
   /// This install's push token, or null while there is none (no Firebase, or no internet yet).
   String? token;
@@ -86,7 +101,10 @@ class Push extends GetxService {
       source.tapped.listen(_open, onError: _ignore),
       for (final api in [shopApi, adminApi])
         api.session.loggedIn.listen((loggedIn) {
-          if (!loggedIn) _sent.remove(api);
+          final released = _released.remove(api);
+          if (loggedIn) return;
+          _sent.remove(api);
+          if (!released) unawaited(_dropToken().catchError(_ignore));
         }),
       // The token couldn't be sent earlier, such as without internet.
       AppResume.to.count.listen((_) => unawaited(_register(ask: false).catchError(_ignore))),
@@ -125,14 +143,39 @@ class Push extends GetxService {
     }
   }
 
+  /// The API took this phone's token from the account, just before its login ends here.
+  void released(Api api) => _released.add(api);
+
+  /// A login ended without that, such as a logout offline: the API may go on sending its messages
+  /// to this phone. Tried again whenever the app is opened, until it works.
+  Future<void> _dropToken() async {
+    if (_source == null) return;
+    await _store.write(_deleteKey, true);
+    await _register(ask: false);
+  }
+
+  Future<void> _deleteOld(PushSource source) async {
+    if (_store.read(_deleteKey, (json) => json as bool) != true) return;
+    try {
+      await source.deleteToken();
+      token = null;
+      _sent.clear();
+      await _store.write(_deleteKey, null);
+    } catch (error) {
+      _ignore(error); // a login that is still active gets its messages all the same
+    }
+  }
+
   Iterable<Api> get _loggedIn => [shopApi, adminApi].where((api) => api.session.loggedIn.value);
 
   Future<void> _register({required bool ask}) async {
     final source = _source;
-    if (source == null || _loggedIn.isEmpty) return;
+    if (source == null) return;
     // Asked beside the rest: the token doesn't wait for the answer, nor the answer for the token.
-    final asked = ask ? Native.askNotifications() : null;
+    final asked = ask && _loggedIn.isNotEmpty ? Native.askNotifications() : null;
     try {
+      await (_deleting ??= _deleteOld(source).whenComplete(() => _deleting = null));
+      if (_loggedIn.isEmpty) return;
       token = await source.token() ?? token;
       await _send();
     } finally {

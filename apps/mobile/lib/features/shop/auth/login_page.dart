@@ -95,6 +95,7 @@ class _PhoneStep extends StatelessWidget {
           controller: controller.phone,
           error: error,
           autofocus: true,
+          readOnly: busy, // the code goes to the number as it was when they tapped
           action: TextInputAction.done,
           onChanged: (_) => controller.clearError(),
           onSubmitted: (_) => controller.send(),

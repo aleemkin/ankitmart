@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:ankitmart/core/api.dart';
+import 'package:ankitmart/core/login.dart';
 import 'package:ankitmart/core/push.dart';
+import 'package:ankitmart/core/resource.dart';
 import 'package:ankitmart/features/admin/deliveries/admin_order_page.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -14,12 +16,20 @@ import 'fakes.dart';
 
 class _FakePush implements PushSource {
   String? now = 'token-1';
+  int deleted = 0;
+  bool online = true;
   final fresh = StreamController<String>.broadcast();
   final messages = StreamController<RemoteMessage>.broadcast();
   final taps = StreamController<RemoteMessage>.broadcast();
 
   @override
   Future<String?> token() async => now;
+  @override
+  Future<void> deleteToken() async {
+    if (!online) throw Exception('offline');
+    deleted++;
+  }
+
   @override
   Stream<String> get newTokens => fresh.stream;
   @override
@@ -95,6 +105,41 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(AdminOrderPage), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a logout the API heard about keeps the token', (tester) async {
+    final (:server, location: _) = await startAdmin();
+    server.answer = (_) => (status: 200, body: {'ok': true});
+    final source = await usePush();
+    unawaited(Push.to.register());
+    await tester.pump(const Duration(seconds: 1));
+    unawaited(logoutAdmin());
+    await tester.pump(const Duration(seconds: 1));
+    expect(adminApi.session.loggedIn.value, isFalse);
+    expect(source.deleted, 0);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('after a logout offline the token is deleted as soon as it can be', (tester) async {
+    final (:server, location: _) = await startAdmin();
+    server.answer = (_) => (status: 200, body: {'ok': true});
+    final source = await usePush();
+    unawaited(Push.to.register());
+    await tester.pump(const Duration(seconds: 1));
+    server.answer = offline;
+    source.online = false;
+    unawaited(logoutAdmin());
+    await tester.pump(const Duration(seconds: 1));
+    expect(adminApi.session.loggedIn.value, isFalse);
+    expect(source.deleted, 0);
+    source.online = true;
+    AppResume.to.count.value++;
+    await tester.pump(const Duration(seconds: 1));
+    AppResume.to.count.value++;
+    await tester.pump(const Duration(seconds: 1));
+    expect(source.deleted, 1);
+    expect(Push.to.token, isNull);
+    await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets("the admin's messages open nothing after logging out", (tester) async {

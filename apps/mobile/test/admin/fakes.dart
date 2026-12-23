@@ -97,6 +97,9 @@ class FakeLocation implements LocationSource {
   bool precise = true;
   int listeners = 0;
   int opened = 0;
+
+  /// What each start of the positions asked for.
+  final gpsOnly = <bool>[];
   StreamController<LatLng>? _stream;
 
   void moveTo(double lat, double lng) => _stream!.add(LatLng(lat, lng));
@@ -110,12 +113,16 @@ class FakeLocation implements LocationSource {
   @override
   Future<LatLng?> current() async => at;
   @override
-  Stream<LatLng> positions() => (_stream = StreamController<LatLng>(
-    onListen: () => listeners++,
-    onCancel: () {
-      listeners--;
-    },
-  )).stream;
+  Stream<LatLng> positions({bool gpsOnly = false}) {
+    this.gpsOnly.add(gpsOnly);
+    return (_stream = StreamController<LatLng>(
+      onListen: () => listeners++,
+      onCancel: () {
+        listeners--;
+      },
+    )).stream;
+  }
+
   @override
   Future<void> askNotifications() async {}
   @override

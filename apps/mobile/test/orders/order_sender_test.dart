@@ -55,6 +55,21 @@ void main() {
     expect(keys(), ['visit-1', 'visit-1', 'visit-1', 'visit-4']);
   });
 
+  test('a retry the API turned away unread stays unconfirmed, a first try does not', () async {
+    for (final (code, status) in [('RATE_LIMITED', 429), ('INTERNAL', 500)]) {
+      final visit = 'visit-$status';
+      api.on('POST /orders', (_) => refused(code, 'No.', status));
+      expect(await OrderSender.to.send(order('first-$status')), isA<OrderRefused>());
+      api.on('POST /orders', (_) => noAnswer);
+      expect(await OrderSender.to.send(order(visit)), isA<OrderUnconfirmed>());
+      api.on('POST /orders', (_) => refused(code, 'No.', status));
+      expect(await OrderSender.to.send(order('later')), isA<OrderUnconfirmed>());
+      api.on('POST /orders', (_) => refused('OUT_OF_STOCK', 'Only 1 left.'));
+      expect(await OrderSender.to.send(order('last')), isA<OrderRefused>());
+      expect(keys().reversed.take(3), everyElement(visit), reason: 'the key is kept');
+    }
+  });
+
   test('when the earlier try was placed and is over by now, a new order is placed', () async {
     api.on(
       'POST /orders',

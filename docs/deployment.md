@@ -37,3 +37,42 @@ pnpm --filter @ankitmart/web run deploy    # builds and uploads it (the first ti
 ```
 
 The build stops if a setting is missing, because they're baked into the website. To try a build without them: `pnpm --filter @ankitmart/web exec vite build --mode development`.
+
+## The Android app
+
+The build needs three files. Neither the key nor the Firebase file is ever committed.
+
+1. **Settings:** in `apps/mobile`, copy `env.example.json` to `env.json`. It already has the live API's address.
+2. **Firebase:** in the Firebase console, add an Android app with the package name `com.ankitmart.app`, and save its `google-services.json` in `apps/mobile/android/app/`.
+3. **The upload key**, which signs what you send to Google Play. Make it once and keep a copy somewhere safe:
+
+   ```sh
+   keytool -genkeypair -v -keystore ~/ankitmart-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+   Then create `apps/mobile/android/key.properties`:
+
+   ```properties
+   storeFile=/home/you/ankitmart-upload.jks
+   storePassword=…
+   keyAlias=upload
+   keyPassword=…
+   ```
+
+Build it, and upload `build/app/outputs/bundle/release/app-release.aab` in the Play Console:
+
+```sh
+cd apps/mobile
+flutter build appbundle --dart-define-from-file=env.json
+```
+
+With the upload key in place, the build stops if a setting or the Firebase file is missing. Raise `version` in `pubspec.yaml` for every upload.
+
+**Phone login needs the app's fingerprints.** In the Firebase console (Project settings → Your apps), add the SHA-1 and SHA-256 of the upload key (`keytool -list -v -keystore ~/ankitmart-upload.jks`) and of Google's own signing key (in the Play Console, under app signing). Without the second one, login fails in the app installed from the Play Store.
+
+**The Play Console also asks for:**
+
+- the foreground service declaration, with a short video of the admin sharing the location during a delivery;
+- the data safety form: precise location (address pins and the admin's position), name, phone number, addresses, orders and crash reports;
+- the account deletion link, `https://ankitmart.in/account/delete`, and the privacy policy, `https://ankitmart.in/privacy`;
+- the admin login for Google's reviewers, under App access.

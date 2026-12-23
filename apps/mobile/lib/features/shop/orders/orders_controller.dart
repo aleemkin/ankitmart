@@ -2,13 +2,13 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:get/get.dart';
 
 import '../../../core/api.dart';
+import '../../../core/push.dart';
 import '../../../core/resource.dart';
-import '../../../go.dart';
 import '../../../core/watches.dart';
 import '../layout/shop_shell.dart';
 
 /// The customer's orders, loaded when the tab opens. The tab stays alive in the background, so it
-/// follows logins, logouts and coming back to the app itself.
+/// follows logins, logouts and push messages itself. The page's Polling does the rest.
 class OrdersController extends GetxController with Watches {
   final orders = PagedResource<Order>((page) async {
     final result = await call(() => shopApi.orders.ordersGet(page: page));
@@ -20,28 +20,23 @@ class OrdersController extends GetxController with Watches {
   @override
   void onInit() {
     super.onInit();
-    follow(ShopShell.tab, (_) => _refresh());
-    follow(AppResume.to.count, (_) => _refresh());
+    follow(ShopShell.tab, (_) => refreshNow());
+    follow(Push.to.received, (_) => refreshNow());
     follow(shopApi.session.loggedIn, (loggedIn) {
       if (loggedIn) {
-        _refresh();
+        refreshNow();
       } else {
         // The next customer on this phone must not see them.
         orders.first.reset();
         orders.hasMore.value = false;
       }
     });
-    _refresh();
+    refreshNow();
   }
 
-  void _refresh() {
+  /// Loads the list again, if the customer can see it.
+  void refreshNow() {
     if (_visible && shopApi.session.loggedIn.value) orders.load();
-  }
-
-  /// Opens an order. It may have been cancelled or paid there, so the list is loaded again after.
-  Future<void> open(Order order) async {
-    await Go.order(order.id);
-    if (!isClosed) _refresh();
   }
 }
 

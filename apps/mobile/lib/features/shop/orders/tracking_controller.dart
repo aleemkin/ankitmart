@@ -24,12 +24,18 @@ class TrackingController extends GetxController with Watches {
   final ended = Rxn<OrderStatus>();
 
   // How old the position was when it arrived, and the time since then. Compared with the API's
-  // clock, because a phone's own clock can be minutes off.
+  // clock, because a phone's own clock can be minutes off. Not a Stopwatch: on Android it stands
+  // still while the phone sleeps.
   Duration _ageOnArrival = Duration.zero;
-  final _sinceArrival = Stopwatch();
+  DateTime? _arrivedAt;
 
   /// How old the shown position is.
-  Duration get age => _ageOnArrival + _sinceArrival.elapsed;
+  Duration get age {
+    final arrived = _arrivedAt;
+    if (arrived == null) return _ageOnArrival;
+    final since = DateTime.now().difference(arrived);
+    return since.isNegative ? _ageOnArrival : _ageOnArrival + since;
+  }
 
   @override
   void onInit() {
@@ -59,9 +65,7 @@ class TrackingController extends GetxController with Watches {
     if (updatedAt != null) {
       final age = _apiTime(response.headers.value('date')).difference(updatedAt);
       _ageOnArrival = age.isNegative ? Duration.zero : age;
-      _sinceArrival
-        ..reset()
-        ..start();
+      _arrivedAt = DateTime.now();
     }
     return response;
   });

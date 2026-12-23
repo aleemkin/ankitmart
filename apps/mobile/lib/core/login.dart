@@ -37,6 +37,7 @@ Future<void> _logout(Api api, Function request) async {
     await (Function.apply(request, const [], {#sessionBody: body}) as Future<Object?>).timeout(
       const Duration(seconds: 6),
     );
+    if (body.fcmToken != null) Push.to.released(api);
   } catch (_) {}
   await api.session.clear();
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:ankitmart/core/api.dart';
@@ -26,6 +27,18 @@ void _answer(DioAdapter shop, int status, Object body, {String proof = 'proof'})
   (s) => s.reply(status, body),
   data: jsonEncode({'idToken': proof, 'client': 'app'}),
 );
+
+/// Firebase takes its time to send the code.
+class _SlowPhoneAuth extends FakePhoneAuth {
+  final sent = Completer<SentCode?>();
+
+  @override
+  Future<SentCode?> sendCode(
+    String phone, {
+    int? resendToken,
+    required void Function(PhoneProof proof) onVerified,
+  }) => sent.future;
+}
 
 Future<List<Object?>> _toCode(WidgetTester tester, FakePhoneAuth auth) async {
   final results = await openPage(tester, LoginPage(auth: auth));
@@ -78,6 +91,21 @@ void main() {
     await tapText(tester, 'Send code');
     expect(find.text('Enter a valid 10-digit mobile number'), findsOneWidget);
     expect(auth.phones, isEmpty);
+  });
+
+  testWidgets("the number can't be changed while its code is being sent", (tester) async {
+    await startTest();
+    final auth = _SlowPhoneAuth();
+    bool readOnly() => tester.widget<TextField>(find.byType(TextField)).readOnly;
+    await openPage(tester, LoginPage(auth: auth));
+    expect(readOnly(), isFalse);
+    await tester.enterText(find.byType(TextField), '9876543210');
+    await tapText(tester, 'Send code');
+    expect(find.text('Sending code…'), findsOneWidget);
+    expect(readOnly(), isTrue);
+    auth.sent.completeError(const OtpProblem('No signal.'));
+    await settle(tester);
+    expect(readOnly(), isFalse);
   });
 
   testWidgets('changing the number clears the error about the old code', (tester) async {

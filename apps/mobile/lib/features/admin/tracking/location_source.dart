@@ -28,8 +28,9 @@ abstract interface class LocationSource {
   Future<LatLng?> current();
 
   /// Positions while delivering. Listening starts the foreground service with its notification,
-  /// which keeps the app running with the screen off; cancelling ends it.
-  Stream<LatLng> positions();
+  /// which keeps the app running with the screen off; cancelling ends it. [gpsOnly] does without
+  /// Google's location service, but then nothing comes any more after the location was off.
+  Stream<LatLng> positions({bool gpsOnly = false});
 
   Future<void> askNotifications();
   Future<void> openAppSettings();
@@ -76,7 +77,11 @@ class PhoneLocation implements LocationSource {
     try {
       return _point(
         await Geolocator.getCurrentPosition(
-          locationSettings: AndroidSettings(timeLimit: const Duration(seconds: 10)),
+          // Google's location service would show a dialog while its "Location Accuracy" is off.
+          locationSettings: AndroidSettings(
+            forceLocationManager: true,
+            timeLimit: const Duration(seconds: 10),
+          ),
         ),
       );
     } catch (_) {
@@ -90,9 +95,10 @@ class PhoneLocation implements LocationSource {
   }
 
   @override
-  Stream<LatLng> positions() =>
+  Stream<LatLng> positions({bool gpsOnly = false}) =>
       Geolocator.getPositionStream(
             locationSettings: AndroidSettings(
+              forceLocationManager: gpsOnly,
               intervalDuration: const Duration(seconds: 10),
               foregroundNotificationConfig: const ForegroundNotificationConfig(
                 notificationTitle: 'Sharing location for deliveries',

@@ -14,6 +14,9 @@ class FakeGeolocator extends GeolocatorPlatform {
     this.lng = 72.83,
     this.permission = LocationPermission.whileInUse,
     this.serviceOn = true,
+    this.reduced = false,
+    this.canBePrecise = false,
+    this.declinesAccuracy = false,
   }) {
     GeolocatorPlatform.instance = this;
   }
@@ -21,6 +24,14 @@ class FakeGeolocator extends GeolocatorPlatform {
   final double lat, lng;
   final LocationPermission permission;
   final bool serviceOn;
+
+  /// Only the approximate position is allowed; asking again changes that if [canBePrecise].
+  bool reduced;
+  final bool canBePrecise;
+
+  /// The customer says no to Google's "Turn on Location Accuracy".
+  final bool declinesAccuracy;
+  int asked = 0;
   int settingsOpened = 0;
 
   @override
@@ -28,24 +39,36 @@ class FakeGeolocator extends GeolocatorPlatform {
   @override
   Future<LocationPermission> checkPermission() async => permission;
   @override
-  Future<LocationPermission> requestPermission() async => permission;
+  Future<LocationPermission> requestPermission() async {
+    asked++;
+    if (canBePrecise) reduced = false;
+    return permission;
+  }
+
+  @override
+  Future<LocationAccuracyStatus> getLocationAccuracy() async =>
+      reduced ? LocationAccuracyStatus.reduced : LocationAccuracyStatus.precise;
   @override
   Future<Position?> getLastKnownPosition({bool forceLocationManager = false}) async => null;
   @override
   Future<bool> openAppSettings() async => ++settingsOpened > 0;
   @override
-  Future<Position> getCurrentPosition({LocationSettings? locationSettings}) async => Position(
-    latitude: lat,
-    longitude: lng,
-    timestamp: DateTime.now(),
-    accuracy: 5,
-    altitude: 0,
-    altitudeAccuracy: 0,
-    heading: 0,
-    headingAccuracy: 0,
-    speed: 0,
-    speedAccuracy: 0,
-  );
+  Future<Position> getCurrentPosition({LocationSettings? locationSettings}) async {
+    final byGps = locationSettings is AndroidSettings && locationSettings.forceLocationManager;
+    if (declinesAccuracy && !byGps) throw const LocationServiceDisabledException();
+    return Position(
+      latitude: lat,
+      longitude: lng,
+      timestamp: DateTime.now(),
+      accuracy: 5,
+      altitude: 0,
+      altitudeAccuracy: 0,
+      heading: 0,
+      headingAccuracy: 0,
+      speed: 0,
+      speedAccuracy: 0,
+    );
+  }
 }
 
 /// Firebase phone login: the right code is 123456.

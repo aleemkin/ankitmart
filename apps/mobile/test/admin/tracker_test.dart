@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:ankitmart/core/api.dart';
+import 'package:ankitmart/core/resource.dart';
 import 'package:ankitmart/features/admin/tracking/delivery_tracker.dart';
 import 'package:ankitmart/features/admin/tracking/location_source.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -192,13 +193,59 @@ void main() {
     location.switchOff();
     await tester.pump(const Duration(seconds: 40));
     expect(tracker.trouble.value, SharingTrouble.locationOff);
-    expect(server.requests, hasLength(1));
+    expect(server.sent(post, path), hasLength(1));
     location.moveTo(19.5, 72.5);
     await tester.pump(const Duration(seconds: 20));
     await settle(tester);
     expect(tracker.trouble.value, isNull);
-    expect(server.requests, hasLength(2));
+    expect(server.sent(post, path), hasLength(2));
     await finish(tester);
+  });
+
+  testWidgets("uses the phone's GPS when Google's location service gives up", (tester) async {
+    await start(tester);
+    location.switchOff();
+    await settle(tester);
+    expect(location.gpsOnly, [false, true]);
+    expect(location.listeners, 1);
+    expect(tracker.trouble.value, isNull);
+    await firstPosition(tester);
+    expect(tracker.state.value, Sharing.on);
+    expect(server.sent(post, path), hasLength(1));
+    await finish(tester);
+  });
+
+  testWidgets('says the location is off when it really is, and goes on once it is back', (
+    tester,
+  ) async {
+    await start(tester);
+    location.allowed = LocationAccess.off;
+    location.switchOff();
+    await settle(tester);
+    expect(tracker.trouble.value, SharingTrouble.locationOff);
+    expect(location.gpsOnly, [false]);
+    location.allowed = LocationAccess.ready;
+    AppResume.to.count.value++;
+    await settle(tester);
+    expect(location.gpsOnly, [false, true]);
+    await firstPosition(tester);
+    expect(tracker.state.value, Sharing.on);
+    await finish(tester);
+  });
+
+  testWidgets('stops after the last delivery, also while the location is off', (tester) async {
+    await start(tester);
+    await firstPosition(tester);
+    location.switchOff();
+    server.answer = (request) => request.method == 'GET'
+        ? (status: 200, body: {'items': <Object>[], 'page': 1, 'hasMore': false, 'total': 0})
+        : (status: 200, body: {'ok': true});
+    await tester.pump(const Duration(seconds: 20));
+    await settle(tester);
+    expect(tracker.state.value, Sharing.off);
+    expect(tracker.note.value?.text, contains('All deliveries are done'));
+    expect(server.sent('DELETE', path), hasLength(1));
+    expect(location.listeners, 0);
   });
 
   testWidgets('Stop waits for the position on its way, then tells the API', (tester) async {

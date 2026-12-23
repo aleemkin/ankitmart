@@ -69,15 +69,20 @@ class HomeHeader extends SliverPersistentHeaderDelegate {
                       if (greeting.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 12),
-                          child: Text(
-                            greeting,
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontFamily: headingFont,
-                              fontSize: 25,
-                              height: 1.25,
-                              fontWeight: FontWeight.w600,
-                              color: colour,
+                          // Large text on a small phone would lose the last word.
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              greeting,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontFamily: headingFont,
+                                fontSize: 25,
+                                height: 1.25,
+                                fontWeight: FontWeight.w600,
+                                color: colour,
+                              ),
                             ),
                           ),
                         ),

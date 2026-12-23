@@ -10,6 +10,7 @@ import '../../../go.dart';
 import 'login_invite.dart';
 import 'order_card.dart';
 import 'orders_controller.dart';
+import 'polling.dart';
 
 /// The Orders tab: every order of the customer, newest first.
 class OrdersPage extends StatelessWidget {
@@ -20,25 +21,31 @@ class OrdersPage extends StatelessWidget {
     appBar: AppBar(title: const Text('Your orders')),
     body: Scoped<OrdersController>(
       create: OrdersController.new,
-      builder: (context, controller) => Obx(() {
-        if (!shopApi.session.loggedIn.value) {
-          return const LoginInvite(message: 'Log in to see your orders and follow them here.');
-        }
-        return ResourceView<List<Order>>(
-          resource: controller.orders.first,
-          skeleton: const _Loading(),
-          builder: (context, orders) => orders.isEmpty
-              ? const EmptyState(
-                  lottie: 'empty-box',
-                  title: 'No orders yet',
-                  message:
-                      'Once you place an order, you can follow it here, from packing to your door.',
-                  action: 'Start shopping',
-                  onAction: Go.shop,
-                )
-              : _List(controller, orders),
-        );
-      }),
+      // An order may have been paid or cancelled on its own page, however that was opened, so coming
+      // back loads the list again. Never on a timer: that would drop the older pages.
+      builder: (context, controller) => Polling(
+        every: const Duration(days: 1),
+        active: () => false,
+        onTick: controller.refreshNow,
+        child: Obx(() {
+          if (!shopApi.session.loggedIn.value) {
+            return const LoginInvite(message: 'Log in to see your orders and follow them here.');
+          }
+          return ResourceView<List<Order>>(
+            resource: controller.orders.first,
+            skeleton: const _Loading(),
+            builder: (context, orders) => orders.isEmpty
+                ? const EmptyState(
+                    lottie: 'empty-box',
+                    title: 'No orders yet',
+                    message: 'Once you place an order, you can follow it here, from packing to your door.',
+                    action: 'Start shopping',
+                    onAction: Go.shop,
+                  )
+                : _List(controller, orders),
+          );
+        }),
+      ),
     ),
   );
 }
@@ -55,7 +62,7 @@ class _List extends StatelessWidget {
     itemCount: orders.length + 1,
     separatorBuilder: (_, _) => const SizedBox(height: 12),
     itemBuilder: (context, index) => index < orders.length
-        ? OrderCard(order: orders[index], onTap: () => controller.open(orders[index]))
+        ? OrderCard(order: orders[index], onTap: () => Go.order(orders[index].id))
         // A new key for every answer, so reaching the end of the next page loads more again.
         : _MoreOrders(controller.orders, key: ObjectKey(orders)),
   );

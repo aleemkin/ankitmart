@@ -67,18 +67,25 @@ bool isExpress(AdminOrder order) => order.delivery.type == DeliveryType.express;
 /// The day the order is due. An Express order is due on the day it was placed.
 String _dueDate(AdminOrder order) => order.delivery.slot?.date ?? _indiaDate(order.createdAt);
 
+bool isDueToday(AdminOrder order) => _dueDate(order) == indiaToday();
+
 bool isOverdue(AdminOrder order) =>
     isOpen(order.status) && _dueDate(order).compareTo(indiaToday()) < 0;
 
 /// When it's due: "Express, today", "Today, 5–7 PM", or "Overdue: Fri, 18 Dec, 5–7 PM".
 String dueText(AdminOrder order) {
   final date = _dueDate(order);
-  final today = date == indiaToday();
+  final today = isDueToday(order);
   final slot = order.delivery.slot;
   final overdue = isOverdue(order) ? 'Overdue: ' : '';
   if (slot == null) return '${overdue}Express, ${today ? 'today' : formatDay(date)}';
   return '$overdue${today ? 'Today' : formatDay(date)}, ${slot.label}';
 }
+
+/// Delivered yesterday or before, in India time.
+bool wasDeliveredEarlier(AdminOrder order) => order.statusHistory.any(
+  (step) => step.status == OrderStatus.delivered && _indiaDate(step.at) != indiaToday(),
+);
 
 /// How many things to pack: 3 packs of rice count as 3, as in the customer's cart.
 int unitCount(AdminOrder order) => order.items.fold(0, (sum, item) => sum + item.qty);

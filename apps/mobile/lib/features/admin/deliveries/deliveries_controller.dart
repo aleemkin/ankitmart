@@ -48,13 +48,31 @@ class DeliveriesController extends GetxController with Watches, KeepsFresh {
   final open = Resource<List<AdminOrder>>(
     () async => (await call(adminApi.adminOrders.adminDeliveriesTodayGet)).items,
   );
-  final _delivered = Resource<List<AdminOrder>>(
-    () async => (await call(
-      () => adminApi.adminOrders.adminOrdersGet(status: OrderStatus.delivered, date: indiaToday()),
-    )).items,
-  );
+  final _delivered = Resource<List<AdminOrder>>(_loadDelivered);
 
-  /// Delivered with this phone just now, also those that were due on an earlier day.
+  /// Every page of what was due today and is delivered.
+  static Future<List<AdminOrder>> _loadDelivered() async {
+    final date = indiaToday();
+    // By id: a new order can move one to the next page while they load.
+    final orders = <String, AdminOrder>{};
+    for (var page = 1, more = true; more; page++) {
+      final result = await call(
+        () => adminApi.adminOrders.adminOrdersGet(
+          status: OrderStatus.delivered,
+          date: date,
+          page: page,
+        ),
+      );
+      for (final order in result.items) {
+        orders[order.id] = order;
+      }
+      more = result.hasMore;
+    }
+    return orders.values.toList();
+  }
+
+  /// Delivered with this phone today and not in [_delivered]: it isn't loaded again yet, or they
+  /// were due on another day.
   final _deliveredHere = <AdminOrder>[].obs;
 
   final here = Rxn<LatLng>();
@@ -95,7 +113,29 @@ class DeliveriesController extends GetxController with Watches, KeepsFresh {
     unawaited(_locate());
   }
 
-  Future<void> reload() => Future.wait([open.load(), _delivered.load()]);
+  Future<void> reload() async {
+    _deliveredHere.removeWhere(wasDeliveredEarlier);
+    await Future.wait([open.load(), _reloadDone()]);
+  }
+
+  Future<void> _reloadDone() async {
+    await _delivered.load();
+    if (isClosed || _delivered.loading.value) return; // a newer reload does the rest
+    if (_delivered.problem.value == null) {
+      final loaded = {for (final order in _delivered.data.value!) order.id};
+      _deliveredHere.removeWhere((order) => loaded.contains(order.id));
+    }
+    await Future.wait(_deliveredHere.toList().map(_reloadHere));
+  }
+
+  Future<void> _reloadHere(AdminOrder old) async {
+    try {
+      final fresh = await call(() => adminApi.adminOrders.adminOrdersIdGet(id: old.id));
+      // Not found when it changed here meanwhile: then that copy is newer.
+      final index = _deliveredHere.indexWhere((order) => identical(order, old));
+      if (index >= 0) _deliveredHere[index] = fresh;
+    } on ApiProblem catch (_) {} // the next reload tries again
+  }
 
   /// "Sort by nearest": asks for the location, or opens the settings that allow it.
   Future<void> useLocation() async {

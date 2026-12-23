@@ -9,6 +9,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
 import 'action_sheet.dart';
 import 'order_actions.dart';
+import 'order_text.dart';
 
 /// Marking delivered asks how the money was collected, unless the customer sent a UTR. A UTR that
 /// isn't checked yet stays to be checked, or the money can be collected now instead.
@@ -53,7 +54,9 @@ class DeliverSheet extends StatelessWidget {
           ? 'Paid by UPI. Confirm the order was handed over.'
           : unchecked
           ? "You haven't checked the UPI payment of $total yet (UTR ${order.payment.utr ?? ''}). "
-                'You can still check it after delivering, under Done.'
+                'You can still check it after delivering, '
+                // Done keeps the others only until the app is closed.
+                '${isDueToday(order) ? 'under Done' : 'on the website, under Orders'}.'
           : "How was $total collected? Tapping one marks the order delivered. You can't undo this.",
       builder: (context, busy, run) => [
         if (verified || unchecked)
