@@ -12,12 +12,12 @@ What the app is built with, and what is left out on purpose. What it does is in 
 | Maps | OpenStreetMap tiles, no Google Maps (`flutter_map` in the app, Leaflet on the website) |
 | API | Node.js (LTS) + Express 5 |
 | Database | MongoDB 8, single node (single-node replica set) |
-| Image storage | Local disk (a Docker volume), served by the API at `/media/*` |
+| Image storage | MinIO, single node (one Docker volume). Private: the API reads from it and serves the images at `/media/*`. The server is [`pgsty/silo`](https://github.com/pgsty/silo), the maintained fork of MinIO: MinIO archived its own repository and no longer publishes images. |
 | Ingress | Cloudflare Tunnel (`cloudflared`) |
 | DNS / Edge | Cloudflare DNS, DDoS protection, WAF (free plan) |
 | Push notifications | Firebase Cloud Messaging, Android app only: customers and admin mode (FCM is free; the Firebase project is on Blaze because of phone OTP) |
 | Crash reporting | Firebase Crashlytics |
-| Deployment (backend) | Docker Compose on one server (`deploy/docker-compose.yml`): MongoDB, the API and the tunnel. No port is open to the internet. |
+| Deployment (backend) | Docker Compose on one server (`deploy/docker-compose.yml`): MongoDB, MinIO, the API and the tunnel. No port is open to the internet. |
 
 ## Backend (API)
 
@@ -32,10 +32,11 @@ What the app is built with, and what is left out on purpose. What it does is in 
 | File uploads          | `multer`                                                      |
 | Image processing      | `sharp`                                                       |
 | MongoDB               | `mongoose`                                                    |
+| Image storage         | `@aws-sdk/client-s3` (MinIO speaks the S3 protocol; its own `minio` client has unpatched dependencies) |
 | Password hashing      | `argon2`                                                      |
 | Push notifications    | `firebase-admin`                                              |
 | API spec              | OpenAPI generated from zod (`@asteasolutions/zod-to-openapi`) |
-| Tests                 | Vitest + `supertest`, against the Docker MongoDB with a throwaway database per test worker (so transactions are tested for real) |
+| Tests                 | Vitest + `supertest`, against the Docker MongoDB and MinIO with a throwaway database and bucket per test worker (so transactions are tested for real) |
 | Lint / format         | Biome (one config shared with the website)                    |
 
 ## Website
@@ -93,7 +94,7 @@ ankitmart/
 ├── seed/             the sample shop for development
 ├── deploy/           the live API: Docker Compose file and its settings
 ├── docs/             requirements, tech stack and deployment
-├── docker-compose.yml    MongoDB for development (single-node replica set)
+├── docker-compose.yml    MongoDB (single-node replica set) and MinIO for development
 ├── biome.json
 └── pnpm-workspace.yaml   api, web and seed; Flutter sits alongside
 ```
@@ -108,8 +109,8 @@ ankitmart/
 - **Website layout:** `src/features/<feature>`, split into shop and admin. Admin routes are lazy-loaded, so customers never download admin code.
 - **Flutter layout:** `lib/core` (API client, auth, storage, theme) and `lib/features/shop/…` and `lib/features/admin/…`, each feature with its GetX binding, controller and view.
 - **Checks:** `pnpm check` runs Biome, the TypeScript compiler and Vitest; the app uses `flutter analyze` and `flutter test`.
-- **Local dev:** `pnpm db:up` starts MongoDB, and `pnpm dev` runs the API and website with hot reload. Node and pnpm versions are pinned in the repo.
+- **Local dev:** `pnpm db:up` starts MongoDB and MinIO, and `pnpm dev` runs the API and website with hot reload. Node and pnpm versions are pinned in the repo.
 
 ## Not Using
 
-Translations (English only), MinIO or any S3 storage (MinIO no longer publishes community images, and one machine doesn't need object storage), `mongodb-memory-server` (its MongoDB binaries need OpenSSL 3; tests use the Docker MongoDB instead), Firebase App Check (no Play Integrity or reCAPTCHA setup), Cloudflare cache rules, Kubernetes, Workers VPC, Redis, message queues, microservices, multi-node DB/storage, Next.js, global state libraries on web, GetConnect / GetStorage, web push, backups, Google Maps (no SDKs, APIs or links), `flutter_background_geolocation` (needs a paid licence on Android), websockets for tracking (polling is enough).
+Translations (English only), `mongodb-memory-server` (its MongoDB binaries need OpenSSL 3; tests use the Docker MongoDB instead), Firebase App Check (no Play Integrity or reCAPTCHA setup), Cloudflare cache rules, Kubernetes, Workers VPC, Redis, message queues, microservices, multi-node DB/storage, Next.js, global state libraries on web, GetConnect / GetStorage, web push, backups, Google Maps (no SDKs, APIs or links), `flutter_background_geolocation` (needs a paid licence on Android), websockets for tracking (polling is enough).

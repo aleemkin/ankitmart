@@ -1,8 +1,13 @@
 import mongoose from "mongoose";
 import { afterAll, beforeAll, beforeEach, vi } from "vitest";
+import { connectStorage, deleteFiles } from "../src/lib/storage.ts";
 
-// Tests run against the real MongoDB from docker-compose, the same server as production.
-// Each test worker gets its own throwaway database, so test files can run in parallel.
+// Tests run against the real MongoDB and MinIO from docker-compose, the same as production.
+// Each test worker gets its own throwaway database and bucket, so test files can run in parallel.
+vi.hoisted(() => {
+  // Before the imports, because the settings are read when they load.
+  process.env.MINIO_BUCKET = `ankitmart-test-${process.env.VITEST_POOL_ID ?? "0"}`;
+});
 const server = process.env.TEST_MONGO_URL ?? "mongodb://localhost:27017";
 const dbName = `ankitmart_test_${process.env.VITEST_POOL_ID ?? "0"}`;
 
@@ -25,6 +30,11 @@ beforeAll(async () => {
   } catch {
     throw new Error("The API tests need MongoDB. Start it with `pnpm db:up`.");
   }
+  try {
+    await connectStorage();
+  } catch (cause) {
+    throw new Error("The API tests need MinIO. Start it with `pnpm db:up`.", { cause });
+  }
   await mongoose.connection.dropDatabase();
   // The unique indexes are part of what is being tested (double orders, reused UTRs).
   await mongoose.connection.syncIndexes();
@@ -36,6 +46,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  await deleteFiles("");
   await mongoose.connection.dropDatabase();
   await mongoose.disconnect();
 });

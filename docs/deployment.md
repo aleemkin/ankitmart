@@ -1,6 +1,6 @@
 # AnkitMart: Deployment
 
-The website runs on Cloudflare; the API and MongoDB run on one server with Docker. Nothing on the server is open to the internet: a Cloudflare Tunnel connects it to `api.ankitmart.in`.
+The website runs on Cloudflare; the API, MongoDB and MinIO (the uploaded images) run on one server with Docker. Nothing on the server is open to the internet: a Cloudflare Tunnel connects it to `api.ankitmart.in`.
 
 Run every command from the root of the repo.
 
@@ -10,7 +10,7 @@ Run every command from the root of the repo.
 2. On the server, install Docker, copy the repo there, and add two files. Neither is ever committed:
 
    ```sh
-   cp deploy/.env.example deploy/.env    # fill in JWT_SECRET, FIREBASE_PROJECT_ID and TUNNEL_TOKEN
+   cp deploy/.env.example deploy/.env    # fill in JWT_SECRET, MINIO_PASSWORD, FIREBASE_PROJECT_ID and TUNNEL_TOKEN
    # deploy/firebase.json: the service account key (Firebase console → Project settings → Service accounts)
    chmod 644 deploy/firebase.json        # the API runs as an ordinary user and has to read it
    ```
@@ -24,7 +24,7 @@ Run every command from the root of the repo.
 
 `https://api.ankitmart.in/health` answers `{"status":"ok"}` when the API and its database work. The database starts empty: open `/admin` and fill in the settings (UPI ID, shop phone, fees), pincodes, slots, categories and products.
 
-**To update**, pull the new code and run the same `up` command. Data stays in the `mongo-data` and `media` volumes; `docker compose down -v` would delete them, so never use `-v` here. For the logs: `docker compose -f deploy/docker-compose.yml logs -f api`.
+**To update**, pull the new code and run the same `up` command. Data stays in the `mongo-data` and `minio-data` volumes; `docker compose down -v` would delete them, so never use `-v` here. For the logs: `docker compose -f deploy/docker-compose.yml logs -f api`.
 
 The API refuses to start when a production setting is missing, and names it in the log.
 

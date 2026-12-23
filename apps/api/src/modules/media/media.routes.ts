@@ -1,23 +1,19 @@
-import express, { Router } from "express";
+import { Router } from "express";
 import { z } from "zod";
 import { UploadKind, UploadResult } from "#shared";
-import { mediaDir } from "../../config.ts";
+import { notFound } from "../../lib/errors.ts";
 import { defineRoute } from "../../lib/route.ts";
+import { getFile } from "../../lib/storage.ts";
 import { previewUrl, saveImage } from "./media.service.ts";
 
 export const mediaRouter = Router();
 
 // Every image file has a new name, so browsers and the app can keep it for a year.
-mediaRouter.use(
-  "/media",
-  express.static(mediaDir, {
-    maxAge: "365d",
-    immutable: true,
-    index: false,
-    dotfiles: "deny",
-    fallthrough: true,
-  }),
-);
+mediaRouter.get(/^\/media\/([a-z_]+\/[\w-]+\.webp)$/, async (req, res) => {
+  const image = await getFile(req.params[0] as string);
+  if (!image) throw notFound("Image");
+  res.set("Cache-Control", "public, max-age=31536000, immutable").type("webp").send(image);
+});
 
 defineRoute(mediaRouter, {
   method: "post",

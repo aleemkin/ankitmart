@@ -5,11 +5,11 @@
 //   pnpm db:seed --photos  re-makes the sample products' and categories' photos, keeping everything else
 // 100 products in 8 categories (the list is in catalog.ts), pincodes 400001 and 400005,
 // delivery slots, banners, and settings with UPI and Express on. Never runs in production.
-import { readFile, rm } from "node:fs/promises";
-import path from "node:path";
-import { config, isProduction, mediaDir } from "@ankitmart/api/config.ts";
+import { readFile } from "node:fs/promises";
+import { config, isProduction } from "@ankitmart/api/config.ts";
 import { connectDb, disconnectDb } from "@ankitmart/api/lib/db.ts";
 import { slugify } from "@ankitmart/api/lib/mongo.ts";
+import { connectStorage, deleteFiles } from "@ankitmart/api/lib/storage.ts";
 import {
   Banner,
   Category,
@@ -39,10 +39,12 @@ if (isProduction) {
 }
 
 const fresh = process.argv.includes("--fresh");
-const host = new URL(config.MONGO_URL.replace(/^mongodb(\+srv)?:\/\//, "http://")).hostname;
-if (fresh && !["localhost", "127.0.0.1", "[::1]"].includes(host)) {
-  console.error(`--fresh only empties a database on this computer, not on ${host}.`);
-  process.exit(1);
+for (const url of [config.MONGO_URL, config.MINIO_URL]) {
+  const host = new URL(url.replace(/^mongodb(\+srv)?:\/\//, "http://")).hostname;
+  if (fresh && !["localhost", "127.0.0.1", "[::1]"].includes(host)) {
+    console.error(`--fresh only empties a database and images on this computer, not on ${host}.`);
+    process.exit(1);
+  }
 }
 
 const escapeXml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -134,18 +136,17 @@ const catalog = parseCatalog();
 
 await connectDb();
 try {
+  await connectStorage();
   if (fresh) {
     await mongoose.connection.dropDatabase();
-    await rm(mediaDir, { recursive: true, force: true });
+    await deleteFiles("");
     await mongoose.connection.syncIndexes();
     console.log("Emptied the development database and its images.");
   }
 
   if (process.argv.includes("--banners")) {
     await Banner.deleteMany({});
-    // Their pictures go too, including ones from before banners had a single picture.
-    for (const kind of ["banner", "banner_mobile", "banner_desktop"])
-      await rm(path.join(mediaDir, kind), { recursive: true, force: true });
+    await deleteFiles("banner/");
     await addBanners();
     console.log(`Replaced the banners with the ${BANNERS.length} demo banners.`);
   } else if (process.argv.includes("--photos")) {

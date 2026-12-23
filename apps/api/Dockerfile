@@ -12,8 +12,6 @@ WORKDIR /app
 COPY --from=dependencies /app ./
 COPY shared shared
 COPY apps/api/src apps/api/src
-# Uploaded images. A new volume mounted here keeps this owner.
-RUN mkdir /data && chown node:node /data
 USER node
 WORKDIR /app/apps/api
 CMD ["node", "src/server.ts"]

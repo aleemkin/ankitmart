@@ -28,5 +28,26 @@ services:
       start_period: 5s
     restart: unless-stopped
 
+  # Uploaded images. MinIO no longer publishes images of its own server, so this is the
+  # maintained fork of it (docs/tech-stack.md). Its admin page is http://localhost:9001.
+  minio:
+    image: pgsty/silo:RELEASE.2026-12-16T00-00-00Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ankitmart
+      MINIO_ROOT_PASSWORD: ankitmart-dev
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mcli", "ready", "local"]
+      interval: 2s
+      timeout: 10s
+      retries: 30
+    restart: unless-stopped
+
 volumes:
   mongo-data:
+  minio-data:

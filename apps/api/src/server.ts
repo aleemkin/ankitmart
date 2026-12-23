@@ -3,11 +3,19 @@ import { config } from "./config.ts";
 import { connectDb, disconnectDb } from "./lib/db.ts";
 import { checkFirebaseKey } from "./lib/firebase.ts";
 import { logger } from "./lib/logger.ts";
+import { connectStorage } from "./lib/storage.ts";
 
 try {
   await connectDb();
 } catch (err) {
   logger.fatal({ err }, "Can't connect to MongoDB. In development, start it with `pnpm db:up`.");
+  process.exit(1);
+}
+
+try {
+  await connectStorage();
+} catch (err) {
+  logger.fatal({ err }, "Can't connect to MinIO. In development, start it with `pnpm db:up`.");
   process.exit(1);
 }
 

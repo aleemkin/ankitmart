@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { access, mkdir } from "node:fs/promises";
-import path from "node:path";
 import sharp from "sharp";
 import type { ImageRef, ProductImage, UploadKind } from "#shared";
-import { config, mediaDir } from "../../config.ts";
+import { config } from "../../config.ts";
 import { badRequest, invalidField } from "../../lib/errors.ts";
+import { fileExists, putFile } from "../../lib/storage.ts";
 
 interface Size {
   name: string;
@@ -31,23 +30,25 @@ const TRANSPARENT = { r: 255, g: 255, b: 255, alpha: 0 };
 /** Resizes and saves an uploaded image. Returns its id, such as "product/0b6c…". */
 export async function saveImage(kind: UploadKind, buffer: Buffer): Promise<string> {
   const id = `${kind}/${randomUUID()}`;
-  await mkdir(path.join(mediaDir, kind), { recursive: true });
-  try {
-    for (const size of SIZES[kind]) {
-      await sharp(buffer)
-        .rotate() // respect the phone camera's orientation
-        .resize(size.width, size.height, { fit: size.fit, background: TRANSPARENT })
-        .webp({ quality: 82 })
-        .toFile(path.join(mediaDir, `${id}-${size.name}.webp`));
-    }
-  } catch {
-    throw invalidField("image", "This image couldn't be read. Please try another one.");
+  for (const size of SIZES[kind]) {
+    const webp = await sharp(buffer)
+      .rotate() // respect the phone camera's orientation
+      .resize(size.width, size.height, { fit: size.fit, background: TRANSPARENT })
+      .webp({ quality: 82 })
+      .toBuffer()
+      .catch(() => {
+        throw invalidField("image", "This image couldn't be read. Please try another one.");
+      });
+    await putFile(fileKey(id, size.name), webp, "image/webp");
   }
   return id;
 }
 
+/** The file's name in MinIO, which is also its address under /media. */
+const fileKey = (id: string, size: string): string => `${id}-${size}.webp`;
+
 const imageUrl = (id: string, size: string): string =>
-  `${config.PUBLIC_API_URL}/media/${id}-${size}.webp`;
+  `${config.PUBLIC_API_URL}/media/${fileKey(id, size)}`;
 
 export const productImage = (id: string): ProductImage => ({
   id,
@@ -65,12 +66,7 @@ export async function assertImages(ids: string[], kind: UploadKind): Promise<voi
   for (const id of ids) {
     const size = SIZES[kind][0];
     const exists =
-      id.startsWith(`${kind}/`) &&
-      size !== undefined &&
-      (await access(path.join(mediaDir, `${id}-${size.name}.webp`)).then(
-        () => true,
-        () => false,
-      ));
+      id.startsWith(`${kind}/`) && size !== undefined && (await fileExists(fileKey(id, size.name)));
     if (!exists) throw badRequest("One of the images is missing. Please upload it again.");
   }
 }

@@ -1,6 +1,6 @@
 name: ankitmart-prod
 
-# The live API: MongoDB, the API, and the Cloudflare Tunnel that makes it https://api.ankitmart.in.
+# The live API: MongoDB, MinIO, the API, and the Cloudflare Tunnel that makes it https://api.ankitmart.in.
 # No port is opened on the server. How to set it up is in docs/deployment.md.
 services:
   mongo:
@@ -28,6 +28,26 @@ services:
     logging: &logging
       options: { max-size: 10m, max-file: "3" }
 
+  # Uploaded images. Only the API can reach it: the images are public at /media on the API.
+  # This is the maintained fork of MinIO (docs/tech-stack.md).
+  minio:
+    image: pgsty/silo:RELEASE.2026-12-16T00-00-00Z
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: ankitmart
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:?Set it in deploy/.env}
+      MINIO_BROWSER: "off"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mcli", "ready", "local"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+    logging: *logging
+
   api:
     build:
       context: ..
@@ -36,16 +56,16 @@ services:
       MONGO_URL: mongodb://mongo:27017/ankitmart?replicaSet=rs0
       CORS_ORIGINS: https://ankitmart.in
       PUBLIC_API_URL: https://api.ankitmart.in
-      DATA_DIR: /data
+      MINIO_URL: http://minio:9000
+      MINIO_PASSWORD: ${MINIO_PASSWORD:?Set it in deploy/.env}
       JWT_SECRET: ${JWT_SECRET:?Set it in deploy/.env}
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?Set it in deploy/.env}
       GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase
     secrets:
       - firebase
-    volumes:
-      - media:/data
     depends_on:
       mongo: { condition: service_healthy }
+      minio: { condition: service_healthy }
     healthcheck:
       test:
         - CMD
@@ -77,4 +97,4 @@ secrets:
 volumes:
   mongo-data:
   # Uploaded images.
-  media:
+  minio-data:

@@ -13,8 +13,7 @@ coverage/
 *firebase-adminsdk*.json
 deploy/firebase.json
 
-# Uploaded images in development, and the photos the seed downloads
-apps/api/data/
+# The photos the seed downloads
 seed/.cache/
 
 # Logs

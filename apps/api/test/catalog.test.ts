@@ -1,8 +1,5 @@
-import { access } from "node:fs/promises";
-import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, test } from "vitest";
-import { mediaDir } from "../src/config.ts";
 import { Pincode, Product } from "../src/modules/catalog/catalog.models.ts";
 import {
   addAddress,
@@ -256,13 +253,22 @@ describe("admin catalog", () => {
 
     expect(res.status).toBe(201);
     expect(res.body.id).toMatch(/^product\/[0-9a-f-]{36}$/);
-    const small = path.join(mediaDir, `${res.body.id}-sm.webp`);
-    await access(small);
-    expect((await sharp(small).metadata()).width).toBe(320);
+    const small = await api().get(`/media/${res.body.id}-sm.webp`);
+    expect(small.status).toBe(200);
+    expect(small.headers["content-type"]).toBe("image/webp");
+    expect(small.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
+    expect(await sharp(small.body).metadata()).toMatchObject({ format: "webp", width: 320 });
 
-    const served = await api().get(`/media/${res.body.id}-lg.webp`);
-    expect(served.status).toBe(200);
-    expect(served.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
+    const large = await api().get(new URL(res.body.url).pathname);
+    expect((await sharp(large.body).metadata()).width).toBe(960);
+  });
+
+  test("an image that doesn't exist is a 404 that isn't cached", async () => {
+    for (const file of ["product/nope-sm.webp", "product/..%2Fsecret.webp", "product", ""]) {
+      const res = await api().get(`/media/${file}`);
+      expect(res.status).toBe(404);
+      expect(res.headers["cache-control"]).toBeUndefined();
+    }
   });
 
   test("files that aren't images are refused", async () => {

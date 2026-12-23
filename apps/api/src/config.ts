@@ -1,8 +1,7 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 const DEV_JWT_SECRET = "dev-only-secret-change-me-in-production-0123456789";
+const DEV_MINIO_PASSWORD = "ankitmart-dev";
 
 const Env = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -16,11 +15,11 @@ const Env = z.object({
     .transform((value) => value.split(",").map((origin) => origin.trim())),
   /** The API's public address, used to build image URLs. */
   PUBLIC_API_URL: z.url().default("http://localhost:4000"),
-  /**
-   * Uploaded images are stored here. By default apps/api/data, whichever folder a command runs
-   * from (the seed runs from seed/).
-   */
-  DATA_DIR: z.string().default(fileURLToPath(new URL("../data", import.meta.url))),
+  /** MinIO, where uploaded images are stored. Only the API talks to it. */
+  MINIO_URL: z.url().default("http://localhost:9000"),
+  MINIO_USER: z.string().default("ankitmart"),
+  MINIO_PASSWORD: z.string().min(8).default(DEV_MINIO_PASSWORD),
+  MINIO_BUCKET: z.string().default("ankitmart"),
   /** Signs access tokens. At least 32 random characters in production. */
   JWT_SECRET: z.string().min(32).default(DEV_JWT_SECRET),
   /** The Firebase project, for phone login and push notifications. */
@@ -34,20 +33,25 @@ const REQUIRED_IN_PRODUCTION = [
   "MONGO_URL",
   "CORS_ORIGINS",
   "PUBLIC_API_URL",
-  "DATA_DIR",
+  "MINIO_URL",
+  "MINIO_PASSWORD",
   "JWT_SECRET",
   "FIREBASE_PROJECT_ID",
   "GOOGLE_APPLICATION_CREDENTIALS",
 ] as const;
+
+/** Defaults that are public in the repo, so production refuses them even when set on purpose. */
+const DEV_SECRETS = [DEV_JWT_SECRET, DEV_MINIO_PASSWORD];
 
 type Config = z.infer<typeof Env>;
 
 /** Checks the environment variables. Throws an error that names every missing or wrong one. */
 export function readConfig(vars: Record<string, string | undefined>): Config {
   if (vars.NODE_ENV === "production") {
-    const missing = REQUIRED_IN_PRODUCTION.filter(
-      (name) => !vars[name] || vars[name] === DEV_JWT_SECRET,
-    );
+    const missing = REQUIRED_IN_PRODUCTION.filter((name) => {
+      const value = vars[name];
+      return !value || DEV_SECRETS.includes(value);
+    });
     if (missing.length) throw new Error(`Set these in production: ${missing.join(", ")}`);
   }
   const result = Env.safeParse(vars);
@@ -74,6 +78,3 @@ function loadConfig(): Config {
 /** Settings read from environment variables once, at startup. */
 export const config = loadConfig();
 export const isProduction = config.NODE_ENV === "production";
-
-/** Public images, served at /media. */
-export const mediaDir = path.resolve(config.DATA_DIR, "media");

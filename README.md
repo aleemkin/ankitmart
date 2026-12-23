@@ -12,7 +12,7 @@ You need Node 26 (`nvm use`), pnpm (`npm install -g pnpm`), Docker, and Java (fo
 
 ```sh
 pnpm install
-pnpm db:up        # MongoDB in Docker (single-node replica set)
+pnpm db:up        # MongoDB and MinIO (image storage) in Docker
 pnpm db:seed      # a sample shop: 100 products, pincodes 400001 and 400005, slots, banners
 pnpm dev          # the API on http://localhost:4000 and the website on http://localhost:5173
 ```
@@ -36,7 +36,7 @@ ADMIN_USERNAME=ankit ADMIN_PASSWORD='a long password' pnpm admin:set
 | `pnpm fix` | Fixes formatting and the lint issues that can be fixed automatically |
 | `pnpm test` | All tests (the API tests need `pnpm db:up`) |
 | `pnpm gen:openapi` | Rewrites `apps/api/openapi.json`. Run it after changing a route or schema; a test fails if you forget. |
-| `pnpm db:up` / `pnpm db:down` | Starts or stops MongoDB. Data is kept in a Docker volume. |
+| `pnpm db:up` / `pnpm db:down` | Starts or stops MongoDB and MinIO. Data is kept in Docker volumes. To browse the images, open http://localhost:9001 (user `ankitmart`, password `ankitmart-dev`). |
 | `pnpm db:seed` | Adds the sample shop to an empty database. `pnpm db:seed --fresh` empties the development database first; `--banners` or `--photos` replace only the banners or the product and category photos. The seed lives in `seed/`: the product list is `seed/catalog.ts`, the demo banners are in `seed/banners/`, and the photos come from Wikimedia Commons (downloaded once into `seed/.cache/photos`, with `CREDITS.md`). |
 | `pnpm admin:set` | Creates the admin account or changes its password (see above) |
 | `pnpm emulators` | The Firebase Auth emulator, for phone login without SMS |
@@ -50,7 +50,7 @@ apps/api/    the API: one folder per module in src/modules (routes, service, mod
 apps/web/    the website and the admin panel
 shared/      zod schemas, types and money helpers used by both: import them from "#shared"
 seed/        the sample shop for development (pnpm db:seed)
-deploy/      the live API: MongoDB, the API and the Cloudflare Tunnel in Docker Compose
+deploy/      the live API: MongoDB, MinIO, the API and the Cloudflare Tunnel in Docker Compose
 docs/        requirements, tech stack and deployment
 ```
 
