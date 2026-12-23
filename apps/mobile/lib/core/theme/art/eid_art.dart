@@ -1,0 +1,177 @@
+import 'dart:math';
+import 'dart:ui' as ui;
+
+import 'package:flutter/painting.dart';
+
+import 'festival_art.dart';
+
+const _gold = Color(0xFFE5C46F);
+const _ivory = Color(0xFFFFF6DC);
+const _amber = Color(0xFFFFB84A);
+const _brass = Color(0xFFB98B35);
+
+/// Eid: a crescent night over a row of mosque arches, with fanous lanterns.
+class EidArt extends FestivalArt {
+  const EidArt();
+
+  static const _stars = [
+    (0.47, 0.20, 2.6),
+    (0.56, 0.52, 2.0),
+    (0.66, 0.70, 2.8),
+    (0.80, 0.80, 2.0),
+    (0.97, 0.66, 3.0),
+    (0.985, 0.10, 2.2),
+    (0.36, 0.42, 1.6),
+    (0.72, 0.08, 1.8),
+  ];
+
+  @override
+  void still(Canvas canvas, ArtFrame f) {
+    final u = f.u;
+    _arches(canvas, f);
+    final moon = Offset(f.w - 36 * u, f.h - 30 * u);
+    glow(canvas, moon, 64 * u, _gold, 0.32);
+    canvas.drawPath(_crescent(moon, 21 * u), _goldLeaf(moon, 21 * u));
+  }
+
+  @override
+  void moving(Canvas canvas, ArtFrame f, double t) {
+    final u = f.u;
+    for (final (i, (x, y, r)) in _stars.indexed) {
+      final shine = 0.55 + 0.35 * sin(2 * pi * (t * 2 + i / 5));
+      final at = Offset(f.w * x, f.top + (f.h - f.top) * y);
+      canvas.drawPath(star(at, r * 1.6 * u, inner: 0.28), fill(_ivory, shine));
+    }
+    _hanging(canvas, Offset(f.w - 86 * u, 0), f.h - 57 * u, u, sin(2 * pi * t) * 0.035);
+    _hanging(
+      canvas,
+      Offset(f.w - 130 * u, 0),
+      f.h - 66 * u,
+      u * 0.76,
+      sin(2 * pi * t + 1.4) * 0.045,
+    );
+  }
+
+  @override
+  void motif(Canvas canvas, int index) {
+    if (index.isEven) {
+      canvas
+        ..drawPath(star(Offset.zero, 6.5, points: 8, inner: 0.66), fill(_brass, 0.9))
+        ..drawCircle(Offset.zero, 2, fill(_ivory));
+    } else {
+      canvas.drawPath(_crescent(Offset.zero, 8.5), fill(_brass));
+    }
+  }
+
+  void _hanging(Canvas canvas, Offset from, double cord, double u, double sway) {
+    placed(canvas, from, 1, turn: sway, () {
+      canvas.drawLine(Offset.zero, Offset(0, cord), line(_gold, 1.1 * u, 0.75));
+      glow(canvas, Offset(0, cord + 27 * u), 40 * u, _amber, 0.42);
+      placed(canvas, Offset(0, cord), u, () => _fanous(canvas));
+    });
+  }
+
+  /// A lantern hanging from (0, 0), 22 wide and 52 high.
+  void _fanous(Canvas canvas) {
+    const top = 15.0, waist = 28.0, bottom = 42.0;
+    final glass = Path()
+      ..moveTo(-7, top)
+      ..lineTo(-11, waist)
+      ..lineTo(-6.5, bottom)
+      ..lineTo(6.5, bottom)
+      ..lineTo(11, waist)
+      ..lineTo(7, top)
+      ..close();
+    final dome = Path()
+      ..moveTo(-8.5, top)
+      ..cubicTo(-8.5, 9, -2.5, 8.5, 0, 3.5)
+      ..cubicTo(2.5, 8.5, 8.5, 9, 8.5, top)
+      ..close();
+    final foot = Path()
+      ..moveTo(-6.5, bottom)
+      ..lineTo(-9, bottom + 5)
+      ..lineTo(9, bottom + 5)
+      ..lineTo(6.5, bottom)
+      ..close();
+    final metal = Paint()
+      ..shader = ui.Gradient.linear(
+        const Offset(-9, 0),
+        const Offset(9, 0),
+        const [_brass, _ivory, _gold, _brass],
+        const [0, 0.35, 0.55, 1],
+      );
+    final frame = line(_gold, 1.1);
+    canvas
+      ..drawPath(
+        glass,
+        Paint()
+          ..shader = ui.Gradient.radial(
+            const Offset(0, 31),
+            17,
+            const [Color(0xFFFFF3C4), _amber, Color(0xFFB5541C)],
+            const [0, 0.5, 1],
+          ),
+      )
+      ..drawPath(glass, frame)
+      ..drawLine(const Offset(-2.8, top), const Offset(-4, waist), frame)
+      ..drawLine(const Offset(-4, waist), const Offset(-2.6, bottom), frame)
+      ..drawLine(const Offset(2.8, top), const Offset(4, waist), frame)
+      ..drawLine(const Offset(4, waist), const Offset(2.6, bottom), frame)
+      ..drawLine(const Offset(-11, waist), const Offset(11, waist), frame)
+      ..drawPath(dome, metal)
+      ..drawPath(foot, metal)
+      ..drawCircle(const Offset(0, 1.6), 2.4, line(_gold, 1.2))
+      ..drawLine(const Offset(0, bottom + 5), const Offset(0, bottom + 9), frame)
+      ..drawCircle(const Offset(0, bottom + 10), 1.5, fill(_gold));
+  }
+
+  /// Pointed arches along the bottom, one inside the other, like a mosque's arcade.
+  void _arches(Canvas canvas, ArtFrame f) {
+    final u = f.u;
+    final width = 48 * u, count = (f.w / width).ceil();
+    final start = (f.w - count * width) / 2;
+    for (var i = 0; i < count; i++) {
+      final x = start + (i + 0.5) * width;
+      canvas
+        ..drawPath(_arch(x, f.h, width * 0.46, 52 * u), fill(_gold, 0.055))
+        ..drawPath(_arch(x, f.h, width * 0.46, 52 * u), line(_gold, 1 * u, 0.22))
+        ..drawPath(_arch(x, f.h, width * 0.34, 41 * u), fill(_ivory, 0.045))
+        ..drawPath(_arch(x, f.h, width * 0.34, 41 * u), line(_gold, 0.7 * u, 0.13));
+    }
+  }
+
+  Path _arch(double x, double floor, double half, double height) => Path()
+    ..moveTo(x - half, floor + 100)
+    ..lineTo(x - half, floor - height * 0.45)
+    ..cubicTo(
+      x - half,
+      floor - height * 0.78,
+      x - half * 0.3,
+      floor - height * 0.8,
+      x,
+      floor - height,
+    )
+    ..cubicTo(
+      x + half * 0.3,
+      floor - height * 0.8,
+      x + half,
+      floor - height * 0.78,
+      x + half,
+      floor - height * 0.45,
+    )
+    ..lineTo(x + half, floor + 100);
+
+  Path _crescent(Offset at, double r) => Path.combine(
+    PathOperation.difference,
+    Path()..addOval(Rect.fromCircle(center: at, radius: r)),
+    Path()..addOval(Rect.fromCircle(center: at + Offset(r * 0.42, -r * 0.2), radius: r * 0.82)),
+  );
+
+  Paint _goldLeaf(Offset at, double r) => Paint()
+    ..shader = ui.Gradient.linear(
+      at + Offset(-r, -r),
+      at + Offset(r, r),
+      const [_ivory, _gold, _brass],
+      const [0, 0.55, 1],
+    );
+}

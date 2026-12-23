@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app's own background and green (lib/core/theme/app_colors.dart). -->
+    <color name="cream">#FBF7F0</color>
+    <color name="green">#23754A</color>
+</resources>

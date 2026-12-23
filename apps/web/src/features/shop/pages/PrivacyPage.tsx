@@ -23,6 +23,10 @@ export function PrivacyPage() {
             </li>
             <li>Your orders, and for UPI payments the transaction reference (UTR) you send.</li>
             <li>In the Android app, a notification token, to tell you about your orders.</li>
+            <li>
+              In the Android app, crash reports: what went wrong and the phone's model, so we can fix
+              it.
+            </li>
           </ul>
         </section>
         <section className="grid gap-2">
@@ -30,8 +34,9 @@ export function PrivacyPage() {
           <p>
             Only to take, deliver and support your orders. We don't sell your data, show ads, or
             share it with anyone except the services that run the shop: Google Firebase sends the
-            login code and app notifications. Cloudflare carries the traffic between you and us, and
-            OpenStreetMap provides the map, so it sees which area of the map you open.
+            login code and app notifications, and collects the app's crash reports. Cloudflare
+            carries the traffic between you and us, and OpenStreetMap provides the map, so it sees
+            which area of the map you open.
           </p>
         </section>
         <section className="grid gap-2">

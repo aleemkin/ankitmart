@@ -25,6 +25,19 @@ ThemeData buildTheme(AppColors c) {
     outline: c.ink3,
     outlineVariant: c.border,
     error: c.danger,
+    primaryContainer: c.soft,
+    onPrimaryContainer: c.onSoft,
+    tertiary: c.accent,
+    onTertiary: c.onAccent,
+    // The seed's own greys have a tint of the primary colour that clashes with some looks.
+    surfaceContainerLowest: c.card,
+    surfaceContainerLow: c.card,
+    surfaceContainer: c.card,
+    surfaceContainerHigh: c.card,
+    surfaceContainerHighest: c.tile,
+    inverseSurface: c.ink,
+    onInverseSurface: c.card,
+    inversePrimary: c.accent,
   );
   final base = ThemeData(
     colorScheme: scheme,
@@ -35,6 +48,8 @@ ThemeData buildTheme(AppColors c) {
   final text = base.textTheme.apply(bodyColor: c.ink, displayColor: c.ink);
   const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14)));
   const label = TextStyle(fontFamily: 'PlusJakartaSans', fontWeight: FontWeight.w700, fontSize: 15);
+  WidgetStateProperty<T> selected<T>(T on, T off) =>
+      WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? on : off);
   OutlineInputBorder field(Color color, [double width = 1]) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(14),
     borderSide: BorderSide(color: color, width: width),
@@ -109,9 +124,57 @@ ThemeData buildTheme(AppColors c) {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
     ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: c.card,
+      elevation: 0,
+      indicatorColor: c.soft,
+      iconTheme: selected(IconThemeData(color: c.onSoft), IconThemeData(color: c.ink3)),
+      labelTextStyle: selected(
+        label.copyWith(fontSize: 12, color: c.primary),
+        label.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: c.ink3),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: c.card,
+      selectedColor: c.soft,
+      checkmarkColor: c.onSoft,
+      side: WidgetStateBorderSide.resolveWith(
+        (s) => BorderSide(color: s.contains(WidgetState.selected) ? c.primary : c.border),
+      ),
+      shape: const StadiumBorder(),
+      labelStyle: label.copyWith(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w600,
+        color: WidgetStateColor.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.onSoft : c.ink,
+        ),
+      ),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: selected(c.onPrimary, c.ink3),
+      trackColor: selected(c.primary, c.tile),
+      trackOutlineColor: selected(c.primary, c.ink3),
+    ),
+    radioTheme: RadioThemeData(fillColor: selected(c.primary, c.ink3)),
+    checkboxTheme: CheckboxThemeData(
+      checkColor: WidgetStatePropertyAll(c.onPrimary),
+      side: BorderSide(color: c.ink3, width: 1.5),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: c.primary,
+      linearTrackColor: c.border,
+      refreshBackgroundColor: c.card,
+    ),
+    badgeTheme: BadgeThemeData(backgroundColor: c.accent, textColor: c.onAccent),
+    dialogTheme: DialogThemeData(
+      backgroundColor: c.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      contentTextStyle: text.bodyMedium?.copyWith(color: c.ink2, height: 1.45),
+    ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: c.ink,
+      actionTextColor: c.accent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
   );

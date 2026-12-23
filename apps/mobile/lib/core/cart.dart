@@ -152,8 +152,7 @@ class Cart extends GetxService {
           item,
     ];
     if (changed) {
-      items.assignAll(next);
-      _save();
+      _replace(next);
     }
     return priceChanged;
   }
@@ -161,11 +160,17 @@ class Cart extends GetxService {
   /// Takes out what was ordered. Anything added while the order was being sent stays.
   void removeOrdered(Iterable<CartItemInput> ordered) {
     final taken = {for (final o in ordered) o.variantId: o.qty};
-    items.assignAll([
+    _replace([
       for (final item in items)
         if (item.qty > (taken[item.variantId] ?? 0))
           item.copyWith(qty: item.qty - (taken[item.variantId] ?? 0)),
     ]);
+  }
+
+  /// Changes the whole list in one step. `assignAll` empties it first, and whoever follows the cart
+  /// would see it empty for a moment.
+  void _replace(List<CartItem> next) {
+    items.value = next;
     _save();
   }
 

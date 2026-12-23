@@ -1,0 +1,194 @@
+import 'package:ankitmart/core/cart.dart';
+import 'package:ankitmart/core/delivery_location.dart';
+import 'package:ankitmart/features/shop/catalog/category_page.dart';
+import 'package:ankitmart/features/shop/catalog/product_page.dart';
+import 'package:ankitmart/features/shop/catalog/search_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers.dart';
+import 'fakes.dart';
+
+/// Lets answers arrive and short animations end. pumpAndSettle would wait for the skeletons.
+Future<void> load(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 120));
+  }
+}
+
+void main() {
+  group('category', () {
+    testWidgets('loads the next page near the end of the list', (tester) async {
+      final fakes = await startTest(prefs: fort);
+      fakes
+        ..categories([categoryJson('Staples')])
+        ..products(
+          pageJson([for (var i = 0; i < 20; i++) 'Rice $i'], more: true, total: 21),
+          category: 'staples',
+        )
+        ..products(pageJson(['Last one'], page: 2, total: 21), category: 'staples', page: 2);
+      await pumpPage(tester, const CategoryPage(slug: 'staples', name: 'Staples'));
+      await load(tester);
+      expect(find.text('21 items'), findsOneWidget);
+      expect(find.text('Rice 0'), findsOneWidget);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -6000));
+      await load(tester);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -6000));
+      await load(tester);
+      expect(find.text('Last one'), findsOneWidget);
+    });
+
+    testWidgets('switches to another category', (tester) async {
+      final fakes = await startTest(prefs: fort);
+      fakes
+        ..categories([categoryJson('Staples'), categoryJson('Snacks')])
+        ..products(pageJson(['Rice']), category: 'staples')
+        ..products(pageJson(['Chips']), category: 'snacks');
+      await pumpPage(tester, const CategoryPage(slug: 'staples', name: 'Staples'));
+      await load(tester);
+      await tester.tap(find.text('Snacks'));
+      await tester.pump();
+      // Never the old products under the new name.
+      expect(find.text('Rice'), findsNothing);
+      await load(tester);
+      expect(find.text('Chips'), findsOneWidget);
+    });
+
+    testWidgets('a new delivery location shows that area only', (tester) async {
+      final fakes = await startTest(prefs: fort);
+      fakes
+        ..categories([categoryJson('Staples')])
+        ..products(pageJson(['Rice']), category: 'staples')
+        ..products(pageJson([]), category: 'staples', pincode: '400005');
+      await pumpPage(tester, const CategoryPage(slug: 'staples', name: 'Staples'));
+      await load(tester);
+      DeliveryLocation.to.choose('400005', 'Colaba');
+      await tester.pump();
+      expect(find.text('Rice'), findsNothing);
+      await load(tester);
+      expect(find.text('Nothing in this category for your area'), findsOneWidget);
+    });
+
+    testWidgets('a category that was switched off says so', (tester) async {
+      final fakes = await startTest(prefs: fort);
+      fakes
+        ..categories([categoryJson('Snacks')])
+        ..products(pageJson([]), category: 'staples');
+      await pumpPage(tester, const CategoryPage(slug: 'staples', name: 'Staples'));
+      await load(tester);
+      expect(find.text("This category isn't available"), findsOneWidget);
+    });
+  });
+
+  group('search', () {
+    testWidgets('asks after a pause, and ignores an answer that is out of date', (tester) async {
+      final fakes = await startTest(prefs: fort);
+      fakes
+        ..categories([])
+        ..products(pageJson(['Milk Powder']), q: 'mi', delay: const Duration(seconds: 2))
+        ..products(pageJson(['Mint Leaves']), q: 'mint');
+      await pumpPage(tester, const SearchPage());
+      expect(find.text('What are you looking for?'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'mi');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.enterText(find.byType(TextField), 'mint');
+      await tester.pump(const Duration(milliseconds: 400));
+      await load(tester);
+      expect(find.text('Mint Leaves'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('Milk Powder'), findsNothing);
+      expect(find.text('Mint Leaves'), findsOneWidget);
+    });
+
+    testWidgets('keeps the last 8 searches, newest first, and forgets one', (tester) async {
+      final fakes = await startTest(
+        prefs: {...fort, 'recent_searches': '["a1","a2","a3","a4","a5","a6","a7","Milk"]'},
+      );
+      fakes
+        ..categories([])
+        ..products(pageJson(['Milk']), q: 'milk')
+        ..products(pageJson(['Atta']), q: 'atta');
+      await pumpPage(tester, const SearchPage());
+      for (final text in ['milk', 'atta']) {
+        await tester.enterText(find.byType(TextField), text);
+        await tester.testTextInput.receiveAction(TextInputAction.search);
+        await load(tester);
+      }
+      await tester.tap(find.byTooltip('Clear the search'));
+      await load(tester);
+      expect(find.byIcon(Icons.history_rounded), findsNWidgets(8));
+      expect(find.text('Milk'), findsNothing);
+      expect(find.text('a7'), findsNothing);
+      await tester.tap(find.byTooltip('Remove atta'));
+      await tester.pump();
+      expect(find.text('atta'), findsNothing);
+      expect(find.text('milk'), findsOneWidget);
+    });
+
+    testWidgets('nothing found', (tester) async {
+      final fakes = await startTest(prefs: fort);
+      fakes
+        ..categories([categoryJson('Staples')])
+        ..products(pageJson([]), q: 'zzz');
+      await pumpPage(tester, const SearchPage());
+      await tester.enterText(find.byType(TextField), ' zzz ');
+      await load(tester);
+      await load(tester);
+      expect(find.text('No products match “zzz” in your area'), findsOneWidget);
+      expect(find.text('Browse categories'), findsOneWidget);
+    });
+  });
+
+  group('product', () {
+    testWidgets('picks a size and adds it', (tester) async {
+      final fakes = await startTest(prefs: fort);
+      fakes
+        ..categories([categoryJson('Staples', id: 'c00000000000000000000001')])
+        ..products(pageJson(['Toor Dal']), category: 'staples')
+        ..oneProduct(
+          'basmati-rice',
+          productJson(
+            variants: [
+              variantJson(id: 'small'),
+              variantJson(id: 'big', label: '1 kg', price: 17000, mrp: 17000, stock: 4),
+            ],
+          ),
+        );
+      await pumpPage(tester, const ProductPage(slug: 'basmati-rice'), size: const Size(400, 1600));
+      await load(tester);
+      await tester.tap(find.text('1 kg'));
+      await tester.pump();
+      expect(find.text('Only 4 left'), findsOneWidget);
+      await tester.tap(find.text('Add to cart'));
+      await tester.pump();
+      expect(Cart.to.qtyOf('big'), 1);
+      expect(find.text('More from Staples'), findsOneWidget);
+      expect(find.text('Toor Dal'), findsOneWidget);
+    });
+
+    testWidgets('says when it is sold elsewhere, but not here', (tester) async {
+      final fakes = await startTest(prefs: fort);
+      fakes
+        ..categories([])
+        ..oneProduct('basmati-rice', productJson(), pincode: null)
+        ..oneProduct('basmati-rice', notFoundJson, status: 404);
+      await pumpPage(tester, const ProductPage(slug: 'basmati-rice'));
+      await load(tester);
+      expect(find.text('Not sold in Fort (400001)'), findsOneWidget);
+      expect(find.text('Add to cart'), findsNothing);
+    });
+
+    testWidgets('not found', (tester) async {
+      final fakes = await startTest(prefs: fort);
+      fakes
+        ..categories([])
+        ..oneProduct('gone', notFoundJson, status: 404)
+        ..oneProduct('gone', notFoundJson, pincode: null, status: 404);
+      await pumpPage(tester, const ProductPage(slug: 'gone'));
+      await load(tester);
+      expect(find.text("This product isn't available"), findsOneWidget);
+    });
+  });
+}

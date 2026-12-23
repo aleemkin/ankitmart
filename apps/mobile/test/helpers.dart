@@ -25,7 +25,11 @@ Future<Fakes> startTest({Map<String, Object> prefs = const {}, bool loggedIn = f
   FlutterSecureStorage.setMockInitialValues({
     if (loggedIn) 'customer_session': '{"access":"token","refresh":"refresh"}',
   });
-  SharedPreferences.setMockInitialValues(prefs);
+  SharedPreferences.setMockInitialValues({
+    // Whatever the date, tests never run in a festival theme by surprise.
+    'look': '"classic"',
+    ...prefs,
+  });
 
   final shopDio = Api.newDio();
   final adminDio = Api.newDio();

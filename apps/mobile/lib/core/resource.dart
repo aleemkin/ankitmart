@@ -57,8 +57,12 @@ class PagedResource<T> {
   /// Returns the page's items and whether there are more.
   final Future<(List<T>, bool)> Function(int page) _fetch;
 
+  int _reload = 0;
+
   late final first = Resource<List<T>>(() async {
+    final mine = ++_reload;
     final (items, more) = await _fetch(1);
+    if (mine != _reload) return items; // a newer reload decides what comes next
     _page = 1;
     hasMore.value = more;
     return items;

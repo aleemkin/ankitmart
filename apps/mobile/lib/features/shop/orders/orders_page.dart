@@ -1,9 +1,113 @@
+import 'package:ankitmart_api/ankitmart_api.dart' hide OrderPage;
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
-/// STUB
+import '../../../core/api.dart';
+import '../../../core/resource.dart';
+import '../../../core/widgets/scoped.dart';
+import '../../../core/widgets/states.dart';
+import '../../../go.dart';
+import 'login_invite.dart';
+import 'order_card.dart';
+import 'orders_controller.dart';
+
+/// The Orders tab: every order of the customer, newest first.
 class OrdersPage extends StatelessWidget {
   const OrdersPage({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('OrdersPage')));
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Your orders')),
+    body: Scoped<OrdersController>(
+      create: OrdersController.new,
+      builder: (context, controller) => Obx(() {
+        if (!shopApi.session.loggedIn.value) {
+          return const LoginInvite(message: 'Log in to see your orders and follow them here.');
+        }
+        return ResourceView<List<Order>>(
+          resource: controller.orders.first,
+          skeleton: const _Loading(),
+          builder: (context, orders) => orders.isEmpty
+              ? const EmptyState(
+                  lottie: 'empty-box',
+                  title: 'No orders yet',
+                  message:
+                      'Once you place an order, you can follow it here, from packing to your door.',
+                  action: 'Start shopping',
+                  onAction: Go.shop,
+                )
+              : _List(controller, orders),
+        );
+      }),
+    ),
+  );
+}
+
+class _List extends StatelessWidget {
+  const _List(this.controller, this.orders);
+  final OrdersController controller;
+  final List<Order> orders;
+
+  @override
+  Widget build(BuildContext context) => ListView.separated(
+    physics: const AlwaysScrollableScrollPhysics(),
+    padding: const EdgeInsets.all(16),
+    itemCount: orders.length + 1,
+    separatorBuilder: (_, _) => const SizedBox(height: 12),
+    itemBuilder: (context, index) => index < orders.length
+        ? OrderCard(order: orders[index], onTap: () => controller.open(orders[index]))
+        // A new key for every answer, so reaching the end of the next page loads more again.
+        : _MoreOrders(controller.orders, key: ObjectKey(orders)),
+  );
+}
+
+/// The end of the list. Coming into view loads the next page.
+class _MoreOrders extends StatefulWidget {
+  const _MoreOrders(this.orders, {super.key});
+  final PagedResource<Order> orders;
+
+  @override
+  State<_MoreOrders> createState() => _MoreOrdersState();
+}
+
+class _MoreOrdersState extends State<_MoreOrders> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.orders.loadMore();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    final PagedResource(:first, :hasMore, :loadingMore, :moreProblem) = widget.orders;
+    final problem = moreProblem.value;
+    if (!hasMore.value) return const SizedBox.shrink();
+    if (loadingMore.value || first.loading.value) return const Skeleton(height: 130, radius: 18);
+    if (problem == null) {
+      return OutlinedButton(
+        onPressed: widget.orders.loadMore,
+        child: const Text('Show older orders'),
+      );
+    }
+    return Notice(
+      tone: NoticeTone.error,
+      message: problem.message,
+      child: OutlinedButton(onPressed: widget.orders.loadMore, child: const Text('Try again')),
+    );
+  });
+}
+
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) => ListView.separated(
+    physics: const NeverScrollableScrollPhysics(),
+    padding: const EdgeInsets.all(16),
+    itemCount: 4,
+    separatorBuilder: (_, _) => const SizedBox(height: 12),
+    itemBuilder: (_, _) => const Skeleton(height: 140, radius: 18),
+  );
 }

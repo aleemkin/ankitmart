@@ -41,10 +41,14 @@ class ShopShell extends StatelessWidget {
         body: IndexedStack(
           index: current.index,
           children: [
-            located ? const HomePage() : const LocationPage(welcome: true),
-            located ? const CategoriesPage() : const LocationPage(welcome: true),
-            const OrdersPage(),
-            const AccountPage(),
+            for (final (index, page) in [
+              located ? const HomePage() : const LocationPage(welcome: true),
+              located ? const CategoriesPage() : const LocationPage(welcome: true),
+              const OrdersPage(),
+              const AccountPage(),
+            ].indexed)
+              // Animations of the hidden tabs stand still, which saves battery.
+              TickerMode(enabled: index == current.index, child: page),
           ],
         ),
         bottomNavigationBar: Column(

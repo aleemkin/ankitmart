@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// The app's colours. Widgets use these names (`context.colors.primary`), never raw colour values,
 /// so a festival theme changes the whole app. Text colours pass WCAG AA (4.5:1) on the backgrounds
-/// they're used on; test/core/theme_test.dart checks it for every theme.
+/// they're used on; test/look/contrast_test.dart checks it for every theme.
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({

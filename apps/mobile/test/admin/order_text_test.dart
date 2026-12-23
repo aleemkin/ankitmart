@@ -1,0 +1,51 @@
+import 'package:ankitmart/features/admin/deliveries/deliveries_controller.dart';
+import 'package:ankitmart/features/admin/deliveries/order_text.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+
+import 'fakes.dart';
+
+void main() {
+  Map<String, dynamic> upi(String status, {String? utr, Map<String, dynamic>? refund}) => {
+    'method': 'upi',
+    'status': status,
+    'utr': ?utr,
+    'refund': ?refund,
+  };
+
+  test('says in a few words what to do about the money', () {
+    String text(String status, Map<String, dynamic> payment) =>
+        paymentSummary(anOrder(status: status, payment: payment)).text;
+
+    expect(text('packed', {'method': 'cod', 'status': 'pending'}), 'Collect ₹350');
+    expect(text('packed', upi('pending')), 'No UTR sent yet (₹350)');
+    expect(text('packed', upi('submitted', utr: '123')), 'UTR to check: 123');
+    expect(text('packed', upi('rejected', utr: '123')), 'UPI not found. Collect ₹350');
+    expect(text('packed', upi('verified', utr: '123')), 'Paid by UPI');
+    expect(text('cancelled', upi('pending')), 'Nothing to collect');
+    expect(
+      text('cancelled', upi('submitted', utr: '123', refund: {'status': 'pending'})),
+      'Check UTR 123, then refund ₹350',
+    );
+    expect(text('cancelled', upi('verified', utr: '123', refund: {'status': 'done'})), 'Refunded');
+  });
+
+  test('says when an order is due', () {
+    expect(dueText(anOrder()), 'Today, 5–7 PM');
+    expect(dueText(anOrder(express: true)), 'Express, today');
+    expect(dueText(anOrder(date: '2026-12-18')), 'Overdue: Fri, 18 Dec, 5–7 PM');
+    expect(dueText(anOrder(date: '2026-12-18', status: 'delivered')), 'Fri, 18 Dec, 5–7 PM');
+  });
+
+  test('sorts nearest first, with orders without a pin last', () {
+    final orders = [
+      anOrder(id: 'none', pin: null),
+      anOrder(id: 'far', pin: (19.5, 72.8)),
+      anOrder(id: 'near', pin: (19.01, 72.8)),
+      anOrder(id: 'near2', pin: (19.01, 72.8)),
+    ];
+    List<String> ids(LatLng? from) => [for (final o in nearestFirst(orders, from)) o.id];
+    expect(ids(const LatLng(19, 72.8)), ['near', 'near2', 'far', 'none']);
+    expect(ids(null), ['none', 'far', 'near', 'near2']);
+  });
+}
