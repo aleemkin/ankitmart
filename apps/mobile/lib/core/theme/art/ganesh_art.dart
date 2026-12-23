@@ -22,7 +22,7 @@ class GaneshArt extends FestivalArt {
   @override
   void still(Canvas canvas, ArtFrame f) {
     final u = f.u;
-    final at = Offset(f.w - 46 * u, f.h - 31 * u);
+    final at = Offset(f.w - 94 * u, f.h - 31 * u);
     glow(canvas, at, 66 * u, _marigold, 0.3);
     placed(canvas, at, u * 0.62, () {
       around(canvas, 36, (i) {

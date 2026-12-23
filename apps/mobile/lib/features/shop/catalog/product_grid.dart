@@ -8,14 +8,15 @@ import '../../../core/resource.dart';
 import '../../../core/theme/app_colors.dart';
 import 'product_card.dart';
 
-/// Two cards a row on phones and as many as fit on wider screens, all equally tall.
+/// Three compact cards a row on phones (two with large text), and as many as fit on wider screens,
+/// all equally tall.
 SliverGridDelegate productGrid(BuildContext context, double width) {
-  const gap = 14.0;
-  final columns = max(2, (width + gap) ~/ (170 + gap));
+  const gap = 10.0;
+  final least = MediaQuery.textScalerOf(context).scale(102);
+  final columns = max(2, (width + gap) ~/ (least + gap));
   return SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: columns,
     crossAxisSpacing: gap,
-    mainAxisSpacing: 6,
     mainAxisExtent: ProductCard.extent(context, (width - gap * (columns - 1)) / columns),
   );
 }
@@ -45,7 +46,7 @@ class ProductGridSkeleton extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       gridDelegate: productGrid(context, constraints.maxWidth - 32),
-      itemCount: 8,
+      itemCount: 12,
       itemBuilder: (_, _) => const ProductCardSkeleton(),
     ),
   );

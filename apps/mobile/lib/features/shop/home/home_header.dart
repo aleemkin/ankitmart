@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 
 import '../../../core/delivery_location.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/art/greeting.dart';
 import '../../../core/theme/festivals.dart';
 import '../../../core/theme/festive_art.dart';
 import '../../../core/widgets/common.dart';
@@ -19,16 +21,16 @@ class HomeHeader extends SliverPersistentHeaderDelegate {
   final double inset;
   final TextScaler text;
 
-  /// A festival's drawings and its cart get a little more room.
+  /// A festival adds its greeting, with the festival's drawings beside it.
   final AppLook look;
 
   static const _search = 50.0;
 
-  double get _top =>
-      max(look.isFestival ? 74 : 48, text.scale(11.5) * 1.3 + text.scale(14.5) * 1.3 + 8);
+  double get _top => max(50, text.scale(15) * 1.3 + text.scale(12) * 1.3 + 10);
+  double get _greeting => look.isFestival ? 52 : 0;
 
   @override
-  double get maxExtent => inset + 8 + _top + 12 + _search + 16;
+  double get maxExtent => inset + 8 + _top + _greeting + 10 + _search + 16;
 
   @override
   double get minExtent => inset + 8 + _search + 10;
@@ -54,27 +56,34 @@ class HomeHeader extends SliverPersistentHeaderDelegate {
                     children: [
                       SizedBox(
                         height: _top,
-                        child: Row(
-                          spacing: 14,
-                          children: [
-                            BrandMark(
-                              color: colour,
-                              size: 19,
-                              cart: look.isFestival ? 50 : 32,
-                              moving: true,
-                            ),
-                            // Above the festival's drawings, which stand on the search field.
-                            Expanded(
-                              child: Align(
-                                alignment: look.isFestival
-                                    ? Alignment.topRight
-                                    : Alignment.centerRight,
-                                child: const _DeliverTo(),
+                        child: Align(
+                          alignment: Alignment.bottomLeft,
+                          child: Row(
+                            spacing: 14,
+                            // The cart, the name and the pincode stand on one line.
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              BrandMark(color: colour, size: 19, cart: 42, moving: true),
+                              const Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  heightFactor: 1,
+                                  child: _DeliverTo(),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
+                      if (look.isFestival)
+                        Container(
+                          height: _greeting,
+                          alignment: Alignment.centerLeft,
+                          // The drawings stand on the right.
+                          padding: const EdgeInsets.only(top: 4, right: 96),
+                          child: Greeting(look: look, moving: true),
+                        ),
                     ],
                   ),
                 ),
@@ -113,17 +122,20 @@ class _DeliverTo extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.end,
+          // From the bottom up: the row above lines up with the first child's text, the pincode.
+          verticalDirection: VerticalDirection.up,
           children: [
             Text(
-              area == null ? 'Delivering to' : 'Delivering to ${area.pincode}',
+              area?.pincode ?? 'to see its products',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11.5, height: 1.3, color: colour),
+              semanticsLabel: area == null ? null : 'Delivering to ${area.pincode}',
+              style: TextStyle(fontSize: 12, height: 1.3, color: colour, fontFeatures: tabular),
             ),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.location_on_rounded, size: 16, color: colour),
+                Icon(Icons.location_on_rounded, size: 17, color: colour),
                 const SizedBox(width: 3),
                 Flexible(
                   child: Text(
@@ -131,14 +143,14 @@ class _DeliverTo extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14.5,
+                      fontSize: 15,
                       height: 1.3,
                       fontWeight: FontWeight.w700,
                       color: colour,
                     ),
                   ),
                 ),
-                Icon(Icons.keyboard_arrow_down_rounded, size: 19, color: colour),
+                Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: colour),
               ],
             ),
           ],

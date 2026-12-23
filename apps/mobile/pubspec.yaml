@@ -79,3 +79,13 @@ flutter:
       fonts: [{ asset: assets/fonts/Fraunces.ttf }]
     - family: Montserrat
       fonts: [{ asset: assets/fonts/Montserrat.ttf }]
+    - family: Greeting-holi
+      fonts: [{ asset: assets/fonts/greetings/holi.ttf }]
+    - family: Greeting-eid
+      fonts: [{ asset: assets/fonts/greetings/eid.ttf }]
+    - family: Greeting-ganesh
+      fonts: [{ asset: assets/fonts/greetings/ganesh.ttf }]
+    - family: Greeting-navratri
+      fonts: [{ asset: assets/fonts/greetings/navratri.ttf }]
+    - family: Greeting-diwali
+      fonts: [{ asset: assets/fonts/greetings/diwali.ttf }]

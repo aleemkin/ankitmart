@@ -43,7 +43,7 @@ class AreaList extends StatefulWidget {
 }
 
 class _AreaListState extends State<AreaList> {
-  static const _few = 5;
+  static const _few = 6;
   bool _all = false;
 
   @override
@@ -62,20 +62,21 @@ class _AreaListState extends State<AreaList> {
     final folded = query.isEmpty && !_all && matches.length > _few;
 
     return _Places(
+      tiles: [
+        for (final area in folded ? matches.take(_few) : matches)
+          _AreaTile(
+            name: area.area,
+            code: area.code,
+            current: area.code == current,
+            onTap: checking ? null : () => controller.choose(area.code),
+          ),
+      ],
       title: query.isEmpty
           ? 'Areas we deliver to'
           : matches.isEmpty
           ? null
           : 'Matching areas we deliver to',
       children: [
-        for (final area in folded ? matches.take(_few) : matches)
-          PlaceRow(
-            icon: Icons.location_on_outlined,
-            title: area.area,
-            detail: area.code,
-            current: area.code == current,
-            onTap: checking ? null : () => controller.choose(area.code),
-          ),
         if (query.isEmpty && matches.length > _few)
           _TextRow(
             _all ? 'Show less' : 'View ${matches.length - _few} more',
@@ -116,41 +117,117 @@ class _AreaListState extends State<AreaList> {
   });
 }
 
-/// A titled white box with one row per place.
+/// A title, then [tiles] two in a row, then a white box with one row per child.
 class _Places extends StatelessWidget {
-  const _Places({required this.title, required this.children});
+  const _Places({required this.title, required this.children, this.tiles = const []});
   final String? title;
-  final List<Widget> children;
+  final List<Widget> tiles, children;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 24),
+    padding: const EdgeInsets.only(top: 18),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (title != null)
           Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            padding: const EdgeInsets.only(left: 2, bottom: 8),
             child: Text(
               title!,
-              style: TextStyle(fontWeight: FontWeight.w700, color: context.colors.ink2),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: context.colors.ink2,
+              ),
             ),
           ),
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (index, child) in children.indexed) ...[
-                if (index > 0) const Divider(),
-                child,
-              ],
-            ],
+        for (var i = 0; i < tiles.length; i += 2)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  Expanded(child: tiles[i]),
+                  Expanded(child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox.shrink()),
+                ],
+              ),
+            ),
           ),
-        ),
+        if (children.isNotEmpty)
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, child) in children.indexed) ...[
+                  if (index > 0) const Divider(),
+                  child,
+                ],
+              ],
+            ),
+          ),
       ],
     ),
   );
+}
+
+/// One area the shop delivers to. The chosen one is outlined and ticked.
+class _AreaTile extends StatelessWidget {
+  const _AreaTile({
+    required this.name,
+    required this.code,
+    required this.current,
+    required this.onTap,
+  });
+  final String name, code;
+  final bool current;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      selected: current,
+      button: true,
+      child: Material(
+        color: current ? c.soft : c.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: current ? c.primary : c.border, width: current ? 1.5 : 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 9, 8, 9),
+            child: Row(
+              spacing: 6,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700, height: 1.25),
+                      ),
+                      Text(code, style: TextStyle(fontSize: 12.5, height: 1.3, color: c.ink2)),
+                    ],
+                  ),
+                ),
+                if (current) Icon(Icons.check_circle_rounded, size: 20, color: c.primary),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// One place to deliver to: its name, and its address or pincode below.

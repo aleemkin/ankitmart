@@ -22,7 +22,7 @@ class ProductShelf extends StatelessWidget {
   final bool pressed;
 
   /// How far the + hangs over the bottom edge.
-  static const overhang = 12.0;
+  static const overhang = 8.0;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +39,8 @@ class ProductShelf extends StatelessWidget {
               child: Obx(
                 () => PhotoTile(
                   product.images.firstOrNull?.sm,
+                  radius: 14,
+                  padding: 7,
                   muted: variant.stock <= 0,
                   selected: product.variants.any((v) => Cart.to.qtyOf(v.id) > 0),
                 ),
@@ -47,18 +49,18 @@ class ProductShelf extends StatelessWidget {
           ),
         ),
         Positioned(
-          top: 8,
-          left: 8,
-          right: 8,
+          top: 6,
+          left: 6,
+          right: 6,
           child: Align(alignment: Alignment.topLeft, child: LowStock(variant)),
         ),
         if (variant.stock > 0)
           Positioned(right: 0, bottom: 0, child: button)
         else
           Positioned(
-            left: 8,
-            right: 8,
-            bottom: overhang + 8,
+            left: 6,
+            right: 6,
+            bottom: overhang + 6,
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.bottomRight,

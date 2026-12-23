@@ -92,7 +92,7 @@ class ProductName extends StatelessWidget {
 
   /// Room for its two lines.
   static double height(BuildContext context) =>
-      (MediaQuery.textScalerOf(context).scale(13.5) * 1.3).ceil() * 2;
+      (MediaQuery.textScalerOf(context).scale(12.5) * 1.25).ceil() * 2;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -101,8 +101,8 @@ class ProductName extends StatelessWidget {
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        fontSize: 13.5,
-        height: 1.3,
+        fontSize: 12.5,
+        height: 1.25,
         fontWeight: FontWeight.w600,
         color: context.colors.ink,
       ),
@@ -119,12 +119,12 @@ class SizeLine extends StatelessWidget {
 
   /// High enough to tap the pill, whose drawing is smaller.
   static double height(BuildContext context) =>
-      max(44, MediaQuery.textScalerOf(context).scale(12) * 1.3 + 22);
+      max(34, MediaQuery.textScalerOf(context).scale(11.5) * 1.3 + 17);
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final style = TextStyle(fontSize: 12, height: 1.3, color: c.ink3);
+    final style = TextStyle(fontSize: 11.5, height: 1.3, color: c.ink3);
     final unit = unitPrice(variant.label, variant.price);
     final several = product.variants.length > 1;
     Widget label = Text(
@@ -150,7 +150,7 @@ class SizeLine extends StatelessWidget {
           );
     if (!several) {
       return ExcludeSemantics(
-        child: Padding(padding: const EdgeInsets.only(top: 3), child: line),
+        child: Padding(padding: const EdgeInsets.only(top: 2), child: line),
       );
     }
     return Semantics(
@@ -165,7 +165,7 @@ class SizeLine extends StatelessWidget {
         child: SizedBox(
           height: height(context),
           child: Padding(
-            padding: const EdgeInsets.only(top: 6),
+            padding: const EdgeInsets.only(top: 4),
             child: Align(alignment: Alignment.topLeft, child: line),
           ),
         ),
@@ -180,10 +180,10 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(9, 4, 4, 4),
+    padding: const EdgeInsets.fromLTRB(7, 2, 2, 2),
     decoration: BoxDecoration(
       color: context.colors.card,
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: BorderRadius.circular(7),
       border: Border.all(color: context.colors.border),
     ),
     child: Row(
@@ -210,7 +210,7 @@ class LowStock extends StatelessWidget {
     if (text == null) return const SizedBox.shrink();
     return ExcludeSemantics(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
           color: context.colors.offerSoft,
           borderRadius: BorderRadius.circular(8),
@@ -218,7 +218,7 @@ class LowStock extends StatelessWidget {
         child: Text(
           text,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 10.5,
             height: 1.3,
             fontWeight: FontWeight.w700,
             color: context.colors.offer,

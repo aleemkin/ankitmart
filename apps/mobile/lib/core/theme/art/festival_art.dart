@@ -16,7 +16,7 @@ import 'navratri_art.dart';
 class ArtFrame {
   ArtFrame(this.size, {this.top = 0, double ground = 0, double? unit})
     : h = size.height - ground,
-      u = unit ?? ((size.height - ground - top - 54) / 66).clamp(0.6, 1.25);
+      u = unit ?? ((size.height - ground - top - 66) / 66).clamp(0.6, 1.25);
 
   final Size size;
   final double top, h, u;

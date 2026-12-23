@@ -25,7 +25,7 @@ class ProductRow extends StatelessWidget {
   /// The id of a product to leave out.
   final String? exclude;
 
-  static const _width = 150.0;
+  static const _width = 118.0;
   static const _shown = 12;
 
   @override
@@ -37,7 +37,7 @@ class ProductRow extends StatelessWidget {
     void seeAll() => Go.category(category.slug, category.name);
 
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -71,8 +71,8 @@ class ProductRow extends StatelessWidget {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: all == null ? 4 : items.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 14),
+                itemCount: all == null ? 5 : items.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 10),
                 itemBuilder: (_, index) => SizedBox(
                   width: _width,
                   child: all == null

@@ -133,12 +133,13 @@ The client doesn't want a gateway because of its ~2% fee.
 
 ## Festival themes (Android app)
 
-- The app has its own look (Classic) and one for each of five festivals: **Holi, Eid, Ganesh Chaturthi, Navratri and Diwali**. A theme changes the colours of the whole app and draws the festival on the home page. There is no greeting text. The cart in the logo carries the festival's things (diyas, modaks, gulal…) and moves in a small loop. The opening screen wears the theme too.
+- The app has its own look (Classic) and one for each of five festivals: **Holi, Eid, Ganesh Chaturthi, Navratri and Diwali**. A theme changes the colours of the whole app and draws the festival on the home page. The festival's greeting ("Happy Diwali") is drawn in that festival's own lettering, not as plain text. The cart in the logo stands on the header without a plate, on one line with the shop's name and the pincode; it carries the festival's things (diyas, modaks, gulal…) and moves in a small loop. The opening screen wears the theme too.
 - By itself the app wears a festival's theme from a few days before it until just after. The dates are in the app for 2027 to 2029 (`apps/mobile/lib/core/theme/festivals.dart`), because they follow the moon: later years need an app update.
 - Customers can pick one theme for good in Account → App theme.
 
 ## Product card (Android app)
 
+- Compact: three in a row on phones, two with large text.
 - Different from the website's card on purpose: no box around it, the photo on a tinted tile, and **+** on the photo's corner, which opens into − 2 +.
 - The price is on a paper shelf tag, with the MRP struck through and the saving **in rupees** ("Save ₹30"), and a price per 100 g, kg, litre or piece where the size allows it.
 

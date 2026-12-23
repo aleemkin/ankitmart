@@ -68,17 +68,17 @@ class CompactStepper extends StatelessWidget {
         ? Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _Step.less(variantId, name),
+              _Step.less(variantId, name, width: 36),
               ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 24),
+                constraints: const BoxConstraints(minWidth: 22),
                 child: Center(widthFactor: 1, child: _Count(variantId, name)),
               ),
             ],
           )
-        : const SizedBox(height: 48);
+        : const SizedBox(height: _Step.height);
     return Stack(
       children: [
-        // Drawn smaller than the 48 dp that can be tapped.
+        // Drawn smaller than what can be tapped.
         Positioned.fill(
           top: 4,
           bottom: 4,
@@ -88,7 +88,7 @@ class CompactStepper extends StatelessWidget {
             duration: time,
             decoration: BoxDecoration(
               color: expanded ? c.primary : c.card,
-              borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: c.primary, width: 1.5),
             ),
           ),
@@ -106,7 +106,7 @@ class CompactStepper extends StatelessWidget {
                 child: opened,
               ),
             if (expanded)
-              _Step.more(variantId, name, max)
+              _Step.more(variantId, name, max, width: 38)
             else
               _Step(
                 icon: Icons.add_rounded,
@@ -194,6 +194,8 @@ class _Step extends StatelessWidget {
     );
   });
 
+  static const height = 44.0;
+
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -212,7 +214,7 @@ class _Step extends StatelessWidget {
         radius: 24,
         child: SizedBox(
           width: width,
-          height: 48,
+          height: height,
           child: Icon(icon, size: 21, color: color ?? context.colors.onPrimary),
         ),
       ),

@@ -8,6 +8,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../theme/art/cart_mark.dart';
 import '../theme/look_controller.dart';
+import 'stands_on_baseline.dart';
 
 /// A button that shows a spinner and can't be pressed again while [onPressed] is running.
 class BusyButton extends StatefulWidget {
@@ -120,6 +121,8 @@ class CallShopButton extends StatelessWidget {
 /// The shop's logo with its name. The cart carries the festival's things while its theme is on.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.color, this.size = 20, this.cart, this.moving = false});
+
+  /// The name's colour on a coloured background, where the cart is white too.
   final Color? color;
   final double size;
 
@@ -132,20 +135,15 @@ class BrandMark extends StatelessWidget {
     final cart = this.cart ?? size * 1.5;
     return Row(
       mainAxisSize: MainAxisSize.min,
+      // The wheels stand on the line the name is written on.
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
       spacing: size * 0.5,
       children: [
         Obx(() {
           final look = LookController.to.look.value;
-          return Container(
-            width: cart * 1.24,
-            height: cart * (look.isFestival ? 1.08 : 0.86),
-            // Low in the plate, so what the cart carries has room above it.
-            alignment: Alignment(0, look.isFestival ? 0.7 : 0),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(cart * 0.28),
-            ),
-            child: CartMark(look: look, width: cart, moving: moving),
+          return StandsOnBaseline(
+            child: CartMark(look: look, width: cart, moving: moving, onDark: color != null),
           );
         }),
         // A logo, so it doesn't grow with the phone's text size.

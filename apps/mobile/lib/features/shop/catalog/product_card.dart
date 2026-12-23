@@ -20,7 +20,7 @@ class ProductCard extends StatefulWidget {
       width +
       ProductShelf.overhang +
       PriceTag.height(context) +
-      6 +
+      3 +
       ProductName.height(context) +
       SizeLine.height(context);
 
@@ -58,7 +58,7 @@ class _ProductCardState extends State<ProductCard> with ChosenSize {
                       height: PriceTag.height(context),
                       child: PriceTag(price: variant.price, mrp: variant.mrp),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 3),
                     ProductName(product.name),
                     SizeLine(product: product, variant: variant, onPick: pickSize),
                   ],
@@ -80,13 +80,13 @@ class ProductCardSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => const Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      AspectRatio(aspectRatio: 1, child: Skeleton(radius: 18)),
-      SizedBox(height: 12),
-      Skeleton(width: 62, height: 24, radius: 6),
+      AspectRatio(aspectRatio: 1, child: Skeleton(radius: 14)),
       SizedBox(height: 8),
-      Skeleton(height: 12),
+      Skeleton(width: 58, height: 22, radius: 6),
       SizedBox(height: 6),
-      Skeleton(width: 80, height: 12),
+      Skeleton(height: 11),
+      SizedBox(height: 5),
+      Skeleton(width: 70, height: 11),
     ],
   );
 }

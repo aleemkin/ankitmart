@@ -16,15 +16,15 @@ class PriceTag extends StatelessWidget {
 
   /// How tall a small one is, at the phone's text size.
   static double height(BuildContext context) =>
-      (MediaQuery.textScalerOf(context).scale(15) * 1.2).ceil() + 10;
+      (MediaQuery.textScalerOf(context).scale(14) * 1.2).ceil() + 8;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     // The point with its hole grows with the text.
-    final point = MediaQuery.textScalerOf(context).scale(large ? 25 : 16);
+    final point = MediaQuery.textScalerOf(context).scale(large ? 25 : 14.5);
     final small = TextStyle(
-      fontSize: large ? 14 : 11,
+      fontSize: large ? 14 : 10.5,
       height: 1.2,
       fontWeight: FontWeight.w500,
       color: c.ink3,
@@ -38,19 +38,19 @@ class PriceTag extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          spacing: large ? 10 : 6,
+          spacing: large ? 10 : 5,
           children: [
             CustomPaint(
               painter: _TagPainter(c.accent),
               child: Padding(
                 padding: large
                     ? EdgeInsets.fromLTRB(point, 6, 13, 6)
-                    : EdgeInsets.fromLTRB(point, 4, 8, 4),
+                    : EdgeInsets.fromLTRB(point, 3, 7, 3),
                 child: Text(
                   formatPaise(price),
                   maxLines: 1,
                   style: TextStyle(
-                    fontSize: large ? 25 : 15,
+                    fontSize: large ? 25 : 14,
                     height: 1.2,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.2,

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/common.dart';
 import '../../../core/widgets/scoped.dart';
 import '../../../core/widgets/states.dart';
 import '../account/close_page.dart';
@@ -123,7 +122,7 @@ class _NotServed extends StatelessWidget {
   });
 }
 
-/// The two ways to start: the phone's position, or typing an area or pincode.
+/// The two ways to start: typing an area or pincode, or the phone's position.
 class _Finder extends StatelessWidget {
   const _Finder(this.controller);
   final LocationController controller;
@@ -133,16 +132,8 @@ class _Finder extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Obx(
-        () => BusyButton(
-          icon: Icons.my_location_rounded,
-          label: controller.detecting.value ? 'Finding you…' : 'Detect my location',
-          onPressed: controller.checking.value ? null : controller.detect,
-        ),
-      ),
-      const SizedBox(height: 12),
-      Obx(
         () => Semantics(
-          // Its own place for screen readers, not joined with the button above.
+          // Its own place for screen readers, not joined with the row below.
           container: true,
           child: TextField(
             controller: controller.search,
@@ -164,6 +155,8 @@ class _Finder extends StatelessWidget {
           ),
         ),
       ),
+      const SizedBox(height: 10),
+      _Detect(controller),
       Obx(() {
         final problem = controller.problem.value;
         if (problem == null) return const SizedBox.shrink();
@@ -174,4 +167,61 @@ class _Finder extends StatelessWidget {
       }),
     ],
   );
+}
+
+/// "Detect my location", as a row that says what it will do.
+class _Detect extends StatelessWidget {
+  const _Detect(this.controller);
+  final LocationController controller;
+
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    final c = context.colors;
+    final finding = controller.detecting.value;
+    final busy = finding || controller.checking.value;
+    return Material(
+      color: c.soft,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: busy ? null : controller.detect,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+          child: Row(
+            spacing: 12,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: c.primary, shape: BoxShape.circle),
+                child: finding
+                    ? SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2.4, color: c.onPrimary),
+                      )
+                    : Icon(Icons.my_location_rounded, size: 20, color: c.onPrimary),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      finding ? 'Finding you…' : 'Detect my location',
+                      style: TextStyle(fontWeight: FontWeight.w700, color: c.onSoft),
+                    ),
+                    Text(
+                      'Finds the nearest area we deliver to',
+                      style: TextStyle(fontSize: 12.5, height: 1.3, color: c.ink2),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: c.onSoft),
+            ],
+          ),
+        ),
+      ),
+    );
+  });
 }

@@ -16,8 +16,8 @@ class Splash extends StatefulWidget {
   const Splash({super.key, required this.child});
   final Widget child;
 
-  /// The white disc and the cart in it, as in splash_mark.xml.
-  static const disc = 132.0, cart = 100.0;
+  /// The cart's width, as in splash_mark.xml, and the circle the wreath leaves free around it.
+  static const cart = 132.0, circle = 168.0;
 
   @override
   State<Splash> createState() => _SplashState();
@@ -97,22 +97,9 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
             ),
             if (FestivalArt.of(look) case final art?)
               CustomPaint(painter: _RingPainter(art, look.colors.onHeader, _time)),
-            Container(
-              width: Splash.disc,
-              height: Splash.disc,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-              // Room for what the festival's cart carries.
-              child: SlideTransition(
-                position: Tween(
-                  begin: Offset.zero,
-                  end: Offset(0, look.isFestival ? 0.24 : 0),
-                ).animate(_part(0, 0.3)),
-                child: CartMark(look: look, width: Splash.cart, moving: true),
-              ),
-            ),
+            CartMark(look: look, width: Splash.cart, moving: true, onDark: true),
             Transform.translate(
-              offset: Offset(0, Splash.disc / 2 + (look.isFestival ? 76 : 40)),
+              offset: Offset(0, Splash.circle / 2 + (look.isFestival ? 64 : 8)),
               child: FadeTransition(
                 opacity: name,
                 child: SlideTransition(
@@ -151,7 +138,7 @@ class _RingPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final open = Curves.easeOutBack.transform((time.value / 0.4).clamp(0, 1));
     if (open <= 0) return;
-    final radius = Splash.disc / 2 + 26 * open;
+    final radius = Splash.circle / 2 + 16 * open;
     canvas.drawCircle(Offset.zero, radius, line(color, 1, 0.3 * open.clamp(0, 1)));
     for (var i = 0; i < _count; i++) {
       final at = Offset.fromDirection(2 * pi * i / _count - pi / 2 + time.value * 0.5, radius);

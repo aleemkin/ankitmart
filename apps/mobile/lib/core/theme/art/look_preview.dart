@@ -4,6 +4,7 @@ import '../app_colors.dart';
 import '../festivals.dart';
 import 'art_layers.dart';
 import 'cart_mark.dart';
+import 'greeting.dart';
 
 /// A small sample of the shop wearing [look], for choosing one. It's a picture: it doesn't follow
 /// the text size, and screen readers skip it.
@@ -70,16 +71,13 @@ class LookPreview extends StatelessWidget {
     child: Stack(
       children: [
         Positioned.fill(child: ArtLayers(look: look, preview: true)),
+        Positioned(left: 10, top: 16, child: CartMark(look: look, width: 34, onDark: true)),
         Positioned(
-          left: 10,
-          top: 20,
-          child: Container(
-            width: 50,
-            height: 42,
-            alignment: const Alignment(0, 0.5),
-            decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(12)),
-            child: CartMark(look: look, width: 38),
-          ),
+          left: 9,
+          bottom: 8,
+          width: 100,
+          height: 28,
+          child: Greeting(look: look, size: 22),
         ),
       ],
     ),

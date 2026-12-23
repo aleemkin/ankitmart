@@ -9,12 +9,23 @@ import 'festival_art.dart';
 /// carries lit diyas for Diwali, modaks for Ganesh Chaturthi, and so on. With [moving] it drives, and
 /// small festival things hop out of it, unless the phone's animations are off.
 class CartMark extends StatefulWidget {
-  const CartMark({super.key, required this.look, required this.width, this.moving = false});
+  const CartMark({
+    super.key,
+    required this.look,
+    required this.width,
+    this.moving = false,
+    this.onDark = false,
+  });
   final AppLook look;
+
+  /// On a coloured background: the frame is white, so the cart stands out without a plate.
+  final bool onDark;
 
   /// The cart's width. What it carries may stick out at the top.
   final double width;
   final bool moving;
+
+  double get height => width * _box.height / _box.width;
 
   @override
   State<CartMark> createState() => _CartMarkState();
@@ -56,22 +67,23 @@ class _CartMarkState extends State<CartMark> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) => ExcludeSemantics(
     child: RepaintBoundary(
       child: CustomPaint(
-        size: Size(widget.width, widget.width * _box.height / _box.width),
-        painter: _CartPainter(widget.look, _motion),
+        size: Size(widget.width, widget.height),
+        painter: _CartPainter(widget.look, _motion, onDark: widget.onDark),
       ),
     ),
   );
 }
 
 /// The cart in the logo's own measures, with the speed lines on its left.
-const _box = Rect.fromLTRB(1, 32, 166, 120);
+const _box = Rect.fromLTRB(1, 32, 166, 121.5);
 
 const _orange = Color(0xFFFA6800);
 const _frame = Color(0xFFD93A05);
 
 class _CartPainter extends CustomPainter {
-  _CartPainter(this.look, this.motion) : super(repaint: motion);
+  _CartPainter(this.look, this.motion, {required this.onDark}) : super(repaint: motion);
   final AppLook look;
+  final bool onDark;
   final Animation<double> motion;
 
   @override
@@ -91,9 +103,12 @@ class _CartPainter extends CustomPainter {
 
   void _lines(Canvas canvas, double t) {
     final c = look.colors;
-    final colors = look.isFestival
-        ? [c.primary, c.accent, c.header.first]
-        : const [_orange, Colors.white, Color(0xFF1F8038)];
+    final colors = switch ((onDark, look.isFestival)) {
+      (true, true) => [c.accent, Colors.white, c.accent],
+      (true, false) => const [Color(0xFFFF9A4D), Colors.white, Color(0xFF8FE0A9)],
+      (false, true) => [c.primary, c.accent, c.header.first],
+      (false, false) => const [_orange, Colors.white, Color(0xFF1F8038)],
+    };
     for (final (i, (left, y, right)) in const [
       (1.0, 57.0, 72.0),
       (8.0, 73.5, 74.0),
@@ -107,7 +122,9 @@ class _CartPainter extends CustomPainter {
         ..arcToPoint(Offset(right - 4, y + 5), radius: const Radius.circular(5))
         ..close();
       canvas.drawPath(path, fill(colors[i]));
-      if (colors[i] == Colors.white) canvas.drawPath(path, line(const Color(0xFFDCD2C0), 1));
+      if (!onDark && colors[i] == Colors.white) {
+        canvas.drawPath(path, line(const Color(0xFFDCD2C0), 1));
+      }
     }
   }
 
@@ -133,8 +150,9 @@ class _CartPainter extends CustomPainter {
   }
 
   void _cart(Canvas canvas) {
-    final frame = line(_frame, 6);
-    final wheel = line(_frame, 5);
+    final edge = onDark ? Colors.white : _frame;
+    final frame = line(edge, 6);
+    final wheel = line(edge, 5);
     canvas
       ..drawPath(
         Path()..addPolygon(const [
@@ -144,10 +162,6 @@ class _CartPainter extends CustomPainter {
           Offset(98, 92),
         ], true),
         fill(_orange),
-      )
-      ..drawPath(
-        Path()..addPolygon(const [Offset(119.8, 71), Offset(131, 88), Offset(109, 90)], true),
-        fill(Colors.white),
       )
       ..drawPath(
         Path()
@@ -182,6 +196,12 @@ class _CartPainter extends CustomPainter {
         frame,
       )
       ..drawLine(const Offset(133.5, 97.5), const Offset(138, 107), frame);
+    if (!onDark) {
+      canvas.drawPath(
+        Path()..addPolygon(const [Offset(119.8, 74), Offset(128, 87), Offset(112, 89)], true),
+        fill(Colors.white),
+      );
+    }
     // The logo's flag gives its place to what a festival cart carries.
     if (!look.isFestival) {
       canvas.drawPath(
@@ -199,11 +219,11 @@ class _CartPainter extends CustomPainter {
     }
     for (final x in const [100.0, 137.0]) {
       canvas
-        ..drawCircle(Offset(x, 112.5), 6.5, fill(Colors.white))
+        ..drawCircle(Offset(x, 112.5), 6.5, fill(onDark ? look.colors.header.last : Colors.white))
         ..drawCircle(Offset(x, 112.5), 6.5, wheel);
     }
   }
 
   @override
-  bool shouldRepaint(_CartPainter old) => old.look != look;
+  bool shouldRepaint(_CartPainter old) => old.look != look || old.onDark != onDark;
 }
