@@ -7,6 +7,7 @@ import 'core/api.dart';
 import 'core/cart.dart';
 import 'core/delivery_location.dart';
 import 'core/firebase.dart';
+import 'core/launcher_icon.dart';
 import 'core/push.dart';
 import 'core/resource.dart';
 import 'core/session.dart';
@@ -30,6 +31,7 @@ Future<void> startServices(Store store, {Api? shop, Api? admin}) async {
     ..put(store, permanent: true)
     ..put(AppResume(), permanent: true)
     ..put(LookController(store), permanent: true)
+    ..put(LauncherIcon(), permanent: true)
     ..put(Cart(store), permanent: true)
     ..put(DeliveryLocation(store), permanent: true)
     ..put(Push(), permanent: true)

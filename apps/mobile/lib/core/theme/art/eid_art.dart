@@ -96,12 +96,14 @@ class EidArt extends FestivalArt {
 
   @override
   void motif(Canvas canvas, int index) {
+    const gold = Color(0xFFDDA83A);
     if (index.isEven) {
+      final moon = _crescent(Offset.zero, 9);
       canvas
-        ..drawPath(star(Offset.zero, 6.5, points: 8, inner: 0.66), fill(_brass, 0.9))
-        ..drawCircle(Offset.zero, 2, fill(_ivory));
+        ..drawPath(moon, fill(gold))
+        ..drawPath(star(const Offset(4.6, -1.6), 4, points: 5, inner: 0.45), fill(gold));
     } else {
-      canvas.drawPath(_crescent(Offset.zero, 8.5), fill(_brass));
+      canvas.drawPath(star(Offset.zero, 6.5, points: 5, inner: 0.45), fill(gold));
     }
   }
 

@@ -29,11 +29,73 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- Only for `flutter run`, which looks for the launcher's filter here. The data keeps it
+                 off the phone's home screen, where the icons below are shown instead. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+                <data android:scheme="ankitmart-dev"/>
+            </intent-filter>
+        </activity>
+        <!-- The app's icons on the home screen, one for each look (AppLook in festivals.dart). Only one
+             is switched on at a time: see LauncherIcon.kt. Never remove or rename one that was
+             released: a phone that shows it would lose the app's icon. -->
+        <activity-alias android:name=".Icon_classic" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias android:name=".Icon_holi" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_holi" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_eid" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_eid" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_ganesh" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_ganesh" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_navratri" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_navratri" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_diwali" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_diwali" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_christmas" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_christmas" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_newYear" android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_new_year" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
         <!-- For push messages that don't name a channel or a picture themselves. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"

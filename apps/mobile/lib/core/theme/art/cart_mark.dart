@@ -68,7 +68,7 @@ class _CartMarkState extends State<CartMark> with SingleTickerProviderStateMixin
     child: RepaintBoundary(
       child: CustomPaint(
         size: Size(widget.width, widget.height),
-        painter: _CartPainter(widget.look, _motion, onDark: widget.onDark),
+        painter: CartPainter(widget.look, _motion, onDark: widget.onDark),
       ),
     ),
   );
@@ -80,10 +80,13 @@ const _box = Rect.fromLTRB(1, 32, 166, 121.5);
 const _orange = Color(0xFFFA6800);
 const _frame = Color(0xFFD93A05);
 
-class _CartPainter extends CustomPainter {
-  _CartPainter(this.look, this.motion, {required this.onDark}) : super(repaint: motion);
+/// Draws the cart, as wide as its canvas. [load] makes what it carries bigger, for small icons.
+class CartPainter extends CustomPainter {
+  CartPainter(this.look, this.motion, {required this.onDark, this.load = 1})
+    : super(repaint: motion);
   final AppLook look;
   final bool onDark;
+  final double load;
   final Animation<double> motion;
 
   @override
@@ -145,7 +148,12 @@ class _CartPainter extends CustomPainter {
       (124.0, 33.0, 2.5),
     ].indexed) {
       final hop = 5 * pow(sin(pi * (t * 2 + i / 3)), 2) * (t == 0 ? 0 : 1);
-      placed(canvas, Offset(x, y - hop), scale, () => art.motif(canvas, i == 2 ? 0 : i + 1));
+      placed(
+        canvas,
+        Offset(x, y - hop - (load - 1) * 12),
+        scale * load,
+        () => art.motif(canvas, i == 2 ? 0 : i + 1),
+      );
     }
   }
 
@@ -225,5 +233,5 @@ class _CartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CartPainter old) => old.look != look || old.onDark != onDark;
+  bool shouldRepaint(CartPainter old) => old.look != look || old.onDark != onDark;
 }

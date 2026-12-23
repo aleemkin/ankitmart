@@ -11,9 +11,12 @@ abstract final class Native {
   /// Leaves the app open behind the home screen, as the Home button does.
   static Future<bool> moveToBack() => _call('moveToBack');
 
-  static Future<bool> _call(String method) async {
+  /// Changes the app's icon on the home screen. A change closes the app: see LauncherIcon.
+  static Future<bool> showIcon(String look) => _call('showIcon', look);
+
+  static Future<bool> _call(String method, [Object? argument]) async {
     try {
-      return await channel.invokeMethod<bool>(method) ?? false;
+      return await channel.invokeMethod<bool>(method, argument) ?? false;
     } on PlatformException {
       return false;
     } on MissingPluginException {

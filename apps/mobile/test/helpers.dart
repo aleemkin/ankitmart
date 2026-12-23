@@ -45,6 +45,9 @@ Future<Fakes> startTest({Map<String, Object> prefs = const {}, bool loggedIn = f
   return (shop: shop, admin: admin);
 }
 
+/// Turns admin mode on.
+Future<void> adminLogin() => adminApi.session.signIn(accessToken: 'token', refreshToken: 'refresh');
+
 /// Shows one page with the app's theme.
 Future<void> pumpPage(WidgetTester tester, Widget page, {Size size = const Size(400, 850)}) async {
   tester.view

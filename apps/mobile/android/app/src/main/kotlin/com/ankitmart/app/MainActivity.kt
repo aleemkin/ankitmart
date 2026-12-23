@@ -26,6 +26,8 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "askNotifications" -> askNotifications(result)
+                    "showIcon" ->
+                        result.success(LauncherIcon.show(this, call.arguments as String))
                     "moveToBack" -> result.success(moveTaskToBack(true))
                     else -> result.notImplemented()
                 }
