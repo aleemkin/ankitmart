@@ -6,7 +6,7 @@ import '../account/account_page.dart';
 import '../cart/cart_bar.dart';
 import '../home/categories_page.dart';
 import '../home/home_page.dart';
-import '../location/location_page.dart';
+import '../location/location_sheet.dart';
 import '../orders/orders_page.dart';
 
 enum ShopTab {
@@ -38,17 +38,22 @@ class ShopShell extends StatelessWidget {
         if (!didPop) tab.value = ShopTab.home;
       },
       child: Scaffold(
-        body: IndexedStack(
-          index: current.index,
+        body: Stack(
           children: [
-            for (final (index, page) in [
-              located ? const HomePage() : const LocationPage(welcome: true),
-              located ? const CategoriesPage() : const LocationPage(welcome: true),
-              const OrdersPage(),
-              const AccountPage(),
-            ].indexed)
-              // Animations of the hidden tabs stand still, which saves battery.
-              TickerMode(enabled: index == current.index, child: page),
+            IndexedStack(
+              index: current.index,
+              children: [
+                for (final (index, page) in [
+                  const HomePage(),
+                  const CategoriesPage(),
+                  const OrdersPage(),
+                  const AccountPage(),
+                ].indexed)
+                  // Animations of the hidden tabs stand still, which saves battery.
+                  TickerMode(enabled: index == current.index, child: page),
+              ],
+            ),
+            if (shopping && !located) const Positioned.fill(child: _AskLocation()),
           ],
         ),
         bottomNavigationBar: Column(
@@ -73,4 +78,23 @@ class ShopShell extends StatelessWidget {
       ),
     );
   });
+}
+
+/// Dims the shop and asks where to deliver, until that's known. The tabs below stay in reach.
+class _AskLocation extends StatelessWidget {
+  const _AskLocation();
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => Stack(
+      alignment: Alignment.bottomCenter,
+      children: [
+        const ModalBarrier(dismissible: false, color: Colors.black54),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: box.maxHeight * 0.86),
+          child: const LocationSheet(welcome: true),
+        ),
+      ],
+    ),
+  );
 }

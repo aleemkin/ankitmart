@@ -5,30 +5,30 @@ import 'package:get/get.dart';
 
 import '../../../core/delivery_location.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/festivals.dart';
 import '../../../core/theme/festive_art.dart';
 import '../../../core/widgets/common.dart';
 import '../../../go.dart';
 
-/// The top of the home page: the shop, where it delivers, the festival's greeting and the search.
+/// The top of the home page: the shop, where it delivers and the search.
 /// While scrolling, everything but the search folds away, so it stays in reach and out of the way.
 class HomeHeader extends SliverPersistentHeaderDelegate {
-  HomeHeader({required this.inset, required this.text, required this.greeting});
+  HomeHeader({required this.inset, required this.text, required this.look});
 
   /// The status bar's height, which the header is drawn behind.
   final double inset;
   final TextScaler text;
 
-  /// "Happy Diwali", or empty on ordinary days.
-  final String greeting;
+  /// A festival's drawings and its cart get a little more room.
+  final AppLook look;
 
   static const _search = 50.0;
 
-  double get _top => max(48, text.scale(11.5) * 1.3 + text.scale(14.5) * 1.3 + 8);
-  double get _greeting => greeting.isEmpty ? 0 : text.scale(25) * 1.25 + 12;
+  double get _top =>
+      max(look.isFestival ? 74 : 48, text.scale(11.5) * 1.3 + text.scale(14.5) * 1.3 + 8);
 
   @override
-  double get maxExtent => inset + 8 + _top + _greeting + 12 + _search + 16;
+  double get maxExtent => inset + 8 + _top + 12 + _search + 16;
 
   @override
   double get minExtent => inset + 8 + _search + 10;
@@ -57,35 +57,24 @@ class HomeHeader extends SliverPersistentHeaderDelegate {
                         child: Row(
                           spacing: 14,
                           children: [
-                            // A logo: large text would only take room from the area's name.
-                            MediaQuery.withClampedTextScaling(
-                              maxScaleFactor: 1,
-                              child: BrandMark(color: colour, size: 19),
+                            BrandMark(
+                              color: colour,
+                              size: 19,
+                              cart: look.isFestival ? 50 : 32,
+                              moving: true,
                             ),
-                            const Expanded(child: _DeliverTo()),
+                            // Above the festival's drawings, which stand on the search field.
+                            Expanded(
+                              child: Align(
+                                alignment: look.isFestival
+                                    ? Alignment.topRight
+                                    : Alignment.centerRight,
+                                child: const _DeliverTo(),
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      if (greeting.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          // Large text on a small phone would lose the last word.
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              greeting,
-                              maxLines: 1,
-                              style: TextStyle(
-                                fontFamily: headingFont,
-                                fontSize: 25,
-                                height: 1.25,
-                                fontWeight: FontWeight.w600,
-                                color: colour,
-                              ),
-                            ),
-                          ),
-                        ),
                     ],
                   ),
                 ),
@@ -105,8 +94,7 @@ class HomeHeader extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  bool shouldRebuild(HomeHeader old) =>
-      old.inset != inset || old.text != text || old.greeting != greeting;
+  bool shouldRebuild(HomeHeader old) => old.inset != inset || old.text != text || old.look != look;
 }
 
 /// Where the shop delivers for this customer. A tap changes it.
@@ -123,7 +111,7 @@ class _DeliverTo extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: Go.location,
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(

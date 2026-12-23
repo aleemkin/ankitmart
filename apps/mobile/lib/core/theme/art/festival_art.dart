@@ -24,7 +24,7 @@ class ArtFrame {
 }
 
 /// One festival's drawings. The strong parts stay low and on the right, because the shop's name and
-/// the greeting are written on the left, and the delivery area at the top.
+/// its cart are on the left, and the delivery area at the top.
 abstract class FestivalArt {
   const FestivalArt();
 

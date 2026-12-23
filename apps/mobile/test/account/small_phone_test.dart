@@ -4,7 +4,7 @@ import 'package:ankitmart/features/shop/account/addresses_page.dart';
 import 'package:ankitmart/features/shop/account/delete_account_page.dart';
 import 'package:ankitmart/features/shop/account/privacy_page.dart';
 import 'package:ankitmart/features/shop/auth/login_page.dart';
-import 'package:ankitmart/features/shop/location/location_page.dart';
+import 'package:ankitmart/features/shop/location/location_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,8 +14,8 @@ import 'fakes.dart';
 /// Overflowing text fails a test by itself, so opening each page is the check.
 void main() {
   final pages = <String, Widget>{
-    'location': const LocationPage(),
-    'welcome': const LocationPage(welcome: true),
+    'location': const LocationSheet(),
+    'welcome': const LocationSheet(welcome: true),
     'account': const AccountPage(),
     'addresses': const AddressesPage(),
     'address form': const AddressFormPage(),

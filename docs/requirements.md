@@ -42,6 +42,7 @@ The tech stack is in [tech-stack.md](tech-stack.md).
 - Each product is tied to one or more pincodes. When adding a product, the default will select all pincodes.
 - When adding a pincode, the admin chooses either **add it to all products** or **add it to none** (then ties products to it one by one).
 - **No location set (website):** on arrival a "Welcome to Ankitmart" dialog asks for the delivery location and can't be closed until one is set, like Blinkit. Customers tap **Detect my location** (the phone's GPS, matched to the nearest area the shop serves within 6 km), search the areas by name or pincode (`GET /pincodes`), or pick a saved address. The admin pins each area on the map once (Pincodes page, free OpenStreetMap); no geocoding service is used. Only shopping needs a location: the customer's orders and account, the privacy page and the account deletion page open without one.
+- **No location set (app):** the same question, in a sheet over the home page. It can't be closed, but the Orders and Account tabs stay in reach. Changing the location later opens the same sheet, with a close button.
 - **Location set:** customers see only products for their pincode, taken from the selected address or entered before login, and can add them to the cart.
 - If they enter a pincode the shop doesn't deliver to, the dialog says "We don't deliver to <pincode> yet" and asks for another location. Checkout needs an address in an active pincode, and `POST /orders` refuses any other pincode.
 - **An order goes through only when everything in the cart is available.** Items can run out or change while they sit in the cart, so the cart calls `POST /cart/quote` each time it opens and again at checkout. Items that are out of stock, short of the quantity, or not available in the delivery pincode are marked. The customer must remove or reduce them before Place order is enabled. `POST /orders` checks again and refuses the whole order if anything is missing.
@@ -132,7 +133,7 @@ The client doesn't want a gateway because of its ~2% fee.
 
 ## Festival themes (Android app)
 
-- The app has its own look (Classic) and one for each of five festivals: **Holi, Eid, Ganesh Chaturthi, Navratri and Diwali**. A theme changes the colours of the whole app and draws the festival, with its greeting, on the home page.
+- The app has its own look (Classic) and one for each of five festivals: **Holi, Eid, Ganesh Chaturthi, Navratri and Diwali**. A theme changes the colours of the whole app and draws the festival on the home page. There is no greeting text. The cart in the logo carries the festival's things (diyas, modaks, gulal…) and moves in a small loop. The opening screen wears the theme too.
 - By itself the app wears a festival's theme from a few days before it until just after. The dates are in the app for 2027 to 2029 (`apps/mobile/lib/core/theme/festivals.dart`), because they follow the moon: later years need an app update.
 - Customers can pick one theme for good in Account → App theme.
 

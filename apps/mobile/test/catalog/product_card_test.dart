@@ -2,7 +2,7 @@ import 'package:ankitmart/core/cart.dart';
 import 'package:ankitmart/features/shop/catalog/add_button.dart';
 import 'package:ankitmart/features/shop/catalog/product_card.dart';
 import 'package:ankitmart/features/shop/catalog/product_list_tile.dart';
-import 'package:ankitmart/features/shop/location/location_page.dart';
+import 'package:ankitmart/features/shop/location/location_sheet.dart';
 import 'package:ankitmart_api/ankitmart_api.dart' show Product;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,7 +57,7 @@ void main() {
     await tester.tap(button('Add Basmati Rice 500 g to cart'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.byType(LocationPage), findsOneWidget);
+    expect(find.byType(LocationSheet), findsOneWidget);
     expect(Cart.to.items, isEmpty);
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpWidget(const SizedBox());

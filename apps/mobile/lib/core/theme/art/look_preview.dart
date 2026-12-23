@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../app_colors.dart';
-import '../app_theme.dart';
 import '../festivals.dart';
 import 'art_layers.dart';
+import 'cart_mark.dart';
 
 /// A small sample of the shop wearing [look], for choosing one. It's a picture: it doesn't follow
 /// the text size, and screen readers skip it.
@@ -72,18 +72,13 @@ class LookPreview extends StatelessWidget {
         Positioned.fill(child: ArtLayers(look: look, preview: true)),
         Positioned(
           left: 10,
-          top: 22,
-          width: 78,
-          child: Text(
-            look.isFestival ? look.greeting : 'Fresh today',
-            maxLines: 3,
-            style: TextStyle(
-              fontFamily: headingFont,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-              height: 1.15,
-              color: c.onHeader,
-            ),
+          top: 20,
+          child: Container(
+            width: 50,
+            height: 42,
+            alignment: const Alignment(0, 0.5),
+            decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(12)),
+            child: CartMark(look: look, width: 38),
           ),
         ),
       ],

@@ -6,6 +6,8 @@ import '../links.dart';
 import '../shop.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../theme/art/cart_mark.dart';
+import '../theme/look_controller.dart';
 
 /// A button that shows a spinner and can't be pressed again while [onPressed] is running.
 class BusyButton extends StatefulWidget {
@@ -115,34 +117,50 @@ class CallShopButton extends StatelessWidget {
   });
 }
 
-/// The shop's logo with its name.
+/// The shop's logo with its name. The cart carries the festival's things while its theme is on.
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.color, this.size = 20});
+  const BrandMark({super.key, this.color, this.size = 20, this.cart, this.moving = false});
   final Color? color;
   final double size;
 
+  /// The cart's width, if it should be bigger than the name asks for.
+  final double? cart;
+  final bool moving;
+
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: size * 0.4,
-    children: [
-      Container(
-        padding: EdgeInsets.all(size * 0.15),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(size * 0.4),
+  Widget build(BuildContext context) {
+    final cart = this.cart ?? size * 1.5;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: size * 0.5,
+      children: [
+        Obx(() {
+          final look = LookController.to.look.value;
+          return Container(
+            width: cart * 1.24,
+            height: cart * (look.isFestival ? 1.08 : 0.86),
+            // Low in the plate, so what the cart carries has room above it.
+            alignment: Alignment(0, look.isFestival ? 0.7 : 0),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(cart * 0.28),
+            ),
+            child: CartMark(look: look, width: cart, moving: moving),
+          );
+        }),
+        // A logo, so it doesn't grow with the phone's text size.
+        MediaQuery.withNoTextScaling(
+          child: Text(
+            'Ankitmart',
+            style: TextStyle(
+              fontFamily: brandFont,
+              fontWeight: FontWeight.w800,
+              fontSize: size,
+              color: color ?? context.colors.ink,
+            ),
+          ),
         ),
-        child: ExcludeSemantics(child: Image.asset('assets/brand/mark.png', height: size * 1.25)),
-      ),
-      Text(
-        'Ankitmart',
-        style: TextStyle(
-          fontFamily: brandFont,
-          fontWeight: FontWeight.w800,
-          fontSize: size,
-          color: color ?? context.colors.ink,
-        ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }

@@ -4,12 +4,11 @@ import 'app_colors.dart';
 
 /// The looks the app can wear: its own, and one for each of five Indian festivals.
 enum AppLook {
-  classic('Classic', '', AppColors()),
+  classic('Classic', AppColors()),
 
   // Gulal: magenta powder, with turquoise as the highlight.
   holi(
     'Holi',
-    'Happy Holi',
     AppColors(
       background: Color(0xFFFEF7FB),
       primary: Color(0xFFBE1660),
@@ -26,7 +25,6 @@ enum AppLook {
   // A deep teal night, with moonlit gold and ivory.
   eid(
     'Eid',
-    'Eid Mubarak',
     AppColors(
       background: Color(0xFFFAF8EF),
       primary: Color(0xFF0B5F69),
@@ -44,7 +42,6 @@ enum AppLook {
   // Vermilion and saffron, with marigold.
   ganesh(
     'Ganesh Chaturthi',
-    'Ganpati Bappa Morya',
     AppColors(
       background: Color(0xFFFFF9EF),
       primary: Color(0xFFC03A0C),
@@ -61,7 +58,6 @@ enum AppLook {
   // A garba night: indigo and purple, with hot pink.
   navratri(
     'Navratri',
-    'Happy Navratri',
     AppColors(
       background: Color(0xFFFAF8FF),
       primary: Color(0xFF5B21A6),
@@ -78,7 +74,6 @@ enum AppLook {
   // Maroon into midnight, lit by diyas.
   diwali(
     'Diwali',
-    'Happy Diwali',
     AppColors(
       background: Color(0xFFFFFAF1),
       primary: Color(0xFF871B3C),
@@ -93,12 +88,9 @@ enum AppLook {
     ),
   );
 
-  const AppLook(this.label, this.greeting, this.colors);
+  const AppLook(this.label, this.colors);
 
   final String label;
-
-  /// Shown in the home page's header, or empty.
-  final String greeting;
   final AppColors colors;
 
   bool get isFestival => this != classic;

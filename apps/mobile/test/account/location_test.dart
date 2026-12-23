@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:ankitmart/core/delivery_location.dart';
 import 'package:ankitmart/core/resource.dart';
-import 'package:ankitmart/features/shop/location/location_page.dart';
+import 'package:ankitmart/features/shop/home/home_page.dart';
+import 'package:ankitmart/features/shop/layout/shop_shell.dart';
+import 'package:ankitmart/features/shop/location/location_sheet.dart';
 import 'package:ankitmart/features/shop/location/phone_position.dart';
+import 'package:ankitmart/go.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -45,7 +49,7 @@ void main() {
     });
   });
 
-  testWidgets('detecting picks the nearest area, says so, and closes the page', (tester) async {
+  testWidgets('detecting picks the nearest area, says so, and closes the sheet', (tester) async {
     final fakes = await startTest();
     FakeGeolocator();
     serveAreas(
@@ -59,12 +63,14 @@ void main() {
         fort,
       ],
     );
-    await openPage(tester, const LocationPage(reason: 'Set your location to add items'));
+    await pumpPage(tester, const Scaffold());
+    unawaited(Go.location(reason: 'Set your location to add items'));
+    await settle(tester);
     expect(find.text('Set your location to add items'), findsOneWidget);
     await tapText(tester, 'Detect my location');
     expect(DeliveryLocation.to.area.value, (pincode: '400001', area: 'Fort'));
     expect(find.textContaining('Nearest area we deliver to: Fort, 400001'), findsOneWidget);
-    expect(find.byType(LocationPage), findsNothing);
+    expect(find.byType(LocationSheet), findsNothing);
     await tester.pump(const Duration(seconds: 5));
   });
 
@@ -72,7 +78,7 @@ void main() {
     final fakes = await startTest();
     FakeGeolocator();
     fakes.shop.onGet('/pincodes', (s) => s.reply(404, refusal('NOT_FOUND', 'Down')));
-    await pumpPage(tester, const LocationPage(welcome: true));
+    await pumpPage(tester, const LocationSheet(welcome: true));
     await settle(tester);
     expect(find.textContaining("Couldn't load our areas"), findsOneWidget);
     await tapText(tester, 'Detect my location');
@@ -93,7 +99,7 @@ void main() {
     final fakes = await startTest();
     FakeGeolocator(lat: 19.1);
     serveAreas(fakes.shop);
-    await pumpPage(tester, const LocationPage(welcome: true));
+    await pumpPage(tester, const LocationSheet(welcome: true));
     await settle(tester);
     await tapText(tester, 'Detect my location');
     expect(find.textContaining("We couldn't match your location"), findsOneWidget);
@@ -103,7 +109,7 @@ void main() {
     final fakes = await startTest();
     final phone = FakeGeolocator(permission: LocationPermission.deniedForever);
     serveAreas(fakes.shop);
-    await pumpPage(tester, const LocationPage(welcome: true));
+    await pumpPage(tester, const LocationSheet(welcome: true));
     await settle(tester);
     await tapText(tester, 'Detect my location');
     expect(find.textContaining('Location access is off'), findsOneWidget);
@@ -133,13 +139,45 @@ void main() {
     expect((await phonePosition(precise: true)).lat, 18.94);
   });
 
-  testWidgets('the welcome page has dark status bar icons', (tester) async {
+  testWidgets('the shop asks for a location over the home page, and only while shopping', (
+    tester,
+  ) async {
     final fakes = await startTest();
     serveAreas(fakes.shop);
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light); // as the home page left it
-    await pumpPage(tester, const LocationPage(welcome: true));
+    ShopShell.tab.value = ShopTab.home;
+    await pumpPage(tester, const ShopShell());
     await settle(tester);
-    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
+    expect(find.byType(HomePage), findsOneWidget);
+    expect(find.byType(LocationSheet), findsOneWidget);
+    expect(find.byTooltip('Close'), findsNothing);
+    // The dimmed shop can't be used, but the other tabs can.
+    await tester.tapAt(const Offset(200, 60));
+    await settle(tester);
+    expect(find.byType(LocationSheet), findsOneWidget);
+    await tester.tap(find.text('Account'));
+    await settle(tester);
+    expect(find.byType(LocationSheet), findsNothing);
+    await tester.tap(find.text('Home').last);
+    await settle(tester);
+    await tapText(tester, 'Fort');
+    expect(DeliveryLocation.to.pincode, '400001');
+    expect(find.byType(LocationSheet), findsNothing);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('changing it opens a sheet that can be closed', (tester) async {
+    final fakes = await startTest(prefs: _saved);
+    serveAreas(fakes.shop);
+    await pumpPage(tester, const Scaffold(body: Text('page')));
+    unawaited(Go.location());
+    await settle(tester);
+    expect(find.text('Where should we deliver?'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await settle(tester);
+    expect(find.byType(LocationSheet), findsNothing);
+    expect(find.text('page'), findsOneWidget);
+    expect(DeliveryLocation.to.pincode, '400001');
   });
 
   testWidgets('a pincode typed with a space can be checked', (tester) async {
@@ -151,20 +189,23 @@ void main() {
       ],
       serviceable: false,
     );
-    await pumpPage(tester, const LocationPage(welcome: true));
+    await pumpPage(tester, const LocationSheet(welcome: true));
     await settle(tester);
     await tester.enterText(find.byType(TextField), '400 001');
     await tester.pump();
     await tapText(tester, 'Check pincode 400001');
     expect(find.text("We don't deliver to 400001 yet"), findsOneWidget);
-    await tapText(tester, 'Try another location');
+    // The areas are back below it, and typing again takes the message away.
     expect(find.text('Bandra'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Ban');
+    await tester.pump();
+    expect(find.text("We don't deliver to 400001 yet"), findsNothing);
   });
 
   testWidgets('with every area switched off, the page says so', (tester) async {
     final fakes = await startTest();
     serveAreas(fakes.shop, areas: []);
-    await pumpPage(tester, const LocationPage(welcome: true));
+    await pumpPage(tester, const LocationSheet(welcome: true));
     await settle(tester);
     expect(find.textContaining("We're not delivering anywhere right now"), findsOneWidget);
     expect(find.text('Call the shop'), findsOneWidget);
@@ -179,7 +220,9 @@ void main() {
         'items': [addressJson()],
       }),
     );
-    await openPage(tester, const LocationPage());
+    await pumpPage(tester, const Scaffold());
+    unawaited(Go.location());
+    await settle(tester);
     await tapText(tester, 'Home');
     expect(DeliveryLocation.to.pincode, '400001');
     await tester.pump(const Duration(seconds: 5));

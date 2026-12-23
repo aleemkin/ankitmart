@@ -16,7 +16,7 @@ import 'phone_position.dart';
 class LocationController extends GetxController {
   LocationController({required this.onChosen});
 
-  /// Called once a location is set, to close the page.
+  /// Called once a location is set, to close the sheet.
   final VoidCallback onChosen;
 
   final areas = Resource<ServedAreaList>(() => call(shopApi.catalog.pincodesGet));
@@ -67,6 +67,7 @@ class LocationController extends GetxController {
     final unspaced = text.replaceAll(RegExp(r'\s'), '');
     query.value = RegExp(r'^\d+$').hasMatch(unspaced) ? unspaced : text.trim().toLowerCase();
     problem.value = null;
+    notServed.value = null;
   }
 
   void clearSearch() {
@@ -98,10 +99,12 @@ class LocationController extends GetxController {
     if (checking.value) return;
     checking.value = true;
     problem.value = null;
+    notServed.value = null;
     try {
       final result = await call(() => shopApi.catalog.pincodesCheckCodeGet(code: pincode));
       if (isClosed) return;
       if (!result.serviceable) {
+        clearSearch();
         notServed.value = pincode;
         return;
       }

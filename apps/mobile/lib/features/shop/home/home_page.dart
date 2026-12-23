@@ -62,7 +62,7 @@ class HomePage extends StatelessWidget {
         final header = HomeHeader(
           inset: MediaQuery.paddingOf(context).top,
           text: MediaQuery.textScalerOf(context),
-          greeting: LookController.to.look.value.greeting,
+          look: LookController.to.look.value,
         );
         return RefreshIndicator(
           edgeOffset: header.maxExtent,

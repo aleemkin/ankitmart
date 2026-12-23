@@ -42,7 +42,7 @@ void main() {
       var readable = 0, all = 0;
       for (var y = 40; y < _header.height; y += 2) {
         for (var x = 0; x < _header.width; x += 2) {
-          // The delivery area is written across the first row, the greeting on the left below it.
+          // The delivery area is written across the first row, the shop's logo is on the left.
           if (y > 84 && x > _header.width * 0.55) continue;
           final i = (y * _header.width.toInt() + x) * 4;
           final color = Color.fromARGB(

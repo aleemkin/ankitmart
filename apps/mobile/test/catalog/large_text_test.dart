@@ -6,7 +6,6 @@ import 'package:ankitmart/features/shop/catalog/search_page.dart';
 import 'package:ankitmart/features/shop/home/categories_page.dart';
 import 'package:ankitmart/features/shop/home/home_page.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers.dart';
@@ -59,11 +58,6 @@ void main() {
         await tester.pump(const Duration(milliseconds: 150));
       }
       expect(tester.takeException(), isNull);
-      if (page is HomePage) {
-        final greeting = find.text('Ganpati Bappa Morya');
-        expect(tester.renderObject<RenderParagraph>(greeting).didExceedMaxLines, isFalse);
-        expect(tester.getRect(greeting).right, lessThanOrEqualTo(360 - 16));
-      }
       // Long enough to show that the page isn't just its skeleton.
       expect(find.textContaining('Staples'), findsWidgets);
       await tester.pumpWidget(const SizedBox());
