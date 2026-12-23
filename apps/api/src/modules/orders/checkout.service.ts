@@ -16,7 +16,7 @@ import { inTransaction, isDuplicateKey } from "../../lib/mongo.ts";
 import { istDate } from "../../lib/time.ts";
 import { notifyAdmin } from "../admin/notifications.service.ts";
 import { Product, type ProductDoc } from "../catalog/catalog.models.ts";
-import { findBookableSlot, isServed } from "../catalog/catalog.service.ts";
+import { findBookableSlot, hiddenCategories, isServed } from "../catalog/catalog.service.ts";
 import { productImage } from "../media/media.service.ts";
 import { getSettings } from "../settings/settings.service.ts";
 import { Address } from "../users/address.model.ts";
@@ -34,6 +34,10 @@ function mergeItems(items: CartItemInput[]): CartItemInput[] {
   return [...merged.values()];
 }
 
+/** Whether the product is in one of these categories. */
+const isIn = (categories: Types.ObjectId[], product: ProductDoc) =>
+  categories.some((id) => id.equals(product.categoryId));
+
 // ── Cart ─────────────────────────────────────────────────────────────────────────────────────
 /**
  * Real prices, stock and availability for a cart kept on the phone or in the browser, and
@@ -44,7 +48,11 @@ export async function quoteCart(body: {
   items: CartItemInput[];
   deliveryType: DeliveryType;
 }): Promise<CartQuote> {
-  const [settings, served] = await Promise.all([getSettings(), isServed(body.pincode)]);
+  const [settings, served, hidden] = await Promise.all([
+    getSettings(),
+    isServed(body.pincode),
+    hiddenCategories(),
+  ]);
   const items = mergeItems(body.items);
   const products = await Product.find({
     _id: { $in: [...new Set(items.map((i) => i.productId))] },
@@ -68,7 +76,7 @@ export async function quoteCart(body: {
     }
 
     let problem: CartLineProblem | null = null;
-    if (!product.isActive || !variant.isActive) problem = "unavailable";
+    if (!product.isActive || !variant.isActive || isIn(hidden, product)) problem = "unavailable";
     else if (served && !product.pincodes.includes(body.pincode)) problem = "not_in_pincode";
     else if (variant.stock === 0) problem = "out_of_stock";
     else if (variant.stock < item.qty) problem = "not_enough_stock";
@@ -167,13 +175,14 @@ async function resolveDelivery(
 async function whyNotOrderable(
   item: CartItemInput,
   pincode: string,
+  hidden: Types.ObjectId[],
   session: ClientSession,
 ): Promise<AppError> {
   const product: ProductDoc | null = await Product.findById(item.productId).session(session).lean();
   const variant = product?.variants.find((v) => String(v._id) === item.variantId);
   const name = product && variant ? `${product.name} (${variant.label})` : "An item in your cart";
 
-  if (!product || !variant || !product.isActive || !variant.isActive) {
+  if (!product || !variant || !product.isActive || !variant.isActive || isIn(hidden, product)) {
     return refused(
       "ITEM_UNAVAILABLE",
       `${name} is no longer sold. Please remove it from your cart.`,
@@ -230,6 +239,7 @@ export async function placeOrder(userId: Types.ObjectId, body: PlaceOrderBody): 
         );
         if (account.matchedCount === 0) throw unauthorized();
 
+        const hidden = await hiddenCategories(session);
         const orderItems: OrderItemDoc[] = [];
         for (const item of items) {
           // Takes the stock only if the item can be ordered and there is enough of it.
@@ -239,6 +249,7 @@ export async function placeOrder(userId: Types.ObjectId, body: PlaceOrderBody): 
               _id: item.productId,
               isActive: true,
               pincodes: address.pincode,
+              categoryId: { $nin: hidden },
               variants: {
                 $elemMatch: { _id: item.variantId, isActive: true, stock: { $gte: item.qty } },
               },
@@ -252,7 +263,9 @@ export async function placeOrder(userId: Types.ObjectId, body: PlaceOrderBody): 
             },
           );
           const variant = product?.variants.find((v) => String(v._id) === item.variantId);
-          if (!product || !variant) throw await whyNotOrderable(item, address.pincode, session);
+          if (!product || !variant) {
+            throw await whyNotOrderable(item, address.pincode, hidden, session);
+          }
 
           orderItems.push({
             productId: product._id,

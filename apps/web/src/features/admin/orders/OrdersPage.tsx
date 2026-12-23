@@ -1,4 +1,5 @@
 import { Inbox, X } from "lucide-react";
+import { useDeferredValue, useState } from "react";
 import { useSearchParams } from "react-router";
 import { ORDER_STATUSES } from "#shared";
 import { EmptyState, QueryState, ShowMore } from "@/components/states.tsx";
@@ -7,7 +8,7 @@ import { Input } from "@/components/ui/input.tsx";
 import { plural } from "@/lib/format.ts";
 import { ORDER_STATUS_LABEL } from "@/lib/labels.ts";
 import { cn } from "@/lib/utils.ts";
-import { AdminPage } from "../ui.tsx";
+import { AdminPage, SearchInput } from "../ui.tsx";
 import { AdminOrderCard } from "./AdminOrderCard.tsx";
 import { useAdminOrders } from "./queries.ts";
 
@@ -16,7 +17,10 @@ export function OrdersPage() {
   const [params, setParams] = useSearchParams();
   const status = ORDER_STATUSES.find((s) => s === params.get("status"));
   const date = params.get("date") ?? undefined;
-  const query = useAdminOrders({ status, date });
+  // The box keeps its own text: the address changes a moment later, which would lose fast typing.
+  const [q, setQ] = useState(params.get("q") ?? "");
+  const search = useDeferredValue(q.trim()) || undefined;
+  const query = useAdminOrders({ status, date, q: search });
 
   const set = (key: string, value: string | undefined) => {
     const next = new URLSearchParams(params);
@@ -29,6 +33,16 @@ export function OrdersPage() {
   return (
     <AdminPage title="Orders" subtitle={query.data && plural(query.data.total, "order")}>
       <div className="grid gap-3">
+        <SearchInput
+          label="Search orders"
+          placeholder="Order number, name or phone"
+          maxLength={60}
+          value={q}
+          onChange={(text) => {
+            setQ(text);
+            set("q", text);
+          }}
+        />
         <fieldset className="-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 pb-1">
           <legend className="sr-only">Status</legend>
           {[undefined, ...ORDER_STATUSES].map((s) => (
@@ -74,9 +88,17 @@ export function OrdersPage() {
 
       <QueryState query={query}>
         {orders.length === 0 ? (
-          <EmptyState icon={Inbox} art="empty-box" title="No orders here" />
+          <EmptyState
+            icon={Inbox}
+            art={search ? "no-results" : "empty-box"}
+            title={search ? "No orders match" : "No orders here"}
+          >
+            {search && status && "Tap All to search every status. "}
+            {search && date && "Clear the delivery date to search every day."}
+          </EmptyState>
         ) : (
-          <ul className="grid gap-3">
+          // Faded while another search or filter loads: these are still the orders of the last one.
+          <ul className={cn("grid gap-3", query.isPlaceholderData && "opacity-50")}>
             {orders.map((order) => (
               <li key={order.id}>
                 <AdminOrderCard order={order} actions={false} />

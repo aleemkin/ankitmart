@@ -157,12 +157,25 @@ export async function deletionStatus(
         "A refund is still open on one of your orders. You can delete your account once it's settled.",
     };
   }
+  // Once the account is gone, nobody could be called about money that never came.
+  const paymentUnchecked = await Order.exists({
+    userId,
+    status: "delivered",
+    "payment.status": "submitted",
+  }).session(session);
+  if (paymentUnchecked) {
+    return {
+      allowed: false,
+      reason:
+        "The shop is still checking your UPI payment for an order. You can delete your account once that's done.",
+    };
+  }
   return { allowed: true };
 }
 
 /**
  * Deletes the customer's account. Past orders stay for the shop's records, without the
- * customer's name, phone or address.
+ * customer's name, phone or address, and without anything they typed when cancelling.
  */
 export async function deleteAccount(userId: Types.ObjectId): Promise<void> {
   const user = await getMe(userId);
@@ -178,6 +191,11 @@ export async function deleteAccount(userId: Types.ObjectId): Promise<void> {
     // Checked again, in case an order was placed or cancelled a moment ago.
     await checkAllowed(session);
     await Order.updateMany(
+      { userId, statusHistory: { $elemMatch: { status: "cancelled", by: "customer" } } },
+      { $unset: { cancelReason: "" } },
+      { session },
+    );
+    await Order.updateMany(
       { userId },
       {
         $set: {
@@ -187,9 +205,9 @@ export async function deleteAccount(userId: Types.ObjectId): Promise<void> {
           "address.line1": "",
           "address.location": null,
         },
-        $unset: { "address.landmark": "" },
+        $unset: { "address.landmark": "", "statusHistory.$[change].note": "" },
       },
-      { session },
+      { arrayFilters: [{ "change.by": "customer" }], session },
     );
     await Address.deleteMany({ userId }, { session });
     await Session.deleteMany({ ownerId: userId, ownerType: "user" }, { session });

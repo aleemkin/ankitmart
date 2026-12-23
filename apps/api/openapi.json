@@ -4132,7 +4132,7 @@
     },
     "/admin/orders": {
       "get": {
-        "summary": "All orders, newest first, by status or delivery date",
+        "summary": "All orders, newest first, by status, delivery date, or a search for the order number, name or phone",
         "tags": [
           "Admin: orders"
         ],
@@ -4167,6 +4167,15 @@
             },
             "required": false,
             "name": "date",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "required": false,
+            "name": "q",
             "in": "query"
           }
         ],

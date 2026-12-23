@@ -20,6 +20,9 @@ export function ProductsPage() {
     ...(categoryId && { categoryId }),
   });
   const categories = useAdminCategories();
+  const hiddenCategories = new Set(
+    categories.data?.items.filter((c) => !c.isActive).map((c) => c.id),
+  );
   const categoryName = new Map(categories.data?.items.map((c) => [c.id, c.name]));
   const pincodes = useAdminPincodes();
   const activeCodes = new Set(pincodes.data?.items.filter((p) => p.isActive).map((p) => p.code));
@@ -94,6 +97,9 @@ export function ProductsPage() {
                       <p className="flex flex-wrap items-center gap-2 font-semibold">
                         {product.name}
                         {!product.isActive && <Badge variant="secondary">Hidden</Badge>}
+                        {product.isActive && hiddenCategories.has(product.categoryId) && (
+                          <Badge variant="secondary">Category hidden</Badge>
+                        )}
                         {product.isActive && !product.variants.some((v) => v.isActive) && (
                           <Badge variant="secondary">No size on</Badge>
                         )}

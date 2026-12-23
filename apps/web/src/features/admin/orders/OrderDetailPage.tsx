@@ -1,6 +1,6 @@
 import { XCircle } from "lucide-react";
 import { useState } from "react";
-import { useParams } from "react-router";
+import { useLocation, useParams } from "react-router";
 import { toast } from "sonner";
 import { type AdminOrder, formatPaise, OPEN_STATUSES, UPI_SENT } from "#shared";
 import { Bill } from "@/components/bill.tsx";
@@ -23,6 +23,7 @@ import { RefundButton } from "./RefundButton.tsx";
 
 export function OrderDetailPage() {
   const { id = "" } = useParams();
+  const listSearch = (useLocation().state as { search?: string } | null)?.search ?? "";
   const query = useAdminOrder(id);
   if (!query.data) return <QueryState query={query} />;
   const order = query.data;
@@ -36,7 +37,7 @@ export function OrderDetailPage() {
     <AdminPage
       title={order.orderNo}
       subtitle={`Placed ${formatDateTime(order.createdAt)}`}
-      actions={<BackLink to="/admin/orders">Orders</BackLink>}
+      actions={<BackLink to={`/admin/orders${listSearch}`}>Orders</BackLink>}
     >
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={order.status} className="text-sm" />

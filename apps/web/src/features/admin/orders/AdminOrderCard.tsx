@@ -1,5 +1,5 @@
 import { ChevronRight, Zap } from "lucide-react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { type AdminOrder, formatPaise, OPEN_STATUSES } from "#shared";
 import { plural } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
@@ -16,6 +16,8 @@ export function AdminOrderCard({
   order: AdminOrder;
   actions?: boolean;
 }) {
+  // The order's "Orders" link goes back to the same search and filters.
+  const { pathname, search } = useLocation();
   const pay = paymentSummary(order);
   const due = dueText(order);
   const express = order.delivery.type === "express";
@@ -23,6 +25,7 @@ export function AdminOrderCard({
   return (
     <article className="rounded-xl border bg-card">
       <Link
+        state={pathname === "/admin/orders" ? { search } : undefined}
         to={`/admin/orders/${order.id}`}
         className="flex items-start gap-3 p-4 pb-3 hover:bg-accent/40 focus-visible:bg-accent focus-visible:outline-none"
       >

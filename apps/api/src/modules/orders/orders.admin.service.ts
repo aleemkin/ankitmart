@@ -8,9 +8,12 @@ import {
   UPI_SENT,
 } from "#shared";
 import { invalidField, notFound, refused } from "../../lib/errors.ts";
+import { escapeRegex, phoneDigits } from "../../lib/mongo.ts";
 import { findPage, type Paged } from "../../lib/pagination.ts";
 import { istDate } from "../../lib/time.ts";
+import { matchesPerson } from "../admin/customers.service.ts";
 import { type CustomerEvent, notifyCustomer } from "../admin/notifications.service.ts";
+import { User } from "../users/user.model.ts";
 import { Order, type OrderDoc } from "./order.model.ts";
 import { cancelOrder } from "./orders.service.ts";
 
@@ -22,10 +25,28 @@ export async function getOrder(id: Types.ObjectId): Promise<OrderDoc> {
   return order;
 }
 
+/**
+ * What a caller can say about their order: the start of its number, with or without "AM-", or the
+ * name or phone of the customer or of the person it goes to.
+ */
+async function matchesOrder(q: string): Promise<QueryFilter<OrderDoc>[]> {
+  // "AM" is taken off only as the start of an order number, not of a name such as "Amar".
+  const orderNo = escapeRegex(q.replace(/^am([-\s]+|(?=\w{6}$))/i, "").replace(/\s+/g, ""));
+  const digits = phoneDigits(q);
+  const customers = await User.distinct("_id", { $or: matchesPerson(q) });
+  return [
+    { orderNo: { $regex: `^AM-${orderNo}`, $options: "i" } },
+    { "address.name": { $regex: escapeRegex(q), $options: "i" } },
+    ...(digits ? [{ "address.phone": { $regex: digits } }] : []),
+    { userId: { $in: customers } },
+  ];
+}
+
 export async function listOrders(query: AdminOrderQuery): Promise<Paged<OrderDoc>> {
   const filter: QueryFilter<OrderDoc> = {};
   if (query.status) filter.status = query.status;
   if (query.date) filter.deliveryDate = query.date;
+  if (query.q) filter.$or = await matchesOrder(query.q);
   return findPage(Order.find(filter).sort({ createdAt: -1 }), query.page);
 }
 

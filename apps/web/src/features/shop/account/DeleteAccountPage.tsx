@@ -25,13 +25,14 @@ export function DeleteAccountPage() {
           <li>Your name, phone number, saved addresses and login are deleted straight away.</li>
           <li>
             Your past orders stay in the shop's records for accounts and tax, without your name,
-            phone number or address. The pincode and any UTR stay with the order.
+            phone number, address or any reason you gave for cancelling. The pincode and any UTR
+            stay with the order.
           </li>
           <li>You can sign up again later with the same number, as a new customer.</li>
         </ul>
         <p>
-          You can delete your account once every order is delivered or cancelled and no refund is
-          waiting. See our{" "}
+          You can delete your account once every order is delivered or cancelled, and no payment
+          check or refund is waiting. See our{" "}
           <Link to="/privacy" className="font-semibold underline">
             privacy policy
           </Link>{" "}

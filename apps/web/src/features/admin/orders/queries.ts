@@ -22,6 +22,7 @@ export const useTodaysDeliveries = () =>
 export const useAdminOrders = (filter: {
   status?: OrderStatus | undefined;
   date?: string | undefined;
+  q?: string | undefined;
 }) =>
   usePagedQuery(
     adminKeys.orders(filter),

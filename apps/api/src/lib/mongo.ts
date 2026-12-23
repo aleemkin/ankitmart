@@ -20,6 +20,18 @@ export function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/**
+ * The digits to look for when someone searches for a phone number, however it's written:
+ * "098765 43210" and "+91 98765-43210" both give "9876543210". Undefined for any other text.
+ */
+export function phoneDigits(text: string): string | undefined {
+  // Numbers copied from contact and chat apps can carry invisible characters (\p{Cf}).
+  const clean = text.replace(/\p{Cf}/gu, "");
+  if (!/^[+\d\s()-]*$/.test(clean)) return undefined;
+  const digits = clean.replace(/\D/g, "").replace(/^0+/, "");
+  return digits.replace(/^91(?=\d{10}$)/, "") || undefined;
+}
+
 /** Makes a URL-safe slug from a name: "Basmati Rice (1 kg)" → "basmati-rice-1-kg". */
 export function slugify(name: string): string {
   const slug = name

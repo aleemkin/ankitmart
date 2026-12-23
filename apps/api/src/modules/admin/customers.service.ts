@@ -1,21 +1,26 @@
 import type { QueryFilter, Types } from "mongoose";
 import type { Customer, CustomerQuery } from "#shared";
 import { notFound } from "../../lib/errors.ts";
-import { escapeRegex, iso } from "../../lib/mongo.ts";
+import { escapeRegex, iso, phoneDigits } from "../../lib/mongo.ts";
 import { findPage, type Paged } from "../../lib/pagination.ts";
 import { Session } from "../auth/session.model.ts";
 import { Order } from "../orders/order.model.ts";
 import { User, type UserDoc } from "../users/user.model.ts";
 
+/** Finds customers by part of their name or phone. */
+export function matchesPerson(q: string): QueryFilter<UserDoc>[] {
+  const digits = phoneDigits(q);
+  return [
+    { name: { $regex: escapeRegex(q), $options: "i" } },
+    ...(digits ? [{ phone: { $regex: digits } }] : []),
+  ];
+}
+
 /** Customers, newest first, with how many orders each has placed. */
 export async function listCustomers(query: CustomerQuery): Promise<Paged<Customer>> {
   const filter: QueryFilter<UserDoc> = {};
   if (query.q) {
-    const text = escapeRegex(query.q);
-    filter.$or = [
-      { name: { $regex: text, $options: "i" } },
-      { phone: { $regex: escapeRegex(query.q.replace(/\s+/g, "")) } },
-    ];
+    filter.$or = matchesPerson(query.q);
   }
   const page = await findPage<UserDoc>(User.find(filter).sort({ createdAt: -1 }), query.page);
 

@@ -25,6 +25,8 @@ export const AdminOrderQuery = PageQuery.extend({
   status: OrderStatus.optional(),
   /** Delivery date, in India time. */
   date: DateOnly.optional(),
+  /** Search by order number, name or phone. */
+  q: z.string().trim().max(60).optional(),
 });
 export type AdminOrderQuery = z.infer<typeof AdminOrderQuery>;
 

@@ -46,10 +46,10 @@ export function PrivacyPage() {
           <h2>Deleting your account</h2>
           <p>
             You can delete your account in the app or at ankitmart.in/account/delete once every
-            order is delivered or cancelled and no refund is waiting. We then delete your name,
-            phone number, addresses and login straight away. Past orders stay for the shop's
-            accounts and tax records, without your name, phone number or address. The pincode and
-            any UTR stay with the order.
+            order is delivered or cancelled, and no payment check or refund is waiting. We then
+            delete your name, phone number, addresses and login straight away. Past orders stay for
+            the shop's accounts and tax records, without your name, phone number, address or any
+            reason you gave for cancelling. The pincode and any UTR stay with the order.
           </p>
         </section>
         <section className="grid gap-2">

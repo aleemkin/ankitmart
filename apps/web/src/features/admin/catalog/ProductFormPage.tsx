@@ -130,7 +130,15 @@ function ProductForm({
               <Field label="Name" error={errors.name?.message}>
                 <Input maxLength={100} {...register("name")} />
               </Field>
-              <Field label="Category" error={errors.categoryId?.message}>
+              <Field
+                label="Category"
+                error={errors.categoryId?.message}
+                hint={
+                  categories.some((c) => c.id === watch("categoryId") && !c.isActive)
+                    ? "This category is hidden, so its products aren't sold."
+                    : undefined
+                }
+              >
                 <select
                   className="h-11 rounded-lg border border-input bg-card px-3 focus-ring aria-invalid:border-destructive"
                   {...register("categoryId")}

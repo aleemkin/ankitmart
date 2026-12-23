@@ -12,9 +12,8 @@ import { StatusBadge } from "./StatusBadge.tsx";
 /** What the customer should know about the money, if anything. */
 function paymentLine({ status, payment, upiLink }: Order): string | undefined {
   if (payment.refund?.status === "done") return "Refunded";
-  if (payment.refund) {
-    return payment.status === "submitted" ? "Payment being checked" : "Refund to come";
-  }
+  if (payment.status === "submitted") return "Payment being checked";
+  if (payment.refund) return "Refund to come";
   if (payment.status === "rejected" && status !== "cancelled") return "Payment not found";
   if (upiLink) return "Waiting for your UPI payment";
 }

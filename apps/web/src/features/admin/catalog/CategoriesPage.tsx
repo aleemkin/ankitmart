@@ -150,7 +150,7 @@ function CategoryDialog({
       />
       <SwitchRow
         label="Show in the shop"
-        hint="Off takes the category out of the shop's menus. Its products can still be found by search and ordered. To stop selling them, hide each product."
+        hint="Off hides the category and stops selling its products. Orders already placed still need delivering."
         checked={isActive}
         onChange={setIsActive}
       />

@@ -538,3 +538,90 @@ test("an order in another pincode is listed for that customer only", async () =>
   expect(mine.body).toMatchObject({ total: 1, hasMore: false });
   expect(theirs.body).toMatchObject({ total: 0, items: [] });
 });
+
+describe("a switched-off category", () => {
+  test("sells nothing until it's on again, and orders already placed go on", async () => {
+    const { shop, user, addressId, place } = await customer();
+    const admin = await loginAdmin();
+    const order = () => place(orderBody(addressId, String(shop.slot._id), [shop.rice1kg()]));
+    const placed = await order();
+    const show = (isActive: boolean) =>
+      api()
+        .put(`/admin/categories/${shop.category._id}`)
+        .set(bearer(admin.token))
+        .send({ name: "Staples", isActive });
+    const listed = async () => (await api().get("/products?q=rice")).body.total;
+
+    await show(false);
+    expect(await listed()).toBe(0);
+    expect((await api().get("/products/basmati-rice")).status).toBe(404);
+    const quote = await api()
+      .post("/cart/quote")
+      .send({ pincode: PINCODE, items: [shop.rice1kg()] });
+    expect(quote.body.lines[0].problem).toBe("unavailable");
+    expect(quote.body.canOrder).toBe(false);
+
+    const refused = await order();
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.message).toBe(
+      "Basmati Rice (1 kg) is no longer sold. Please remove it from your cart.",
+    );
+    expect(await stockOf(shop.rice._id)).toBe(9);
+    const mine = await api().get(`/orders/${placed.body.id}`).set(bearer(user.token));
+    expect(mine.body.status).toBe("placed");
+
+    await show(true);
+    expect(await listed()).toBe(1);
+    expect((await order()).status).toBe(201);
+  });
+});
+
+describe("searching orders", () => {
+  test("finds them by number, name or phone, however they're written", async () => {
+    const { shop, addressId, place } = await customer();
+    const admin = await loginAdmin();
+    const first = await place(orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]));
+    // Another account, whose order goes to someone with a different name and phone.
+    const other = await loginUser("+919833333333");
+    await api().patch("/me").set(bearer(other.token)).send({ name: "Vikram (home)" });
+    const otherAddress = await addAddress(other.token);
+    const second = await api()
+      .post("/orders")
+      .set(bearer(other.token))
+      .send(orderBody(otherAddress, String(shop.slot._id), [shop.salt1kg()]));
+    await Order.updateOne({ _id: first.body.id }, { $set: { orderNo: "AM-7K3F9Q" } });
+    await Order.updateOne(
+      { _id: second.body.id },
+      { $set: { orderNo: "AM-XY2345", "address.name": "Meena", "address.phone": "+919811111111" } },
+    );
+    const find = async (q: string, more = {}) =>
+      (
+        await api()
+          .get("/admin/orders")
+          .query({ q, ...more })
+          .set(bearer(admin.token))
+      ).body.items
+        .map((o: { orderNo: string }) => o.orderNo)
+        .sort();
+
+    for (const q of [
+      "AM-7K3F9Q",
+      "am 7k3f9q",
+      "7k3f",
+      "asha",
+      "098765 43210",
+      "098765 4321",
+      "\u202a+91 98765-43210\u202c",
+    ]) {
+      expect(await find(q), q).toEqual(["AM-7K3F9Q"]);
+    }
+    // The person it goes to, and the account it was ordered from.
+    for (const q of ["meena", "98111 11111", "vikram (home)", "9833333333"]) {
+      expect(await find(q), q).toEqual(["AM-XY2345"]);
+    }
+    expect(await find("nobody")).toEqual([]);
+    expect(await find("am")).toEqual(["AM-XY2345"]);
+    expect(await find("asha", { status: "delivered" })).toEqual([]);
+    expect(await find("asha", { status: "placed" })).toEqual(["AM-7K3F9Q"]);
+  });
+});

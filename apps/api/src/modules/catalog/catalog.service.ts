@@ -1,4 +1,4 @@
-import type { QueryFilter } from "mongoose";
+import type { ClientSession, QueryFilter, Types } from "mongoose";
 import type {
   AdminProduct,
   Banner as BannerDto,
@@ -103,16 +103,25 @@ export async function checkPincode(code: string): Promise<PincodeCheck> {
   return pincode ? { code, serviceable: true, area: pincode.area } : { code, serviceable: false };
 }
 
+/** The switched-off categories. Their products aren't sold, so no product has to be updated. */
+export const hiddenCategories = (session: ClientSession | null = null): Promise<Types.ObjectId[]> =>
+  Category.distinct("_id", { isActive: false }).session(session).exec();
+
 /**
  * Which products a customer may see: those sold in their pincode, or without one, in any
- * pincode. A switched-off pincode has no products.
+ * pincode. A switched-off pincode or category has no products.
  */
 async function visibleIn(pincode: string | undefined): Promise<QueryFilter<ProductDoc>> {
-  const active = await Pincode.distinct("code", {
+  const [active, hidden] = await Promise.all([
+    Pincode.distinct("code", { isActive: true, ...(pincode && { code: pincode }) }),
+    hiddenCategories(),
+  ]);
+  return {
     isActive: true,
-    ...(pincode && { code: pincode }),
-  });
-  return { isActive: true, "variants.isActive": true, pincodes: { $in: active } };
+    "variants.isActive": true,
+    pincodes: { $in: active },
+    categoryId: { $nin: hidden },
+  };
 }
 
 /**

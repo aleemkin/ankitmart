@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import type { AdminOrder } from "#shared";
 import { Notifications } from "@/features/admin/layout/Notifications.tsx";
 import { OrderDetailPage } from "@/features/admin/orders/OrderDetailPage.tsx";
+import { OrdersPage } from "@/features/admin/orders/OrdersPage.tsx";
 import { dueText } from "@/features/admin/orders/order-text.ts";
 import { TodayPage } from "@/features/admin/orders/TodayPage.tsx";
 import { adminOrder, openPage, refusal } from "./render.tsx";
@@ -169,4 +170,42 @@ describe("when an Express order is due", () => {
     expect(due("2026-12-21T10:00:00Z")).toBe("Overdue: Express, Mon, 21 Dec");
     expect(due("2026-12-21T10:00:00Z", "delivered")).toBe("Express, Mon, 21 Dec");
   });
+});
+
+test("orders can be searched, and the text is sent without stray spaces", async () => {
+  const asked: (string | null)[] = [];
+  const real = Response.json({ items: [], page: 1, total: 0, hasMore: false });
+  const { user } = openPage(
+    "/admin/orders?status=placed",
+    [{ path: "/admin/orders", Component: OrdersPage }],
+    { "GET /admin/orders": () => real.clone() },
+  );
+  expect(await screen.findByText("No orders here")).toBeTruthy();
+  await user.type(screen.getByRole("searchbox", { name: "Search orders" }), "7k3f ");
+  expect(await screen.findByText("No orders match")).toBeTruthy();
+  expect(screen.getByText("Tap All to search every status.")).toBeTruthy();
+  for (const [input] of vi.mocked(fetch).mock.calls) {
+    asked.push(new globalThis.URL((input as Request).url).searchParams.get("q"));
+  }
+  expect(asked[0]).toBeNull();
+  expect(asked.at(-1)).toBe("7k3f");
+});
+
+test("the Orders link on an order goes back to the same search", async () => {
+  const { user } = openPage(
+    "/admin/orders?status=placed&q=asha",
+    [
+      { path: "/admin/orders", Component: OrdersPage },
+      { path: "/admin/orders/:id", Component: OrderDetailPage },
+    ],
+    {
+      "GET /admin/orders": { items: [adminOrder], page: 1, total: 1, hasMore: false },
+      [`GET ${URL}`]: adminOrder,
+    },
+  );
+  await user.click(await screen.findByRole("link", { name: /AM-7K3F9Q/ }));
+  await user.click(await screen.findByRole("link", { name: "Orders" }));
+  const box = await screen.findByRole("searchbox", { name: "Search orders" });
+  expect((box as HTMLInputElement).value).toBe("asha");
+  expect(screen.getByRole("button", { name: "Placed" }).getAttribute("aria-pressed")).toBe("true");
 });

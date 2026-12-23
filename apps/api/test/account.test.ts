@@ -111,6 +111,50 @@ describe("account deletion", () => {
     expect(await User.countDocuments()).toBe(0);
   });
 
+  test("waits while a delivered order's payment is unchecked, but not once it's not found", async () => {
+    const { shop, user, addressId, place } = await customer();
+    const admin = await loginAdmin();
+    const order = await place(
+      orderBody(addressId, String(shop.slot._id), [shop.salt1kg()], { paymentMethod: "upi" }),
+    );
+    const act = (action: string) =>
+      api().post(`/admin/orders/${order.body.id}/${action}`).set(bearer(admin.token)).send({});
+    await api()
+      .post(`/orders/${order.body.id}/payment`)
+      .set(bearer(user.token))
+      .send({ utr: "123123123123" });
+    await act("deliver");
+
+    const blocked = await api().get("/me/deletion").set(bearer(user.token));
+    expect(blocked.body.allowed).toBe(false);
+    expect(blocked.body.reason).toContain("still checking your UPI payment");
+    expect((await api().delete("/me").set(bearer(user.token))).status).toBe(409);
+
+    await act("payment/reject");
+    expect((await api().delete("/me").set(bearer(user.token))).status).toBe(200);
+  });
+
+  test("removes what the customer typed when cancelling, and keeps the shop's own reasons", async () => {
+    const { shop, user, addressId, place } = await customer();
+    const admin = await loginAdmin();
+    const order = () => place(orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]));
+    const [mine, theirs] = [await order(), await order()];
+    await api()
+      .post(`/orders/${mine.body.id}/cancel`)
+      .set(bearer(user.token))
+      .send({ reason: "Call Asha on 98765" });
+    await api()
+      .patch(`/admin/orders/${theirs.body.id}/status`)
+      .set(bearer(admin.token))
+      .send({ status: "cancelled", reason: "Nobody at home" });
+    expect((await api().delete("/me").set(bearer(user.token))).status).toBe(200);
+
+    expect(JSON.stringify(await Order.findById(mine.body.id).lean())).not.toContain("Asha");
+    const kept = await Order.findById(theirs.body.id).lean();
+    expect(kept?.cancelReason).toBe("Nobody at home");
+    expect(kept?.statusHistory.at(-1)).toMatchObject({ by: "admin", note: "Nobody at home" });
+  });
+
   test("an order placed at the same moment never outlives the account", async () => {
     const shop = await seedShop();
     for (const n of [1, 2, 3, 4, 5]) {

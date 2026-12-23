@@ -31,7 +31,8 @@ const tags = ["Admin: orders"];
 defineRoute(ordersAdminRouter, {
   method: "get",
   path: "/admin/orders",
-  summary: "All orders, newest first, by status or delivery date",
+  summary:
+    "All orders, newest first, by status, delivery date, or a search for the order number, name or phone",
   tags,
   auth: "admin",
   query: AdminOrderQuery,
