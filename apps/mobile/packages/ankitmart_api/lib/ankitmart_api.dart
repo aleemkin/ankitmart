@@ -43,6 +43,7 @@ export 'package:ankitmart_api/src/model/admin_session_admin.dart';
 export 'package:ankitmart_api/src/model/admin_status_body.dart';
 export 'package:ankitmart_api/src/model/api_error.dart';
 export 'package:ankitmart_api/src/model/api_error_error.dart';
+export 'package:ankitmart_api/src/model/app_theme.dart';
 export 'package:ankitmart_api/src/model/banner.dart';
 export 'package:ankitmart_api/src/model/banner_input.dart';
 export 'package:ankitmart_api/src/model/banner_list.dart';

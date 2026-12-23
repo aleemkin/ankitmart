@@ -2166,6 +2166,9 @@
           },
           "storeOpen": {
             "type": "boolean"
+          },
+          "appTheme": {
+            "$ref": "#/components/schemas/AppTheme"
           }
         },
         "required": [
@@ -2178,7 +2181,22 @@
           "minOrderValue",
           "deliveryFee",
           "expressFee",
-          "storeOpen"
+          "storeOpen",
+          "appTheme"
+        ]
+      },
+      "AppTheme": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "classic",
+          "holi",
+          "eid",
+          "ganesh",
+          "navratri",
+          "diwali",
+          "christmas",
+          "new_year"
         ]
       },
       "UpdateSettingsBody": {
@@ -2240,6 +2258,9 @@
           },
           "storeOpen": {
             "type": "boolean"
+          },
+          "appTheme": {
+            "$ref": "#/components/schemas/AppTheme"
           }
         }
       },

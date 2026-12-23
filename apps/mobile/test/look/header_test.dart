@@ -61,18 +61,23 @@ void main() {
   }
 
   testWidgets('moves only when it may and is seen', (tester) async {
+    /// Whether something wants to be drawn again by itself.
+    Future<bool> moving() async {
+      await tester.pump(const Duration(seconds: 1));
+      await tester.binding.delayed(const Duration(milliseconds: 100));
+      return tester.binding.hasScheduledFrame;
+    }
+
     await startTest();
     await pumpPage(tester, _page(AppLook.diwali));
-    await tester.pump(const Duration(seconds: 1));
-    expect(tester.hasRunningAnimations, isTrue);
+    expect(await moving(), isTrue);
     for (final page in [
       _page(AppLook.diwali, still: true),
       _page(AppLook.diwali, hidden: true),
       _page(AppLook.classic),
     ]) {
       await pumpPage(tester, page);
-      await tester.pump(const Duration(seconds: 1));
-      expect(tester.hasRunningAnimations, isFalse);
+      expect(await moving(), isFalse);
     }
   });
 

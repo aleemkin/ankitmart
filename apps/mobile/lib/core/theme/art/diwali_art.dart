@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 
 import 'festival_art.dart';
+import 'sprites.dart';
 
 const _flame = Color(0xFFFFB02E);
 const _core = Color(0xFFFFF6CF);
@@ -41,7 +42,7 @@ class DiwaliArt extends FestivalArt {
       final flicker =
           0.6 * sin(2 * pi * (t * 5 + i * 0.37)) + 0.4 * sin(2 * pi * (t * 9 + i * 0.61));
       glow(canvas, at + Offset(0, -10 * size * u), (50 + 4 * flicker) * size * u, _flame, 0.42);
-      placed(canvas, at, size * u, () => _fire(canvas, flicker));
+      _flicker(canvas, at, size * u, flicker);
     }
     final random = Random(7);
     for (var i = 0; i < 22; i++) {
@@ -99,7 +100,7 @@ class DiwaliArt extends FestivalArt {
       final flicker =
           0.6 * sin(2 * pi * (t * 6 + i * 0.37)) + 0.4 * sin(2 * pi * (t * 11 + i * 0.61));
       glow(canvas, at + const Offset(0, -9), 25 + 2 * flicker, _flame, 0.42);
-      placed(canvas, at, 0.78, () => _fire(canvas, flicker));
+      _flicker(canvas, at, 0.78, flicker);
     }
   }
 
@@ -154,6 +155,14 @@ class DiwaliArt extends FestivalArt {
       canvas.drawCircle(Offset(x, y), 1.4, fill(_gold));
     }
   }
+
+  /// The kept flame, leaning and stretching a little with [flicker] (−1 to 1).
+  void _flicker(Canvas canvas, Offset at, double size, double flicker) =>
+      placed(canvas, at, size, turn: flicker * 0.07, () {
+        canvas.scale(1, 1 + 0.07 * flicker);
+        const box = Rect.fromLTRB(-10, -28, 10, 2);
+        Sprites.draw(canvas, 'flame', box, (canvas) => _fire(canvas, 0), density: 4);
+      });
 
   /// The flame on (0, 0), leaning a little with [flicker] (−1 to 1).
   void _fire(Canvas canvas, double flicker) {

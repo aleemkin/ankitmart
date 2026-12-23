@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/painting.dart';
 
 import 'festival_art.dart';
+import 'sprites.dart';
 
 const _champagne = Color(0xFFFFE3A1);
 const _gold = Color(0xFFF0C255);
@@ -54,7 +55,12 @@ class NewYearArt extends FestivalArt {
       final alpha = p < 0.5 ? 1.0 : 1 - (p - 0.5) / 0.5;
       final at = Offset(f.w - right * u, f.h - up * u + p * p * 7 * u);
       glow(canvas, at, size * 1.9 * open * u, color, 0.35 * alpha);
-      _burst(canvas, at, size * open * u, color, tip, alpha, drop: p * 3.5 * u);
+      placed(canvas, at + Offset(0, p * 2 * u), size * open * u / 27, () {
+        const box = Rect.fromLTRB(-30, -30, 30, 30);
+        Sprites.draw(canvas, ('burst', color), box, alpha: alpha, (canvas) {
+          _burst(canvas, Offset.zero, 27, color, tip);
+        });
+      });
     }
     final random = Random(9);
     for (var i = 0; i < 18; i++) {
@@ -103,24 +109,31 @@ class NewYearArt extends FestivalArt {
       if (i % 6 == 2) {
         final bob = 2.5 * sin(2 * pi * (t * 3 + i / 5));
         placed(canvas, Offset(from.dx, 33 + bob), 1.7, turn: swing * 1.5, () {
-          _balloon(canvas, _foil[(i ~/ 6 + 1) % 4]);
+          final foil = (i ~/ 6 + 1) % 4;
+          const box = Rect.fromLTRB(-8, -12, 8, 12);
+          Sprites.draw(canvas, ('balloon', foil), box, density: 5, (canvas) {
+            _balloon(canvas, _foil[foil]);
+          });
         });
         continue;
       }
-      hanging(canvas, from, cords[i % 6], 1, swing, const Color(0xFFCFA75A), () {
-        // Turning on the thread: seen from the side it gets narrow and catches the light.
-        final face = cos(2 * pi * (t * 4 + i * 0.17));
+      placed(canvas, from, 1, turn: swing, () {
+        final cord = cords[i % 6];
         canvas
-          ..translate(0, 8)
-          ..scale(max(0.12, face.abs()), 1);
-        final shine = Color.lerp(color, const Color(0xFFFFFFFF), 0.45 * (1 - face.abs()))!;
-        if (i.isEven) {
-          canvas.drawPath(star(Offset.zero, 9, points: 5, inner: 0.46), fill(shine));
-        } else {
-          canvas
-            ..drawCircle(Offset.zero, 6, fill(shine))
-            ..drawCircle(Offset.zero, 3.4, line(const Color(0xFFFFFFFF), 1, 0.6));
-        }
+          ..drawLine(Offset.zero, Offset(0, cord), line(const Color(0xFFCFA75A), 1))
+          ..translate(0, cord + 8)
+          // Turning on the thread: seen from the side it gets narrow.
+          ..scale(max(0.12, cos(2 * pi * (t * 4 + i * 0.17)).abs()), 1);
+        const box = Rect.fromLTRB(-10, -10, 10, 10);
+        Sprites.draw(canvas, ('foil', i % 4, i.isEven), box, (canvas) {
+          if (i.isEven) {
+            canvas.drawPath(star(Offset.zero, 9, points: 5, inner: 0.46), fill(color));
+          } else {
+            canvas
+              ..drawCircle(Offset.zero, 6, fill(color))
+              ..drawCircle(Offset.zero, 3.4, line(const Color(0xFFFFFFFF), 1, 0.6));
+          }
+        });
       });
     }
   }
@@ -129,7 +142,7 @@ class NewYearArt extends FestivalArt {
   void motif(Canvas canvas, int index) {
     switch (index % 3) {
       case 0:
-        _burst(canvas, Offset.zero, 10, const Color(0xFFE0A526), const Color(0xFFE8588F), 1);
+        _burst(canvas, Offset.zero, 10, const Color(0xFFE0A526), const Color(0xFFE8588F));
       case 1:
         _balloon(canvas);
       default:
@@ -140,25 +153,15 @@ class NewYearArt extends FestivalArt {
     }
   }
 
-  void _burst(
-    Canvas canvas,
-    Offset at,
-    double r,
-    Color color,
-    Color tip,
-    double alpha, {
-    double drop = 0,
-  }) {
-    if (r <= 0.5) return;
+  void _burst(Canvas canvas, Offset at, double r, Color color, Color tip) {
     const rays = 14;
     for (var i = 0; i < rays; i++) {
       final long = i.isEven;
-      final end =
-          at + Offset.fromDirection(2 * pi * i / rays, long ? r : r * 0.68) + Offset(0, drop);
+      final end = at + Offset.fromDirection(2 * pi * i / rays, long ? r : r * 0.68);
       final start = at + Offset.fromDirection(2 * pi * i / rays, r * 0.28);
       canvas
-        ..drawLine(start, end, line(long ? color : tip, max(0.9, r * 0.055), alpha * 0.9))
-        ..drawCircle(end, max(0.9, r * 0.085), fill(long ? tip : color, alpha));
+        ..drawLine(start, end, line(long ? color : tip, max(0.9, r * 0.055), 0.9))
+        ..drawCircle(end, max(0.9, r * 0.085), fill(long ? tip : color));
     }
   }
 

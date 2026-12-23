@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:ankitmart_api/src/model/app_theme.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 part 'settings.g.dart';
@@ -35,6 +36,8 @@ class Settings {
     required this.expressFee,
 
     required this.storeOpen,
+
+    required this.appTheme,
   });
 
   @JsonKey(name: r'shopName', required: true, includeIfNull: false)
@@ -70,6 +73,14 @@ class Settings {
   @JsonKey(name: r'storeOpen', required: true, includeIfNull: false)
   final bool storeOpen;
 
+  @JsonKey(
+    name: r'appTheme',
+    required: true,
+    includeIfNull: false,
+    unknownEnumValue: AppTheme.unknownDefaultOpenApi,
+  )
+  final AppTheme appTheme;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -83,7 +94,8 @@ class Settings {
           other.minOrderValue == minOrderValue &&
           other.deliveryFee == deliveryFee &&
           other.expressFee == expressFee &&
-          other.storeOpen == storeOpen;
+          other.storeOpen == storeOpen &&
+          other.appTheme == appTheme;
 
   @override
   int get hashCode =>
@@ -96,7 +108,8 @@ class Settings {
       minOrderValue.hashCode +
       deliveryFee.hashCode +
       expressFee.hashCode +
-      storeOpen.hashCode;
+      storeOpen.hashCode +
+      appTheme.hashCode;
 
   factory Settings.fromJson(Map<String, dynamic> json) =>
       _$SettingsFromJson(json);

@@ -4,10 +4,10 @@ import 'package:get/get.dart';
 
 import 'art/art_layers.dart';
 import 'art/festival_art.dart';
+import 'art/loop.dart';
+import 'art/sprites.dart';
 import 'festivals.dart';
 import 'look_controller.dart';
-
-export 'art/look_preview.dart';
 
 /// The coloured top of a page: the look's gradient with the festival drawn on it, behind [child].
 /// Classic is only the gradient. It is as big as its child, which adds its own SafeArea.
@@ -65,28 +65,11 @@ class _Band extends StatefulWidget {
   State<_Band> createState() => _BandState();
 }
 
-class _BandState extends State<_Band> with SingleTickerProviderStateMixin {
-  late final _motion = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 12),
-    value: 0.3,
-  );
-
+class _BandState extends State<_Band> with LoopState {
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _motion.stop();
-    } else if (!_motion.isAnimating) {
-      _motion.repeat();
-    }
-  }
-
+  Duration get period => const Duration(seconds: 12);
   @override
-  void dispose() {
-    _motion.dispose();
-    super.dispose();
-  }
+  double get rest => 0.3;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -97,7 +80,7 @@ class _BandState extends State<_Band> with SingleTickerProviderStateMixin {
         fit: StackFit.expand,
         children: [
           RepaintBoundary(child: CustomPaint(painter: _BandPainter(widget.art))),
-          RepaintBoundary(child: CustomPaint(painter: _BandPainter(widget.art, _motion))),
+          RepaintBoundary(child: CustomPaint(painter: _BandPainter(widget.art, loop))),
         ],
       ),
     ),
@@ -108,11 +91,17 @@ class _BandState extends State<_Band> with SingleTickerProviderStateMixin {
 class _BandPainter extends CustomPainter {
   const _BandPainter(this.art, [this.motion]) : super(repaint: motion);
   final FestivalArt art;
-  final Animation<double>? motion;
+  final ValueNotifier<double>? motion;
 
   @override
   void paint(Canvas canvas, Size size) => switch (motion) {
-    null => art.bandStill(canvas, size),
+    null => Sprites.draw(
+      canvas,
+      (art.runtimeType, 'band', size),
+      Offset.zero & size,
+      (canvas) => art.bandStill(canvas, size),
+      density: Sprites.screen,
+    ),
     final motion => art.bandMoving(canvas, size, motion.value),
   };
 

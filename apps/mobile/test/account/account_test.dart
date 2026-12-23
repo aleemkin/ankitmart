@@ -24,7 +24,7 @@ void main() {
     await startTest();
     await pumpPage(tester, const AccountPage());
     await settle(tester);
-    for (final text in ['Log in', 'App theme', 'Privacy policy', 'Call the shop']) {
+    for (final text in ['Log in', 'Privacy policy', 'Call the shop']) {
       expect(find.text(text), findsOneWidget);
     }
     expect(find.text('Shop admin login'), findsOneWidget);

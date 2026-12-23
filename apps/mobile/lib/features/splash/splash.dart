@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -9,10 +10,13 @@ import '../../core/theme/art/festival_art.dart';
 import '../../core/theme/look_controller.dart';
 
 /// The opening, over the app while its first page loads. It starts as Android's own splash screen
-/// looks (LaunchTheme and splash_mark.xml, or one splash_….png per festival), so the two read as one: the cart drives off, the festival's
-/// scene and the shop's name appear, and it fades into the shop.
+/// looks (LaunchTheme and splash_mark.xml, or splash_….png for a festival), so the two read as one:
+/// the festival's wreath and the shop's name appear around the cart, and it fades into the shop.
 class Splash extends StatefulWidget {
-  const Splash({super.key, required this.child});
+  const Splash({super.key, required this.ready, required this.child});
+
+  /// The opening stays until this is done, however long the phone needs.
+  final Future<void> ready;
   final Widget child;
 
   /// The cart's width, as in splash_mark.xml, and the circle the wreath leaves free around it.
@@ -26,17 +30,31 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
   late final _time = AnimationController(vsync: this, duration: const Duration(milliseconds: 1700));
   bool _done = false;
 
+  /// The page behind it can be seen from here on.
+  static const _reveal = 0.82;
+  bool _revealed = false;
+
+  /// Stays the same when the admin's new choice arrives meanwhile: that one shows on the page behind.
+  final _look = LookController.to.look.value;
+
+  bool _started = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_done || _time.isAnimating) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _done = true;
-    } else {
-      _time.forward().whenComplete(() {
-        if (mounted) setState(() => _done = true);
-      });
-    }
+    if (_started) return;
+    _started = true;
+    unawaited(_open(moving: !MediaQuery.disableAnimationsOf(context)));
+  }
+
+  Future<void> _open({required bool moving}) async {
+    if (moving) await _time.animateTo(_reveal);
+    await widget.ready;
+    if (!mounted) return;
+    LookController.to.shown();
+    setState(() => _revealed = true);
+    if (moving) await _time.forward();
+    if (mounted) setState(() => _done = true);
   }
 
   @override
@@ -55,13 +73,14 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => Stack(
     children: [
       // The same place in the tree with and without the splash, so the page under it isn't rebuilt.
-      KeyedSubtree(key: const ValueKey('app'), child: widget.child),
+      // Its animations wait until it's seen, so the opening has the phone to itself.
+      TickerMode(key: const ValueKey('app'), enabled: _revealed, child: widget.child),
       if (!_done)
         Positioned.fill(
           child: AbsorbPointer(
             child: ExcludeSemantics(
               child: FadeTransition(
-                opacity: ReverseAnimation(_part(0.82, 1, Curves.easeIn)),
+                opacity: ReverseAnimation(_part(_reveal, 1, Curves.easeIn)),
                 child: _scene(context),
               ),
             ),
@@ -71,7 +90,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
   );
 
   Widget _scene(BuildContext context) {
-    final look = LookController.to.look.value;
+    final look = _look;
     final name = _part(0.12, 0.42);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
@@ -141,7 +160,7 @@ class _RingPainter extends CustomPainter {
     canvas.drawCircle(Offset.zero, radius, line(color, 1, 0.3 * open.clamp(0, 1)));
     for (var i = 0; i < _count; i++) {
       final at = Offset.fromDirection(2 * pi * i / _count - pi / 2 + time.value * 0.5, radius);
-      placed(canvas, at, (i.isEven ? 1.15 : 0.8) * max(0, open), () => art.motif(canvas, i));
+      placed(canvas, at, (i.isEven ? 1.15 : 0.8) * max(0, open), () => art.drawMotif(canvas, i));
     }
   }
 

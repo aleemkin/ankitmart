@@ -69,7 +69,9 @@ class GaneshArt extends FestivalArt {
     final each = size.width / _swags;
     for (var i = 0; i < _swags; i++) {
       final swing = sin(2 * pi * (t * 6 + i * 0.25)) * 0.16;
-      hanging(canvas, Offset((i + 0.5) * each, 14), 13, 0.92, swing, _shadow, () => _bell(canvas));
+      final from = Offset((i + 0.5) * each, 14);
+      const box = Rect.fromLTRB(-12, -4, 12, 22);
+      hanging(canvas, from, 13, swing, _shadow, 'bell', box, _bell, scale: 0.92);
     }
   }
 

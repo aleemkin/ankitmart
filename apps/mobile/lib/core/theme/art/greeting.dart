@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../festivals.dart';
+import 'loop.dart';
+import 'sprites.dart';
 
 /// The festival's greeting as a drawn title: its own lettering, filled with the festival's colours,
 /// standing a little off the header. A light passes over it now and then, unless the phone's
@@ -17,39 +19,16 @@ class Greeting extends StatefulWidget {
   State<Greeting> createState() => _GreetingState();
 }
 
-class _GreetingState extends State<Greeting> with SingleTickerProviderStateMixin {
-  late final _light = AnimationController(vsync: this, duration: const Duration(seconds: 5));
-
+class _GreetingState extends State<Greeting> with LoopState {
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _play();
-  }
-
+  Duration get period => const Duration(seconds: 5);
   @override
-  void didUpdateWidget(Greeting old) {
-    super.didUpdateWidget(old);
-    _play();
-  }
-
-  void _play() {
-    if (!widget.moving || !widget.look.isFestival || MediaQuery.disableAnimationsOf(context)) {
-      _light.value = 0;
-    } else if (!_light.isAnimating) {
-      _light.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _light.dispose();
-    super.dispose();
-  }
+  bool get moves => widget.moving && widget.look.isFestival;
 
   @override
   Widget build(BuildContext context) {
     if (!widget.look.isFestival) return const SizedBox.shrink();
-    final painter = _GreetingPainter(widget.look, widget.size, _light);
+    final painter = _GreetingPainter(widget.look, widget.size, loop);
     return Semantics(
       header: true,
       label: widget.look.greeting,
@@ -90,7 +69,7 @@ class _GreetingPainter extends CustomPainter {
   _GreetingPainter(this.look, this.size, this.light) : super(repaint: light);
   final AppLook look;
   final double size;
-  final Animation<double> light;
+  final ValueNotifier<double> light;
 
   static const _depth = 2.5;
 
@@ -118,6 +97,18 @@ class _GreetingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size box) {
+    Sprites.draw(
+      canvas,
+      ('greeting', look, size),
+      // The shadow reaches a little further than the letters.
+      (Offset.zero & box).inflate(10),
+      (canvas) => _letters(canvas, box),
+      density: Sprites.screen,
+    );
+    _shine(canvas, box);
+  }
+
+  void _letters(Canvas canvas, Size box) {
     final shade = Color.lerp(look.colors.header.first, Colors.black, 0.55)!;
     // A soft shadow, then the letters' side, then their face.
     _paint(
@@ -141,7 +132,10 @@ class _GreetingPainter extends CustomPainter {
           [for (var i = 0; i < colors.length; i++) i / (colors.length - 1)],
         ),
     );
-    // The light takes a quarter of the time to pass, and rests for the remainder.
+  }
+
+  /// The light takes a quarter of the time to pass, and rests for the remainder.
+  void _shine(Canvas canvas, Size box) {
     final t = light.value * 4;
     if (t <= 0 || t >= 1) return;
     final x = -40 + (box.width + 80) * t;

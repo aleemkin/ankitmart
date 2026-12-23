@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 
 import 'festival_art.dart';
+import 'sprites.dart';
 
 const _gold = Color(0xFFE5C46F);
 const _ivory = Color(0xFFFFF6DC);
@@ -68,19 +69,20 @@ class EidArt extends FestivalArt {
       switch (i % 4) {
         case 0 || 2:
           final twinkle = 0.7 + 0.3 * sin(2 * pi * (t * 5 + i / 7));
-          hanging(canvas, from, i % 8 == 2 ? 17 : 10, 1, swing, _brass, () {
-            canvas.drawPath(
-              star(const Offset(0, 5), 5.5, points: 5, inner: 0.45),
-              fill(_brass, twinkle),
-            );
-          });
+          const box = Rect.fromLTRB(-8, -2, 8, 13);
+          hanging(canvas, from, i % 8 == 2 ? 17 : 10, swing, _brass, 'eid star', box, (canvas) {
+            canvas.drawPath(star(const Offset(0, 5), 5.5, points: 5, inner: 0.45), fill(_brass));
+          }, alpha: twinkle);
         case 1:
-          hanging(canvas, from, 3, 0.78, swing, _brass, () {
-            glow(canvas, const Offset(0, 29), 26, _amber, 0.5);
-            _fanous(canvas);
+          placed(canvas, from, 0.78, turn: swing, () {
+            canvas.drawLine(Offset.zero, const Offset(0, 4), line(_brass, 1.2));
+            glow(canvas, const Offset(0, 33), 26, _amber, 0.5);
+            canvas.translate(0, 4);
+            _lantern(canvas);
           });
         default:
-          hanging(canvas, from, 12, 1, swing, _brass, () {
+          const box = Rect.fromLTRB(-13, -2, 13, 23);
+          hanging(canvas, from, 12, swing, _brass, 'eid moon', box, (canvas) {
             canvas.drawPath(_crescent(const Offset(0, 10), 10), _goldLeafDark);
           });
       }
@@ -111,9 +113,12 @@ class EidArt extends FestivalArt {
     placed(canvas, from, 1, turn: sway, () {
       canvas.drawLine(Offset.zero, Offset(0, cord), line(_gold, 1.1 * u, 0.75));
       glow(canvas, Offset(0, cord + 27 * u), 40 * u, _amber, 0.42);
-      placed(canvas, Offset(0, cord), u, () => _fanous(canvas));
+      placed(canvas, Offset(0, cord), u, () => _lantern(canvas));
     });
   }
+
+  void _lantern(Canvas canvas) => Sprites.draw(canvas, 'lantern', _lanternBox, _fanous);
+  static const _lanternBox = Rect.fromLTRB(-14, -3, 14, 56);
 
   /// A lantern hanging from (0, 0), 22 wide and 52 high.
   void _fanous(Canvas canvas) {

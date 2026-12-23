@@ -166,6 +166,7 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'ApiErrorError':
       return ApiErrorError.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'AppTheme':
     case 'Banner':
       return Banner.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'BannerInput':

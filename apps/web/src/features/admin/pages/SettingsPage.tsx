@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils.ts";
 import { apiErrors, type Errors, issuesOf, useShowErrors } from "../form-errors.ts";
 import { AdminPage, parseRupees, SwitchRow, toRupees } from "../ui.tsx";
 import { useUnsavedWarning } from "../unsaved.ts";
+import { AppThemePanel } from "./AppThemePanel.tsx";
 import { useAdminSettings, useSaveSettings } from "./queries.ts";
 
 export function SettingsPage() {
@@ -124,6 +125,8 @@ function SettingsForm({ settings }: { settings: Settings }) {
           />
         </div>
       </Panel>
+
+      <AppThemePanel theme={settings.appTheme} />
 
       <p className="text-sm text-muted-foreground">
         Changes below apply after you tap Save settings.

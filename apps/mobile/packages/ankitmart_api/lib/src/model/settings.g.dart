@@ -21,6 +21,7 @@ Settings _$SettingsFromJson(Map<String, dynamic> json) =>
           'deliveryFee',
           'expressFee',
           'storeOpen',
+          'appTheme',
         ],
       );
       final val = Settings(
@@ -37,6 +38,14 @@ Settings _$SettingsFromJson(Map<String, dynamic> json) =>
         deliveryFee: $checkedConvert('deliveryFee', (v) => (v as num).toInt()),
         expressFee: $checkedConvert('expressFee', (v) => (v as num).toInt()),
         storeOpen: $checkedConvert('storeOpen', (v) => v as bool),
+        appTheme: $checkedConvert(
+          'appTheme',
+          (v) => $enumDecode(
+            _$AppThemeEnumMap,
+            v,
+            unknownValue: AppTheme.unknownDefaultOpenApi,
+          ),
+        ),
       );
       return val;
     });
@@ -52,4 +61,18 @@ Map<String, dynamic> _$SettingsToJson(Settings instance) => <String, dynamic>{
   'deliveryFee': instance.deliveryFee,
   'expressFee': instance.expressFee,
   'storeOpen': instance.storeOpen,
+  'appTheme': _$AppThemeEnumMap[instance.appTheme]!,
+};
+
+const _$AppThemeEnumMap = {
+  AppTheme.auto: 'auto',
+  AppTheme.classic: 'classic',
+  AppTheme.holi: 'holi',
+  AppTheme.eid: 'eid',
+  AppTheme.ganesh: 'ganesh',
+  AppTheme.navratri: 'navratri',
+  AppTheme.diwali: 'diwali',
+  AppTheme.christmas: 'christmas',
+  AppTheme.newYear: 'new_year',
+  AppTheme.unknownDefaultOpenApi: 'unknown_default_open_api',
 };

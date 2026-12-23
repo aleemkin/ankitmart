@@ -62,13 +62,4 @@ void main() {
       }
     }
   });
-
-  test('knows the next festival, also after the moon calendar ends', () {
-    expect(nextFestival(DateTime(2026, 12, 23)).look, AppLook.newYear);
-    expect(nextFestival(DateTime(2026, 12, 28)).look, AppLook.eid);
-    expect(nextFestival(DateTime(2027, 3, 10)).look, AppLook.holi);
-    expect(nextFestival(DateTime(2027, 11, 1)).day, DateTime.utc(2027, 12, 25));
-    expect(nextFestival(DateTime(2031, 3, 1)).day, DateTime.utc(2031, 12, 25));
-    expect(lookFor(DateTime(2030, 3, 20)), AppLook.classic);
-  });
 }

@@ -1,5 +1,5 @@
 import { model, Schema } from "mongoose";
-import type { Settings as SettingsDto } from "#shared";
+import { APP_THEMES, type Settings as SettingsDto } from "#shared";
 
 /** The single settings document. Its fields match the `Settings` schema exactly. */
 interface SettingsDoc extends SettingsDto {
@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS: SettingsDto = {
   deliveryFee: 0,
   expressFee: 0,
   storeOpen: true,
+  appTheme: "auto",
 };
 
 export const SettingsModel = model<SettingsDoc>(
@@ -34,6 +35,7 @@ export const SettingsModel = model<SettingsDoc>(
     deliveryFee: { type: Number, required: true, min: 0 },
     expressFee: { type: Number, required: true, min: 0 },
     storeOpen: { type: Boolean, required: true },
+    appTheme: { type: String, enum: APP_THEMES, default: "auto" },
   }),
   "settings",
 );

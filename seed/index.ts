@@ -168,6 +168,7 @@ try {
           deliveryFee: 2000,
           expressFee: 3000,
           storeOpen: true,
+          appTheme: "auto",
         },
       },
       { upsert: true },

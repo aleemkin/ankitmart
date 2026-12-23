@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ankitmart/core/theme/festivals.dart';
 import 'package:ankitmart/core/theme/look_controller.dart';
 import 'package:ankitmart/features/splash/splash.dart';
@@ -13,12 +15,19 @@ void main() {
     ) async {
       await startTest();
       LookController.to.look.value = look;
-      await pumpPage(tester, const Splash(child: Scaffold(body: TextField())));
+      await pumpPage(
+        tester,
+        Splash(
+          ready: Future.value(),
+          child: const Scaffold(body: TextField()),
+        ),
+      );
       final page = tester.state(find.byType(TextField));
       await tester.pump(const Duration(milliseconds: 800));
       expect(find.text('Ankitmart'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump();
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 600));
+      }
       expect(find.text('Ankitmart'), findsNothing);
       expect(tester.state(find.byType(TextField)), same(page));
     });
@@ -28,13 +37,28 @@ void main() {
     await startTest();
     await pumpPage(
       tester,
-      const MediaQuery(
-        data: MediaQueryData(disableAnimations: true),
-        child: Splash(child: Text('page')),
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: Splash(ready: Future.value(), child: const Text('page')),
       ),
     );
+    await tester.pump();
     expect(find.text('Ankitmart'), findsNothing);
     expect(find.text('page'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('on a slow phone the opening stays until the app is ready', (tester) async {
+    await startTest();
+    final ready = Completer<void>();
+    await pumpPage(tester, Splash(ready: ready.future, child: const Text('page')));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('Ankitmart'), findsOneWidget);
+    ready.complete();
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+    expect(find.text('Ankitmart'), findsNothing);
   });
 }

@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:ankitmart/core/native.dart';
-import 'package:ankitmart/core/theme/festivals.dart';
 import 'package:ankitmart/core/theme/look_controller.dart';
 import 'package:ankitmart/features/shop/layout/shop_shell.dart';
+import 'package:ankitmart_api/ankitmart_api.dart' show AppTheme;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -36,7 +36,7 @@ void main() {
     });
     addTearDown(() => ShopShell.tab.value = ShopTab.home);
     await pumpPage(tester, const Scaffold(body: Text('home')));
-    LookController.to.choose(AppLook.diwali);
+    LookController.to.choose(AppTheme.diwali);
 
     ShopShell.tab.value = ShopTab.orders;
     await leave(tester);

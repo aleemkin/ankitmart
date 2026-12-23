@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'festival_art.dart';
+import 'sprites.dart';
 
 const _turquoise = Color(0xFF2FD0CB);
 const _yellow = Color(0xFFFFD23F);
@@ -105,10 +106,15 @@ class HoliArt extends FestivalArt {
       final p = (t * 3 + i * 0.37) % 1;
       final at = Offset(i * step, size.height - 16 - 20 * sin(pi / 2 * p));
       final color = _heaps[(i + 2) % 4], alpha = sin(pi * p);
-      final random = Random(i + 3);
-      canvas
-        ..drawPath(_splash(at, 5 + 7 * p, random), fill(color, 0.75 * alpha))
-        ..drawPath(_splash(at, 2 + 4 * p, random), fill(const Color(0xFFFFFFFF), 0.35 * alpha));
+      final random = Random(i % 4 + 3);
+      placed(canvas, at, (5 + 7 * p) / 12, () {
+        const box = Rect.fromLTRB(-18, -18, 18, 18);
+        Sprites.draw(canvas, ('holi puff', i % 4), box, alpha: alpha, (canvas) {
+          canvas
+            ..drawPath(_splash(Offset.zero, 12, random), fill(color, 0.75))
+            ..drawPath(_splash(Offset.zero, 6, random), fill(const Color(0xFFFFFFFF), 0.35));
+        });
+      });
       for (var k = 0; k < 9; k++) {
         final far = Offset.fromDirection(
           k * 2 * pi / 9 + i,

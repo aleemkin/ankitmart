@@ -134,8 +134,9 @@ The client doesn't want a gateway because of its ~2% fee.
 ## Festival themes (Android app)
 
 - The app has its own look (Classic) and one for each of seven festivals: **Holi, Eid, Ganesh Chaturthi, Navratri, Diwali, Christmas and New Year**. A theme changes the colours of the whole app and draws the festival on the home page. The festival's greeting ("Happy Diwali") is drawn in that festival's own lettering, not as plain text. The cart in the logo stands on the header without a plate, on one line with the shop's name and the pincode; it carries the festival's things (diyas, modaks, gulal…) and moves in a small loop. The opening screen wears the theme too. Below the banners hangs the festival's own decoration, moving gently: a marigold toran with bells, lanterns, rows of diyas, a fir garland…
-- By itself the app wears a festival's theme from a few days before it until just after. The dates are in the app for 2027 to 2029 (`apps/mobile/lib/core/theme/festivals.dart`), because they follow the moon: later years need an app update. Christmas (18 to 26 December) and New Year (27 December to 2 January) come every year by themselves.
-- Customers can pick one theme for good in Account → App theme.
+- **The admin chooses the theme** on the website (Settings → App theme, `appTheme` in Settings): one theme, or "Follow the festivals" (`auto`, the default). It's saved as soon as it's chosen. Customers can't change it.
+- The app never waits for it: it opens at once with the theme it saved last time and gets the settings meanwhile. A new choice comes on behind the opening if it arrives in time; otherwise it's saved, and comes on when the customer leaves the app or opens it again. It never changes while they're looking.
+- With "Follow the festivals" the app wears a festival's theme from a few days before it until just after. The dates are in the app for 2027 to 2029 (`apps/mobile/lib/core/theme/festivals.dart`), because they follow the moon: later years need an app update. Christmas (18 to 26 December) and New Year (27 December to 2 January) come every year by themselves.
 - The app's **icon on the phone's home screen** follows the theme too, and so does the splash screen that Android shows when that icon is tapped. Android closes an app when its icon changes, so it changes when the customer leaves the app from the home page, never during a payment or on any other page. Someone who doesn't open the app keeps the icon they had.
 
 ## Product card (Android app)
@@ -189,7 +190,7 @@ Order     { orderNo:'AM-7K3F9Q' (unique), idempotencyKey (unique), userId (null 
             status, statusHistory:[{ status, at, by, note }], cancelReason?, timestamps }
 
 Settings  { single document: shopName, shopPhone, upiVpa, codEnabled, upiEnabled, expressEnabled,
-            minOrderValue, deliveryFee, expressFee, storeOpen }
+            minOrderValue, deliveryFee, expressFee, storeOpen, appTheme }
 
 AdminLocation { single document: sessionId (the phone sharing), lat, lng, isSharing, updatedAt }  // only the latest position
 

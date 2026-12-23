@@ -7,7 +7,6 @@ import '../../../core/links.dart';
 import '../../../core/login.dart';
 import '../../../core/shop.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/look_controller.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../../go.dart';
@@ -39,8 +38,6 @@ class AccountPage extends StatelessWidget {
       final loggedIn = shopApi.session.loggedIn.value;
       final phone = Shop.to.phone;
       final area = DeliveryLocation.to.area.value;
-      final choice = LookController.to.choice.value;
-      final look = LookController.to.look.value;
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -74,12 +71,6 @@ class AccountPage extends StatelessWidget {
                     ? area.pincode
                     : '${area.area}, ${area.pincode}',
                 onTap: Go.location,
-              ),
-              MenuRow(
-                icon: Icons.palette_outlined,
-                label: 'App theme',
-                detail: choice?.label ?? 'Follows the festivals (${look.label} now)',
-                onTap: Go.look,
               ),
               if (phone != null)
                 MenuRow(

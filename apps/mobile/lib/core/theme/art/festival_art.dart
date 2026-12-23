@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 
 import '../festivals.dart';
+import 'sprites.dart';
 import 'christmas_art.dart';
 import 'diwali_art.dart';
 import 'eid_art.dart';
@@ -36,8 +37,19 @@ abstract class FestivalArt {
   /// What moves gently. [t] runs from 0 to 1 and starts again, so motion must end where it began.
   void moving(Canvas canvas, ArtFrame f, double t);
 
-  /// One small drawing around (0, 0), about 20 wide, for the logo's cart and the opening.
+  /// One small drawing around (0, 0), about 20 wide, for the logo's cart and the opening. Use
+  /// [drawMotif] to show it.
   void motif(Canvas canvas, int index);
+
+  /// [motif] as a kept picture.
+  void drawMotif(Canvas canvas, int index, {double alpha = 1}) => Sprites.draw(
+    canvas,
+    (runtimeType, 'motif', index),
+    const Rect.fromLTRB(-16, -20, 16, 16),
+    (canvas) => motif(canvas, index),
+    density: 5,
+    alpha: alpha,
+  );
 
   /// The decoration that hangs or stands across the page between two sections, on a light ground and
   /// [bandHeight] high: first what never moves, then what does, with [t] as in [moving].
@@ -66,22 +78,35 @@ Paint line(Color color, double width, [double alpha = 1]) => Paint()
   ..strokeCap = StrokeCap.round
   ..strokeJoin = StrokeJoin.round;
 
-/// A soft light, strongest in the middle.
-void glow(Canvas canvas, Offset at, double radius, Color color, double alpha) => canvas.drawCircle(
-  at,
-  radius,
-  Paint()
-    ..shader = ui.Gradient.radial(
-      at,
-      radius,
-      [
-        color.withValues(alpha: alpha),
-        color.withValues(alpha: alpha * 0.35),
-        color.withValues(alpha: 0),
-      ],
-      const [0, 0.45, 1],
-    ),
-);
+/// A soft light, strongest in the middle. One white light is kept, and tinted.
+void glow(Canvas canvas, Offset at, double radius, Color color, double alpha) {
+  if (radius <= 0 || alpha <= 0) return;
+  canvas.drawImageRect(
+    _light,
+    const Rect.fromLTWH(0, 0, 128, 128),
+    Rect.fromCircle(center: at, radius: radius),
+    Paint()
+      ..filterQuality = FilterQuality.low
+      ..colorFilter = ColorFilter.mode(color.withValues(alpha: alpha.clamp(0, 1)), BlendMode.srcIn),
+  );
+}
+
+final ui.Image _light = () {
+  final recorder = ui.PictureRecorder();
+  const middle = Offset(64, 64), white = Color(0xFFFFFFFF);
+  Canvas(recorder).drawCircle(
+    middle,
+    64,
+    Paint()
+      ..shader = ui.Gradient.radial(
+        middle,
+        64,
+        [white, white.withValues(alpha: 0.35), white.withValues(alpha: 0)],
+        const [0, 0.45, 1],
+      ),
+  );
+  return recorder.endRecording().toImageSync(128, 128);
+}();
 
 /// A star with [points] rays, for night skies and tiles.
 Path star(Offset at, double radius, {int points = 4, double inner = 0.36, double turn = 0}) {
@@ -149,18 +174,24 @@ class Swag {
   }
 }
 
-/// Draws something that hangs from [from] on a [cord], swinging a little.
+/// Something that hangs from [from] on a [cord], swinging a little: the kept picture [key], drawn
+/// inside [box] with its hook at (0, 0).
 void hanging(
   Canvas canvas,
   Offset from,
   double cord,
-  double scale,
   double swing,
   Color color,
-  void Function() draw,
-) => placed(canvas, from, 1, turn: swing, () {
+  Object key,
+  Rect box,
+  void Function(Canvas canvas) draw, {
+  double scale = 1,
+  double alpha = 1,
+}) => placed(canvas, from, 1, turn: swing, () {
   if (cord > 0) canvas.drawLine(Offset.zero, Offset(0, cord), line(color, 1));
-  placed(canvas, Offset(0, cord), scale, draw);
+  placed(canvas, Offset(0, cord), scale, () {
+    Sprites.draw(canvas, key, box, draw, alpha: alpha);
+  });
 });
 
 /// Fades what [draw] paints towards the left, where the header's text is.

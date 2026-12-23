@@ -27,7 +27,7 @@ Future<Fakes> startTest({Map<String, Object> prefs = const {}, bool loggedIn = f
   });
   SharedPreferences.setMockInitialValues({
     // Whatever the date, tests never run in a festival theme by surprise.
-    'look': '"classic"',
+    'app_theme': '"classic"',
     ...prefs,
   });
 
@@ -74,6 +74,8 @@ const settingsJson = {
   'deliveryFee': 2000,
   'expressFee': 3000,
   'storeOpen': true,
+  // One the app doesn't know, so it changes nothing: tests choose their own look.
+  'appTheme': 'from the future',
 };
 
 const meJson = {

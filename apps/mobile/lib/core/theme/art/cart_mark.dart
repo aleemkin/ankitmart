@@ -1,9 +1,12 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../festivals.dart';
 import 'festival_art.dart';
+import 'loop.dart';
+import 'sprites.dart';
 
 /// The shop's cart, drawn in code from the website's brand/mark.png so it can change with the festival: it
 /// carries lit diyas for Diwali, modaks for Ganesh Chaturthi, and so on. With [moving] it drives, and
@@ -31,44 +34,18 @@ class CartMark extends StatefulWidget {
   State<CartMark> createState() => _CartMarkState();
 }
 
-class _CartMarkState extends State<CartMark> with SingleTickerProviderStateMixin {
-  late final _motion = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2600),
-  );
-
+class _CartMarkState extends State<CartMark> with LoopState {
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _play();
-  }
-
+  Duration get period => const Duration(milliseconds: 2600);
   @override
-  void didUpdateWidget(CartMark old) {
-    super.didUpdateWidget(old);
-    _play();
-  }
-
-  void _play() {
-    if (!widget.moving || MediaQuery.disableAnimationsOf(context)) {
-      _motion.value = 0;
-    } else if (!_motion.isAnimating) {
-      _motion.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _motion.dispose();
-    super.dispose();
-  }
+  bool get moves => widget.moving;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: RepaintBoundary(
       child: CustomPaint(
         size: Size(widget.width, widget.height),
-        painter: CartPainter(widget.look, _motion, onDark: widget.onDark),
+        painter: CartPainter(widget.look, loop, onDark: widget.onDark),
       ),
     ),
   );
@@ -87,7 +64,7 @@ class CartPainter extends CustomPainter {
   final AppLook look;
   final bool onDark;
   final double load;
-  final Animation<double> motion;
+  final ValueListenable<double> motion;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -100,7 +77,14 @@ class CartPainter extends CustomPainter {
     // Two small bumps in the road each time round.
     canvas.translate(0, -3 * pow(sin(2 * pi * t), 2).toDouble());
     if (FestivalArt.of(look) case final art?) _cargo(canvas, art, t);
-    _cart(canvas);
+    Sprites.draw(
+      canvas,
+      ('cart', look, onDark),
+      const Rect.fromLTRB(60, 26, 172, 125),
+      _cart,
+      // The biggest cart, on the opening, shows each of its units on 0.8 dp.
+      density: 2.4,
+    );
     canvas.restore();
   }
 
@@ -137,9 +121,13 @@ class CartPainter extends CustomPainter {
       for (var i = 0; i < 3; i++) {
         final p = (t + i / 3) % 1;
         final at = Offset(122 + (i - 1) * 46 * p, 34 - 52 * sin(pi * p * 0.75));
-        canvas.saveLayer(null, fill(Colors.black, sin(pi * p)));
-        placed(canvas, at, 1.1, () => art.motif(canvas, i + 1), turn: (i - 1) * p * 1.6);
-        canvas.restore();
+        placed(
+          canvas,
+          at,
+          1.1,
+          () => art.drawMotif(canvas, i + 1, alpha: sin(pi * p)),
+          turn: (i - 1) * p * 1.6,
+        );
       }
     }
     for (final (i, (x, y, scale)) in const [
@@ -152,7 +140,7 @@ class CartPainter extends CustomPainter {
         canvas,
         Offset(x, y - hop - (load - 1) * 12),
         scale * load,
-        () => art.motif(canvas, i == 2 ? 0 : i + 1),
+        () => art.drawMotif(canvas, i == 2 ? 0 : i + 1),
       );
     }
   }

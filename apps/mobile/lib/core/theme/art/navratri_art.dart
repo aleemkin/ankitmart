@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 
 import 'festival_art.dart';
+import 'sprites.dart';
 
 const _pink = Color(0xFFFF4F9A);
 const _orange = Color(0xFFFF9838);
@@ -31,14 +32,19 @@ class NavratriArt extends FestivalArt {
     final u = f.u;
     // One of the skirt's 24 panels per round, so it goes on without a jump.
     placed(canvas, Offset(f.w - 40 * u, f.h + 4 * u), u * 0.72, turn: 2 * pi / 24 * t, () {
-      _skirt(canvas);
+      const box = Rect.fromLTRB(-106, -106, 106, 106);
+      Sprites.draw(canvas, 'skirt', box, _skirt, density: 2);
       // Dimmed, so the header's white text and buttons stay clear in front of it.
       canvas.drawCircle(Offset.zero, 105, fill(const Color(0xFF3A1280), 0.26));
     });
     final beat = sin(2 * pi * t * 2) * 0.05;
     placed(canvas, Offset(f.w - 54 * u, f.h - 30 * u), u * 0.56, () {
-      _stick(canvas, -0.72 - beat, _pink);
-      _stick(canvas, 0.72 + beat, _teal);
+      for (final (turn, color) in [(-0.72 - beat, _pink), (0.72 + beat, _teal)]) {
+        placed(canvas, Offset.zero, 1, turn: turn, () {
+          const box = Rect.fromLTRB(-9, -56, 9, 70);
+          Sprites.draw(canvas, ('dandiya', color), box, (canvas) => _stick(canvas, color));
+        });
+      }
     });
   }
 
@@ -59,7 +65,8 @@ class NavratriArt extends FestivalArt {
       if (i % 5 == 0) continue; // a flower's place
       final cloth = cloths[i % 4], half = width * 0.45;
       final swing = sin(2 * pi * (t * 4 + i * 0.13)) * 0.09;
-      hanging(canvas, string.at(i * width), 0, 1, swing, cloth, () {
+      final box = Rect.fromLTRB(-half - 2, -2, half + 2, 40);
+      hanging(canvas, string.at(i * width), 0, swing, cloth, ('flag', i % 4, half), box, (canvas) {
         final flag = Path()
           ..moveTo(-half, 0)
           ..lineTo(half, 0)
@@ -88,7 +95,7 @@ class NavratriArt extends FestivalArt {
         Offset(i * string.each, 15),
         1.15,
         turn: 2 * pi / 8 * t * (i.isEven ? 2 : -2),
-        () => motif(canvas, i),
+        () => drawMotif(canvas, i % 3),
       );
     }
   }
@@ -171,36 +178,35 @@ class NavratriArt extends FestivalArt {
   }
 
   /// One dandiya through (0, 0): a painted stick with thread bands and a tassel.
-  void _stick(Canvas canvas, double turn, Color band) =>
-      placed(canvas, Offset.zero, 1, turn: turn, () {
-        const half = 54.0;
-        RRect bar(double from, double to, double width) => RRect.fromRectAndRadius(
-          Rect.fromLTRB(-width / 2, from, width / 2, to),
-          Radius.circular(width / 2),
-        );
-        canvas
-          ..drawRRect(
-            bar(-half, half, 7).shift(const Offset(2, 3)),
-            fill(const Color(0xFF12052E), 0.35),
-          )
-          ..drawRRect(
-            bar(-half, half, 7),
-            Paint()
-              ..shader = ui.Gradient.linear(
-                const Offset(-3.5, 0),
-                const Offset(3.5, 0),
-                const [Color(0xFFE98A4B), _wood, Color(0xFF7C2F16)],
-                const [0, 0.5, 1],
-              ),
-          );
-        for (final y in const [-46.0, -34.0, -22.0, 16.0, 28.0, 40.0]) {
-          canvas
-            ..drawRect(Rect.fromLTWH(-3.5, y, 7, 5), fill(band))
-            ..drawRect(Rect.fromLTWH(-3.5, y + 5, 7, 1.6), fill(_yellow));
-        }
-        for (final x in const [-4.0, -1.4, 1.4, 4.0]) {
-          canvas.drawLine(const Offset(0, half), Offset(x, half + 13), line(band, 1.5));
-        }
-        canvas.drawCircle(const Offset(0, half), 3.4, fill(_yellow));
-      });
+  void _stick(Canvas canvas, Color band) => placed(canvas, Offset.zero, 1, () {
+    const half = 54.0;
+    RRect bar(double from, double to, double width) => RRect.fromRectAndRadius(
+      Rect.fromLTRB(-width / 2, from, width / 2, to),
+      Radius.circular(width / 2),
+    );
+    canvas
+      ..drawRRect(
+        bar(-half, half, 7).shift(const Offset(2, 3)),
+        fill(const Color(0xFF12052E), 0.35),
+      )
+      ..drawRRect(
+        bar(-half, half, 7),
+        Paint()
+          ..shader = ui.Gradient.linear(
+            const Offset(-3.5, 0),
+            const Offset(3.5, 0),
+            const [Color(0xFFE98A4B), _wood, Color(0xFF7C2F16)],
+            const [0, 0.5, 1],
+          ),
+      );
+    for (final y in const [-46.0, -34.0, -22.0, 16.0, 28.0, 40.0]) {
+      canvas
+        ..drawRect(Rect.fromLTWH(-3.5, y, 7, 5), fill(band))
+        ..drawRect(Rect.fromLTWH(-3.5, y + 5, 7, 1.6), fill(_yellow));
+    }
+    for (final x in const [-4.0, -1.4, 1.4, 4.0]) {
+      canvas.drawLine(const Offset(0, half), Offset(x, half + 13), line(band, 1.5));
+    }
+    canvas.drawCircle(const Offset(0, half), 3.4, fill(_yellow));
+  });
 }

@@ -91,16 +91,21 @@ class ChristmasArt extends FestivalArt {
     for (var i = 0; i < garland.count * 3; i++) {
       final from = garland.at((i + 0.5) * garland.each / 3) + const Offset(0, 6);
       final swing = sin(2 * pi * (t * 4 + i * 0.23)) * 0.12;
-      hanging(canvas, from, 4, 0.86, swing, _gold, () {
+      final kind = switch (i % 3) {
+        1 => 'star',
+        2 when i.isEven => 'gift',
+        _ => 'bauble',
+      };
+      const box = Rect.fromLTRB(-13, -1, 13, 24);
+      hanging(canvas, from, 4, swing, _gold, ('christmas', kind), box, scale: 0.86, (canvas) {
         canvas.translate(0, 11);
-        switch (i % 3) {
-          case 1:
-            canvas.drawPath(star(Offset.zero, 10, points: 5, inner: 0.45), fill(_gold));
-            canvas.drawPath(
-              star(Offset.zero, 10, points: 5, inner: 0.45),
-              line(const Color(0xFFC98A12), 1),
-            );
-          case 2 when i % 2 == 0:
+        final gold = star(Offset.zero, 10, points: 5, inner: 0.45);
+        switch (kind) {
+          case 'star':
+            canvas
+              ..drawPath(gold, fill(_gold))
+              ..drawPath(gold, line(const Color(0xFFC98A12), 1));
+          case 'gift':
             _gift(canvas);
           default:
             _bauble(canvas);

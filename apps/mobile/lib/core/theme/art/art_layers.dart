@@ -2,58 +2,35 @@ import 'package:flutter/material.dart';
 
 import '../festivals.dart';
 import 'festival_art.dart';
+import 'loop.dart';
+import 'sprites.dart';
 
 /// A look's gradient, then the festival's still drawings, then the moving ones. Each layer has its
 /// own RepaintBoundary, so a flickering flame doesn't repaint the rest of the page. Nothing moves
 /// when the phone's animations are off, or when the page is hidden (TickerMode).
 class ArtLayers extends StatefulWidget {
-  const ArtLayers({super.key, required this.look, this.ground = 0, this.preview = false});
+  const ArtLayers({super.key, required this.look, this.ground = 0});
   final AppLook look;
 
   /// How much of the bottom the header's child covers.
   final double ground;
 
-  /// A small picture of the header, which doesn't move.
-  final bool preview;
-
   @override
   State<ArtLayers> createState() => _ArtLayersState();
 }
 
-class _ArtLayersState extends State<ArtLayers> with SingleTickerProviderStateMixin {
-  late final _motion = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 12),
-    value: 0.3,
-  );
-
+class _ArtLayersState extends State<ArtLayers> with LoopState {
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _play();
-  }
+  Duration get period => const Duration(seconds: 12);
+  @override
+  double get rest => 0.3;
+  @override
+  bool get moves => widget.look.isFestival;
 
   @override
   void didUpdateWidget(ArtLayers old) {
     super.didUpdateWidget(old);
     if (old.look != widget.look || old.ground != widget.ground) _full = Size.zero;
-    _play();
-  }
-
-  void _play() {
-    final moves =
-        !widget.preview && widget.look.isFestival && !MediaQuery.disableAnimationsOf(context);
-    if (!moves) {
-      _motion.stop();
-    } else if (!_motion.isAnimating) {
-      _motion.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _motion.dispose();
-    super.dispose();
   }
 
   // A header that folds while scrolling keeps the art of its full size, cut off at the bottom:
@@ -75,7 +52,7 @@ class _ArtLayersState extends State<ArtLayers> with SingleTickerProviderStateMix
                 alignment: Alignment.topCenter,
                 minHeight: _full.height,
                 maxHeight: _full.height,
-                child: _layers(art, widget.preview ? 0 : MediaQuery.paddingOf(context).top),
+                child: _layers(art, MediaQuery.paddingOf(context).top),
               );
             },
           ),
@@ -85,24 +62,22 @@ class _ArtLayersState extends State<ArtLayers> with SingleTickerProviderStateMix
   );
 
   Widget _layers(FestivalArt art, double top) {
-    ArtFrame frame(Size size) =>
-        ArtFrame(size, top: top, ground: widget.ground, unit: widget.preview ? 0.68 : null);
+    ArtFrame frame(Size size) => ArtFrame(size, top: top, ground: widget.ground);
     final place = (top, widget.ground);
     return Stack(
       fit: StackFit.expand,
       children: [
         RepaintBoundary(child: CustomPaint(painter: _StillPainter(art, frame, place))),
-        RepaintBoundary(child: CustomPaint(painter: _MovingPainter(art, frame, place, _motion))),
+        RepaintBoundary(child: CustomPaint(painter: _MovingPainter(art, frame, place, loop))),
         _Veil(widget.look, 0.7, const Alignment(-0.2, 0), const Alignment(0.5, 0)),
         // The phone's clock and icons, and the first row of text below them.
-        if (!widget.preview)
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: top + 70,
-            child: _Veil(widget.look, 0.45, const Alignment(0, 0.4), Alignment.bottomCenter),
-          ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: top + 70,
+          child: _Veil(widget.look, 0.45, const Alignment(0, 0.4), Alignment.bottomCenter),
+        ),
       ],
     );
   }
@@ -144,7 +119,13 @@ class _StillPainter extends CustomPainter {
   final (double, double) place;
 
   @override
-  void paint(Canvas canvas, Size size) => art.still(canvas, frame(size));
+  void paint(Canvas canvas, Size size) => Sprites.draw(
+    canvas,
+    (art.runtimeType, 'header', size, place),
+    Offset.zero & size,
+    (canvas) => art.still(canvas, frame(size)),
+    density: Sprites.screen,
+  );
 
   @override
   bool shouldRepaint(_StillPainter old) => old.art != art || old.place != place;
@@ -155,7 +136,7 @@ class _MovingPainter extends CustomPainter {
   final FestivalArt art;
   final _FrameOf frame;
   final (double, double) place;
-  final Animation<double> motion;
+  final ValueNotifier<double> motion;
 
   @override
   void paint(Canvas canvas, Size size) => art.moving(canvas, frame(size), motion.value);

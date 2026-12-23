@@ -68,6 +68,8 @@ flutter build appbundle --dart-define-from-file=env.json
 
 With the upload key in place, the build stops if a setting or the Firebase file is missing. Raise `version` in `pubspec.yaml` for every upload.
 
+**Update the live API before you release a new app version.** The app may need something the API didn't have before, such as `appTheme` in the settings.
+
 **Phone login needs the app's fingerprints.** In the Firebase console (Project settings → Your apps), add the SHA-1 and SHA-256 of the upload key (`keytool -list -v -keystore ~/ankitmart-upload.jks`) and of Google's own signing key (in the Play Console, under app signing). Without the second one, login fails in the app installed from the Play Store.
 
 **The Play Console also asks for:**

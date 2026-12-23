@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import 'api.dart';
 import 'resource.dart';
+import 'theme/look_controller.dart';
 
 /// What the whole shop shares: its settings (fees, phone, open or closed) and the logged-in customer.
 class Shop extends GetxService {
@@ -22,6 +23,9 @@ class Shop extends GetxService {
   @override
   void onInit() {
     super.onInit();
+    ever(settings.data, (settings) {
+      if (settings != null) LookController.to.choose(settings.appTheme);
+    });
     settings.load();
     ever(AppResume.to.count, (_) => settings.load());
     ever(shopApi.session.loggedIn, (loggedIn) => loggedIn ? me.load() : me.reset());

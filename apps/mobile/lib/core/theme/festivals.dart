@@ -206,10 +206,4 @@ AppLook lookFor(DateTime indiaDate) {
   return AppLook.classic;
 }
 
-/// The next festival whose look hasn't started yet.
-FestivalDays nextFestival(DateTime indiaDate) {
-  final date = _dateOnly(indiaDate);
-  return festivalsAround(date.year).firstWhere((days) => days.from.isAfter(date));
-}
-
 DateTime _dateOnly(DateTime date) => DateTime.utc(date.year, date.month, date.day);

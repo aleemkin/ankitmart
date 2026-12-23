@@ -31,6 +31,29 @@ test("a switch that couldn't be saved says so and goes back", async () => {
   expect(shop.getAttribute("aria-checked")).toBe("true");
 });
 
+test("the app's theme is saved as soon as it's chosen, and goes back if it couldn't be", async () => {
+  let ok = true;
+  const { user, sent } = openPage("/", [{ path: "/", Component: SettingsPage }], {
+    "GET /admin/settings": settings,
+    "PATCH /admin/settings": (body: string) =>
+      ok
+        ? Response.json({ ...settings, ...JSON.parse(body) })
+        : refusal(500, "INTERNAL", "The theme wasn't saved"),
+  });
+  const auto = await screen.findByRole("radio", { name: /Follow the festivals/ });
+  expect(auto.getAttribute("aria-checked")).toBe("true");
+  const diwali = screen.getByRole("radio", { name: "Diwali" });
+  await user.click(diwali);
+  expect(await screen.findByText("App theme saved")).toBeTruthy();
+  expect(JSON.parse(sent[0]?.body ?? "")).toEqual({ appTheme: "diwali" });
+  await waitFor(() => expect(diwali.getAttribute("aria-checked")).toBe("true"));
+
+  ok = false;
+  await user.click(screen.getByRole("radio", { name: "Holi" }));
+  expect(await screen.findByText("The theme wasn't saved")).toBeTruthy();
+  await waitFor(() => expect(diwali.getAttribute("aria-checked")).toBe("true"));
+});
+
 test("a delivery slot switch that couldn't be saved says so", async () => {
   const id = "6b2a29014ea82c0bfb3e31b5";
   const { user } = openPage("/", [{ path: "/", Component: SlotsPage }], {

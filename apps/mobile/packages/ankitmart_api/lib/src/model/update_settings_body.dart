@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:ankitmart_api/src/model/app_theme.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 part 'update_settings_body.g.dart';
@@ -35,6 +36,8 @@ class UpdateSettingsBody {
     this.expressFee,
 
     this.storeOpen,
+
+    this.appTheme,
   });
 
   @JsonKey(name: r'shopName', required: false, includeIfNull: false)
@@ -70,6 +73,14 @@ class UpdateSettingsBody {
   @JsonKey(name: r'storeOpen', required: false, includeIfNull: false)
   final bool? storeOpen;
 
+  @JsonKey(
+    name: r'appTheme',
+    required: false,
+    includeIfNull: false,
+    unknownEnumValue: AppTheme.unknownDefaultOpenApi,
+  )
+  final AppTheme? appTheme;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -83,7 +94,8 @@ class UpdateSettingsBody {
           other.minOrderValue == minOrderValue &&
           other.deliveryFee == deliveryFee &&
           other.expressFee == expressFee &&
-          other.storeOpen == storeOpen;
+          other.storeOpen == storeOpen &&
+          other.appTheme == appTheme;
 
   @override
   int get hashCode =>
@@ -96,7 +108,8 @@ class UpdateSettingsBody {
       minOrderValue.hashCode +
       deliveryFee.hashCode +
       expressFee.hashCode +
-      storeOpen.hashCode;
+      storeOpen.hashCode +
+      appTheme.hashCode;
 
   factory UpdateSettingsBody.fromJson(Map<String, dynamic> json) =>
       _$UpdateSettingsBodyFromJson(json);

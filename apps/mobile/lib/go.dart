@@ -18,7 +18,6 @@ import 'features/shop/layout/shop_shell.dart';
 import 'features/shop/location/location_sheet.dart';
 import 'features/shop/orders/order_page.dart';
 import 'features/shop/orders/tracking_page.dart';
-import 'features/shop/theme_picker/look_page.dart';
 
 /// Every way to open a page, in one place.
 abstract final class Go {
@@ -46,7 +45,6 @@ abstract final class Go {
   /// Picks the delivery location. [reason] says why it's asked, if the customer didn't open it.
   static Future<void> location({String? reason}) =>
       LocationSheet.show(Get.context!, reason: reason);
-  static Future<void> look() => _open(const LookPage());
   static Future<void> privacy() => _open(const PrivacyPage());
   static Future<void> deleteAccount() => _open(const DeleteAccountPage());
 

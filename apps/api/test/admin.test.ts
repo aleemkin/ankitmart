@@ -30,6 +30,18 @@ async function asAdmin() {
 }
 
 describe("settings", () => {
+  test("the admin chooses the app's theme, and only one the app knows", async () => {
+    await seedShop();
+    const admin = await asAdmin();
+    // Saved before there were themes: it follows the festivals.
+    await SettingsModel.collection.updateOne({}, { $unset: { appTheme: "" } });
+    expect((await api().get("/settings/public")).body.appTheme).toBe("auto");
+    expect((await admin.patch("/admin/settings", { appTheme: "diwali" })).status).toBe(200);
+    expect((await api().get("/settings/public")).body.appTheme).toBe("diwali");
+    expect((await admin.patch("/admin/settings", { appTheme: "halloween" })).status).toBe(400);
+    expect((await api().patch("/admin/settings").send({ appTheme: "holi" })).status).toBe(401);
+  });
+
   test("customers see what the admin saves, such as the phone number to call", async () => {
     await seedShop();
     const admin = await asAdmin();
