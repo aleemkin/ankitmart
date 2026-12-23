@@ -5,14 +5,15 @@ import { type Settings, UpdateSettingsBody } from "#shared";
 import { Field } from "@/components/field.tsx";
 import { Panel } from "@/components/page.tsx";
 import { PhoneInput } from "@/components/phone-input.tsx";
-import { Notice, QueryState } from "@/components/states.tsx";
+import { QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
 import { cn } from "@/lib/utils.ts";
-import { apiErrors, type Errors, issuesOf } from "../form-errors.ts";
+import { apiErrors, type Errors, issuesOf, useShowErrors } from "../form-errors.ts";
 import { AdminPage, parseRupees, SwitchRow, toRupees } from "../ui.tsx";
+import { useUnsavedWarning } from "../unsaved.ts";
 import { useAdminSettings, useSaveSettings } from "./queries.ts";
 
 export function SettingsPage() {
@@ -38,7 +39,14 @@ function SettingsForm({ settings }: { settings: Settings }) {
     deliveryFee: toRupees(settings.deliveryFee),
     expressFee: toRupees(settings.expressFee),
   });
+  // What is saved, as far as this form knows.
+  const [saved, setSaved] = useState(values);
+  const changed = (Object.keys(values) as (keyof typeof values)[]).filter(
+    (key) => values[key] !== saved[key],
+  );
+  useUnsavedWarning(changed.length > 0, save.isPending);
   const [errors, setErrors] = useState<Errors>({});
+  const showErrors = useShowErrors();
   const set = <K extends keyof typeof values>(key: K, value: (typeof values)[K]) => {
     setValues((v) => ({ ...v, [key]: value }));
     setErrors((e) => ({ ...e, [key]: "" }));
@@ -53,21 +61,34 @@ function SettingsForm({ settings }: { settings: Settings }) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const money = Object.fromEntries(MONEY.map((key) => [key, parseRupees(values[key])]));
-    const bad = MONEY.filter((key) => money[key] === null);
-    if (bad.length > 0)
-      return setErrors(
-        Object.fromEntries(bad.map((key) => [key, "Enter an amount in ₹, such as 20"])),
-      );
-    const parsed = UpdateSettingsBody.safeParse({
-      ...values,
-      ...money,
-      upiVpa: values.upiVpa.trim(),
-    });
-    if (!parsed.success) return setErrors(issuesOf(parsed.error));
+    // Only what was changed, so a form opened a while ago doesn't undo a change made since.
+    const patch: Record<string, unknown> = Object.fromEntries(
+      changed.map((key) => [key, values[key]]),
+    );
+    if ("upiVpa" in patch) patch.upiVpa = values.upiVpa.trim();
+    const bad: Errors = {};
+    for (const key of MONEY) {
+      if (!(key in patch)) continue;
+      patch[key] = parseRupees(values[key]);
+      if (patch[key] === null) bad[key] = "Enter an amount in ₹, such as 20";
+    }
+    const parsed = UpdateSettingsBody.safeParse(patch);
+    if (!parsed.success) {
+      setErrors({ ...issuesOf(parsed.error), ...bad });
+      return showErrors();
+    }
+    setErrors({});
     save.mutate(parsed.data, {
-      onSuccess: () => toast.success("Settings saved"),
-      onError: (e) => setErrors(apiErrors(e)),
+      onSuccess: () => {
+        setSaved(values);
+        toast.success("Settings saved");
+      },
+      onError: (e) => {
+        const { form, ...fields } = apiErrors(e);
+        if (form) return toast.error(form);
+        setErrors(fields);
+        showErrors();
+      },
     });
   };
 
@@ -104,13 +125,15 @@ function SettingsForm({ settings }: { settings: Settings }) {
         </div>
       </Panel>
 
+      <p className="text-sm text-muted-foreground">
+        Changes below apply after you tap Save settings.
+      </p>
       <form onSubmit={submit} className="grid gap-4" noValidate>
-        {errors.form && <Notice tone="error">{errors.form}</Notice>}
         <Panel title="Shop">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
               label="Shop name"
-              hint="Shown in UPI apps when customers pay."
+              hint="Shown in UPI apps when customers pay, and as 'Sold by' on product pages."
               error={errors.shopName}
             >
               <Input
@@ -121,7 +144,11 @@ function SettingsForm({ settings }: { settings: Settings }) {
             </Field>
             <Field
               label="Phone number for customers"
-              hint="Customers call it for help. Empty hides it."
+              hint={
+                values.shopPhone
+                  ? "Customers call it for help."
+                  : "Customers are told to call you, such as when a payment isn't found. Add a number so they can."
+              }
               error={errors.shopPhone}
             >
               <PhoneInput value={values.shopPhone} onChange={(phone) => set("shopPhone", phone)} />
@@ -133,13 +160,13 @@ function SettingsForm({ settings }: { settings: Settings }) {
           <div className="grid gap-4">
             <SwitchRow
               label="UPI payment (pay now)"
-              hint="Customers scan a QR code and send the UTR."
+              hint="Customers pay by QR code or UPI app and send the payment's 12-digit UTR number. You check each one in your bank app and mark it on the order."
               checked={values.upiEnabled}
               onChange={(on) => set("upiEnabled", on)}
             />
             <Field
               label="Shop's UPI ID"
-              hint="Payments go here, such as ankitmart@okaxis"
+              hint="Customers' money goes to this ID, so check every letter. Such as ankitmart@okaxis"
               error={errors.upiVpa}
             >
               <Input
@@ -155,7 +182,9 @@ function SettingsForm({ settings }: { settings: Settings }) {
               onChange={(on) => set("codEnabled", on)}
             />
             {errors.codEnabled && (
-              <p className="text-sm font-medium text-destructive">{errors.codEnabled}</p>
+              <p data-error className="text-sm font-medium text-destructive">
+                {errors.codEnabled}
+              </p>
             )}
           </div>
         </Panel>
@@ -171,12 +200,12 @@ function SettingsForm({ settings }: { settings: Settings }) {
             <div className="sm:col-span-2">
               <SwitchRow
                 label="Express delivery"
-                hint="As soon as possible, for an extra fee on top of the delivery fee."
+                hint="As soon as possible, for an extra fee on top of the delivery fee. Customers can choose it at any hour, so switch it off when you can't deliver right away."
                 checked={values.expressEnabled}
                 onChange={(on) => set("expressEnabled", on)}
               />
             </div>
-            {rupeesField("expressFee", "Express fee (₹)")}
+            {rupeesField("expressFee", "Express fee (₹)", "0 means no extra fee")}
           </div>
         </Panel>
 

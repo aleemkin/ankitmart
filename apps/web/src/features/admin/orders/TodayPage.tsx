@@ -1,16 +1,18 @@
-import { PartyPopper } from "lucide-react";
+import { PartyPopper, RotateCcw } from "lucide-react";
+import { Link } from "react-router";
 import { formatPaise } from "#shared";
-import { EmptyState, QueryState } from "@/components/states.tsx";
+import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
 import { formatDay, plural } from "@/lib/format.ts";
 import { istToday } from "@/lib/time.ts";
 import { AdminPage } from "../ui.tsx";
 import { AdminOrderCard } from "./AdminOrderCard.tsx";
 import { toCollect } from "./order-text.ts";
-import { useTodaysDeliveries } from "./queries.ts";
+import { useRefunds, useTodaysDeliveries } from "./queries.ts";
 
 /** What to deliver now: Express first, then by slot, with anything left over from earlier days. */
 export function TodayPage() {
   const query = useTodaysDeliveries();
+  const refunds = useRefunds().data?.items.length ?? 0;
   const items = query.data?.items ?? [];
   const cash = items.filter(toCollect).reduce((sum, order) => sum + order.amounts.total, 0);
 
@@ -19,16 +21,23 @@ export function TodayPage() {
       title="Today's deliveries"
       subtitle={[
         formatDay(istToday()),
-        plural(items.length, "open order"),
+        query.data && plural(items.length, "open order"),
         cash > 0 && `${formatPaise(cash)} to collect`,
       ]
         .filter(Boolean)
         .join(" · ")}
     >
+      {refunds > 0 && (
+        <Link to="/admin/refunds" className="rounded-lg focus-ring">
+          <Notice tone="warning" icon={RotateCcw}>
+            <span className="font-semibold underline">{plural(refunds, "refund")} to send</span>
+          </Notice>
+        </Link>
+      )}
       <QueryState query={query}>
         {items.length === 0 ? (
           <EmptyState icon={PartyPopper} art="all-done" title="All done for today">
-            New orders show up here by themselves.
+            New orders for today show up here by themselves. Orders for tomorrow are under Orders.
           </EmptyState>
         ) : (
           <ul className="grid gap-3">

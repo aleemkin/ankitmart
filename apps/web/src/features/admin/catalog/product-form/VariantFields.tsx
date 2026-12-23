@@ -36,7 +36,7 @@ export function VariantFields({
   return (
     <fieldset className="grid gap-3 rounded-lg border p-3">
       <legend className="sr-only">Size {index + 1}</legend>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_8rem_8rem]">
+      <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-[1fr_8rem_8rem]">
         <Field label="Size" className="col-span-2 sm:col-span-1" error={errors?.label?.message}>
           <Input placeholder="500 g" maxLength={30} {...register(`variants.${index}.label`)} />
         </Field>
@@ -55,7 +55,12 @@ export function VariantFields({
         {variant ? (
           <StockControl productId={productId} variant={variant} />
         ) : (
-          <Field label="Starting stock" className="w-36" error={errors?.stock?.message}>
+          <Field
+            label="Starting stock"
+            hint="0 shows it as out of stock."
+            className="w-36"
+            error={errors?.stock?.message}
+          >
             <Input inputMode="numeric" {...register(`variants.${index}.stock`)} />
           </Field>
         )}
@@ -67,7 +72,7 @@ export function VariantFields({
               setValue(`variants.${index}.isActive`, on, { shouldDirty: true })
             }
           />
-          <Label htmlFor={`variant-active-${index}`}>On sale</Label>
+          <Label htmlFor={`variant-active-${index}`}>Sell this size</Label>
           {onRemove && (
             <Button
               type="button"

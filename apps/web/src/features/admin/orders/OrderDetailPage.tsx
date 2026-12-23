@@ -16,7 +16,7 @@ import { StatusBadge } from "../../shop/orders/StatusBadge.tsx";
 import { AdminPage, BackLink } from "../ui.tsx";
 import { ContactButtons } from "./ContactButtons.tsx";
 import { NextStepButton } from "./NextStepButton.tsx";
-import { dueText } from "./order-text.ts";
+import { dueText, REFUND_TO, unitCount } from "./order-text.ts";
 import { PaymentPanel } from "./PaymentPanel.tsx";
 import { useAdminOrder, useSetOrderStatus } from "./queries.ts";
 import { RefundButton } from "./RefundButton.tsx";
@@ -28,6 +28,9 @@ export function OrderDetailPage() {
   const order = query.data;
   const { address, customer, payment } = order;
   const open = OPEN_STATUSES.includes(order.status);
+  const cancelledBy = order.statusHistory.find((s) => s.status === "cancelled")?.by;
+
+  const amount = <span className="tabular font-semibold">{formatPaise(order.amounts.total)}</span>;
 
   return (
     <AdminPage
@@ -42,7 +45,8 @@ export function OrderDetailPage() {
 
       {order.status === "cancelled" && (
         <Notice tone="error" icon={XCircle}>
-          Cancelled{order.cancelReason ? `: ${order.cancelReason}` : ""}
+          Cancelled by {cancelledBy === "customer" ? "the customer" : "you"}
+          {order.cancelReason ? `: ${order.cancelReason}` : ""}
         </Notice>
       )}
 
@@ -59,11 +63,16 @@ export function OrderDetailPage() {
         <Panel title="Refund">
           {payment.refund.status === "pending" ? (
             <div className="grid gap-3">
-              <p>
-                Send{" "}
-                <span className="tabular font-semibold">{formatPaise(order.amounts.total)}</span>{" "}
-                back to the customer by UPI, then mark it done.
-              </p>
+              {payment.status === "submitted" ? (
+                <p>
+                  Check the payment above first. If the money reached you, send {amount} back to the
+                  customer by UPI, then tap Mark refund sent. If it didn't, tap Not received: no
+                  refund is due.
+                </p>
+              ) : (
+                <p>Send {amount} back to the customer by UPI, then tap Mark refund sent.</p>
+              )}
+              <p className="text-sm text-muted-foreground">{REFUND_TO}</p>
               <RefundButton order={order} />
             </div>
           ) : (
@@ -82,22 +91,30 @@ export function OrderDetailPage() {
           {customer.phone && (
             <p className="tabular text-sm text-muted-foreground">{formatPhone(customer.phone)}</p>
           )}
-          <p className="mt-3 text-sm">
-            Deliver to <span className="font-semibold">{address.name}</span>
-            {address.phone && ` · ${formatPhone(address.phone)}`}
-            <br />
-            {formatAddress(address)}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <ContactButtons address={address} />
-          </div>
+          {customer.id ? (
+            <>
+              <p className="mt-3 text-sm">
+                Deliver to <span className="font-semibold">{address.name}</span>
+                {address.phone && ` · ${formatPhone(address.phone)}`}
+                <br />
+                {formatAddress(address)}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <ContactButtons address={address} />
+              </div>
+            </>
+          ) : (
+            <p className="mt-3 text-sm">
+              This customer deleted their account, so their name, phone and address were removed.
+            </p>
+          )}
         </Panel>
         <Panel title="Status">
           <OrderTimeline order={order} />
         </Panel>
       </div>
 
-      <Panel title={`Items (${order.items.length})`}>
+      <Panel title={`Items (${unitCount(order)})`}>
         <ul className="mb-4 grid gap-3 border-b pb-4">
           {order.items.map((item) => (
             <li key={item.variantId} className="flex items-center gap-3">
@@ -127,6 +144,7 @@ export function OrderDetailPage() {
 
 /** Cancelling needs a reason, which the customer sees. Stock goes back at once. */
 function CancelOrder({ order }: { order: AdminOrder }) {
+  const { method, status: paid } = order.payment;
   const setStatus = useSetOrderStatus();
   const [reason, setReason] = useState("");
   return (
@@ -140,8 +158,12 @@ function CancelOrder({ order }: { order: AdminOrder }) {
         </Button>
       }
       title={`Cancel ${order.orderNo}?`}
-      description={`The items go back in stock.${
-        UPI_SENT.includes(order.payment.status) ? " The UPI payment will show under Refunds." : ""
+      description={`The items go back in stock and the customer is told. You can't undo this.${
+        UPI_SENT.includes(paid)
+          ? " The UPI payment will show under Refunds."
+          : method === "upi" && paid === "pending"
+            ? " The customer hasn't sent a UTR. If they may have paid already, call them first: no refund will be listed."
+            : ""
       }`}
       keep="Keep order"
       confirm="Cancel order"

@@ -71,7 +71,13 @@ function BannerCard({
   onClick: () => void;
 }) {
   const now = new Date().toISOString();
-  const live = b.isActive && (!b.startsAt || b.startsAt <= now) && (!b.endsAt || b.endsAt > now);
+  const status = !b.isActive
+    ? "Switched off"
+    : b.endsAt && b.endsAt <= now
+      ? "Ended"
+      : b.startsAt && b.startsAt > now
+        ? "Not started"
+        : "Showing";
   const dates = [
     b.startsAt && `From ${formatDate(b.startsAt)}`,
     b.endsAt && `until ${formatDate(b.endsAt)}`,
@@ -89,7 +95,7 @@ function BannerCard({
       />
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-semibold">Position {position}</span>
-        <Badge variant={live ? "default" : "secondary"}>{live ? "Showing" : "Not showing"}</Badge>
+        <Badge variant={status === "Showing" ? "default" : "secondary"}>{status}</Badge>
         <span className="text-sm text-muted-foreground">{dates.join(" ")}</span>
       </div>
     </button>
@@ -156,7 +162,7 @@ function BannerDialog({
       <SingleImageField
         kind="banner"
         label="Picture"
-        hint="Shown 2:1 on every screen, such as 1656 × 828"
+        hint="Use a wide picture, twice as wide as it is high (1656 × 828 is best). The edges of any other shape are cut off."
         aspect="aspect-[2/1]"
         value={image}
         onChange={setImage}

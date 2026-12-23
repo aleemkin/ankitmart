@@ -3,16 +3,18 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { type Slot, SlotInput } from "#shared";
 import { Field } from "@/components/field.tsx";
-import { EmptyState, QueryState } from "@/components/states.tsx";
+import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
 import { apiErrors, type Errors, issuesOf } from "../form-errors.ts";
+import { useAdminSettings } from "../pages/queries.ts";
 import { AdminPage, FormDialog, LIST } from "../ui.tsx";
 import { useAdminSlots, useSaveSlot } from "./queries.ts";
 
 export function SlotsPage() {
   const query = useAdminSlots();
+  const settings = useAdminSettings();
   const save = useSaveSlot();
   const [editing, setEditing] = useState<Slot | "new" | null>(null);
   const items = query.data?.items ?? [];
@@ -28,6 +30,13 @@ export function SlotsPage() {
         </Button>
       }
     >
+      {query.data && settings.data && !items.some((s) => s.isActive) && (
+        <Notice tone="warning">
+          {settings.data.expressEnabled
+            ? "No slot is on, so customers can only choose Express."
+            : "Customers can't order right now: no delivery slot is on, and Express is off."}
+        </Notice>
+      )}
       <QueryState query={query}>
         {items.length === 0 ? (
           <EmptyState icon={CalendarClock} art="calendar" title="No delivery slots yet">
@@ -51,7 +60,19 @@ export function SlotsPage() {
                   aria-label={`Offer ${slot.label}`}
                   checked={slot.isActive}
                   disabled={save.isPending}
-                  onCheckedChange={(isActive) => save.mutate({ id, input: { ...slot, isActive } })}
+                  onCheckedChange={(isActive) =>
+                    save.mutate(
+                      { id, input: { ...slot, isActive } },
+                      {
+                        onSuccess: () =>
+                          toast.success(
+                            isActive
+                              ? `Customers can pick ${slot.label}`
+                              : `${slot.label} is off for new orders. Orders already placed still need delivering.`,
+                          ),
+                      },
+                    )
+                  }
                 />
               </li>
             ))}

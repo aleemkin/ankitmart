@@ -148,7 +148,12 @@ function CategoryDialog({
         onChange={setSortOrder}
         error={errors.sortOrder}
       />
-      <SwitchRow label="Show in the shop" checked={isActive} onChange={setIsActive} />
+      <SwitchRow
+        label="Show in the shop"
+        hint="Off takes the category out of the shop's menus. Its products can still be found by search and ordered. To stop selling them, hide each product."
+        checked={isActive}
+        onChange={setIsActive}
+      />
     </FormDialog>
   );
 }

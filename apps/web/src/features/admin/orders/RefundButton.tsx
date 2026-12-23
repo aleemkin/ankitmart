@@ -20,7 +20,11 @@ export function RefundButton({ order }: { order: AdminOrder }) {
       {open && (
         <FormDialog
           title={`Refund ${formatPaise(order.amounts.total)} sent?`}
-          description="The customer sees this note, such as the refund's UTR."
+          description={`${
+            order.payment.status === "submitted"
+              ? "You haven't checked that this payment reached you. "
+              : ""
+          }The customer sees this note, such as the refund's UTR.`}
           className="max-w-sm"
           save="Yes, refund sent"
           saving={markRefunded.isPending}

@@ -9,7 +9,7 @@ import { plural } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import { ProductImage } from "../../shop/catalog/ProductCard.tsx";
 import { AdminPage, LIST, SearchInput } from "../ui.tsx";
-import { useAdminCategories, useAdminProducts } from "./queries.ts";
+import { useAdminCategories, useAdminPincodes, useAdminProducts } from "./queries.ts";
 
 export function ProductsPage() {
   const [q, setQ] = useState("");
@@ -21,7 +21,10 @@ export function ProductsPage() {
   });
   const categories = useAdminCategories();
   const categoryName = new Map(categories.data?.items.map((c) => [c.id, c.name]));
+  const pincodes = useAdminPincodes();
+  const activeCodes = new Set(pincodes.data?.items.filter((p) => p.isActive).map((p) => p.code));
   const products = query.data?.items ?? [];
+  const filtered = Boolean(search || categoryId);
 
   return (
     <AdminPage
@@ -62,10 +65,12 @@ export function ProductsPage() {
         {products.length === 0 ? (
           <EmptyState
             icon={PackagePlus}
-            art={search ? "no-results" : "empty-box"}
-            title={search ? "No products match" : "No products yet"}
+            art={filtered ? "no-results" : "empty-box"}
+            title={filtered ? "No products match" : "No products yet"}
           >
-            {search ? "Try another name." : "Add your first product to start selling."}
+            {filtered
+              ? "Try another name or category."
+              : "Add your first product to start selling."}
           </EmptyState>
         ) : (
           <ul className={LIST}>
@@ -89,6 +94,14 @@ export function ProductsPage() {
                       <p className="flex flex-wrap items-center gap-2 font-semibold">
                         {product.name}
                         {!product.isActive && <Badge variant="secondary">Hidden</Badge>}
+                        {product.isActive && !product.variants.some((v) => v.isActive) && (
+                          <Badge variant="secondary">No size on</Badge>
+                        )}
+                        {product.isActive &&
+                          pincodes.data &&
+                          !product.pincodes.some((code) => activeCodes.has(code)) && (
+                            <Badge variant="secondary">No active pincode</Badge>
+                          )}
                       </p>
                       <p className="text-sm text-muted-foreground">
                         {categoryName.get(product.categoryId) ?? ""}

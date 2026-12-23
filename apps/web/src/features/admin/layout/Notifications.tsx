@@ -2,6 +2,7 @@ import { Bell, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
+import { QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet.tsx";
 import { formatDateTime } from "@/lib/format.ts";
@@ -31,7 +32,7 @@ export function Notifications() {
         variant="ghost"
         size="icon"
         className="relative"
-        aria-label={`Notices: ${items.length}`}
+        aria-label={notices.data ? `Notices: ${items.length}` : "Notices"}
         onClick={() => setOpen(true)}
       >
         <Bell className="size-5" />
@@ -46,39 +47,47 @@ export function Notifications() {
           <SheetHeader className="border-b">
             <SheetTitle>Notices</SheetTitle>
           </SheetHeader>
-          {items.length === 0 ? (
-            <p className="p-6 text-center text-muted-foreground">No new notices.</p>
-          ) : (
-            <>
-              <ul className="flex-1 divide-y overflow-y-auto">
-                {items.map((n) => (
-                  <li key={n.id} className="flex items-start gap-2 p-3">
-                    <Link
-                      to={`/admin/orders/${n.orderId}`}
-                      onClick={() => setOpen(false)}
-                      className="min-w-0 flex-1 rounded-md hover:underline"
-                    >
-                      <p className="font-semibold">{n.message}</p>
-                      <p className="text-sm text-muted-foreground">{formatDateTime(n.createdAt)}</p>
-                    </Link>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label="Dismiss"
-                      onClick={() => dismiss.mutate(n.id)}
-                    >
-                      <X className="size-4" />
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-              <div className="border-t p-3">
-                <Button variant="outline" className="w-full" onClick={() => dismiss.mutate("all")}>
-                  Remove all
-                </Button>
-              </div>
-            </>
-          )}
+          <QueryState query={notices}>
+            {items.length === 0 ? (
+              <p className="p-6 text-center text-muted-foreground">No new notices.</p>
+            ) : (
+              <>
+                <ul className="flex-1 divide-y overflow-y-auto">
+                  {items.map((n) => (
+                    <li key={n.id} className="flex items-start gap-2 p-3">
+                      <Link
+                        to={`/admin/orders/${n.orderId}`}
+                        onClick={() => setOpen(false)}
+                        className="min-w-0 flex-1 rounded-md hover:underline"
+                      >
+                        <p className="font-semibold">{n.message}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {formatDateTime(n.createdAt)}
+                        </p>
+                      </Link>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Dismiss"
+                        onClick={() => dismiss.mutate(n.id)}
+                      >
+                        <X className="size-4" />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+                <div className="border-t p-3">
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => dismiss.mutate("all")}
+                  >
+                    Remove all
+                  </Button>
+                </div>
+              </>
+            )}
+          </QueryState>
         </SheetContent>
       </Sheet>
     </>

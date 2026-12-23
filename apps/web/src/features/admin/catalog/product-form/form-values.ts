@@ -1,5 +1,5 @@
-import type { AdminProduct, Pincode } from "#shared";
-import { toRupees } from "../../ui.tsx";
+import { type AdminProduct, type Pincode, ProductInput } from "#shared";
+import { parseRupees, toRupees } from "../../ui.tsx";
 import type { UploadedImage } from "../ImageField.tsx";
 
 interface VariantRow {
@@ -63,4 +63,45 @@ export function toValues(product: AdminProduct | undefined, pincodes: Pincode[])
       stock: "",
     })),
   };
+}
+
+/** What the form sends, and everything that is wrong with it, as [field, message]. */
+export function checkValues(values: Values): { input: ProductInput; errors: [string, string][] } {
+  const unreadable = new Map<string, string>();
+  const variants = values.variants.map((row, i) => {
+    const mrp = parseRupees(row.mrp);
+    const price = parseRupees(row.price);
+    const stock = Number(row.stock || "0");
+    const badStock = !row.id && (!Number.isInteger(stock) || stock < 0);
+    if (mrp === null) unreadable.set(`variants.${i}.mrp`, "Enter the MRP in ₹");
+    if (price === null) unreadable.set(`variants.${i}.price`, "Enter the price in ₹");
+    if (badStock) unreadable.set(`variants.${i}.stock`, "Enter a whole number");
+    return {
+      ...(row.id && { id: row.id }),
+      label: row.label,
+      // The stand-ins for what can't be read never cause an error of their own.
+      mrp: mrp ?? Number.MAX_SAFE_INTEGER,
+      price: price ?? 1,
+      isActive: row.isActive,
+      ...(!row.id && { stock: badStock ? 0 : stock }),
+    };
+  });
+  const input = {
+    name: values.name,
+    ...(values.slug.trim() && { slug: values.slug.trim() }),
+    description: values.description,
+    categoryId: values.categoryId,
+    imageIds: values.images.map((i) => i.id),
+    pincodes: values.pincodes,
+    isActive: values.isActive,
+    variants,
+  };
+  const errors = [...unreadable];
+  for (const issue of ProductInput.safeParse(input).error?.issues ?? []) {
+    const path = issue.path.join(".") || "name";
+    if (unreadable.has(path)) continue;
+    const message = path === "categoryId" ? "Choose a category" : issue.message;
+    errors.push([path === "imageIds" ? "images" : path, message]);
+  }
+  return { input, errors };
 }

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils.ts";
 import { StatusBadge } from "../../shop/orders/StatusBadge.tsx";
 import { ContactButtons } from "./ContactButtons.tsx";
 import { NextStepButton } from "./NextStepButton.tsx";
-import { dueText, paymentSummary } from "./order-text.ts";
+import { dueText, paymentSummary, unitCount } from "./order-text.ts";
 
 /** An order in a list: who, where, when, how it's paid, and what to do next. */
 export function AdminOrderCard({
@@ -42,12 +42,15 @@ export function AdminOrderCard({
             {due}
           </p>
           <p className="text-sm">
-            <span className="font-semibold">{order.customer.name || order.address.name}</span>
-            <span className="text-muted-foreground">
-              {" · "}
-              {order.address.line1}
-              {order.address.landmark ? `, ${order.address.landmark}` : ""}
-            </span>
+            <span className="font-semibold">{order.address.name}</span>
+            {/* Empty once the customer has deleted their account. */}
+            {order.address.line1 && (
+              <span className="text-muted-foreground">
+                {" · "}
+                {order.address.line1}
+                {order.address.landmark ? `, ${order.address.landmark}` : ""}
+              </span>
+            )}
           </p>
           <p className="tabular text-sm">
             <span className="font-semibold">{formatPaise(order.amounts.total)}</span>
@@ -62,7 +65,7 @@ export function AdminOrderCard({
               {pay.text}
             </span>
             {" · "}
-            <span className="text-muted-foreground">{plural(order.items.length, "item")}</span>
+            <span className="text-muted-foreground">{plural(unitCount(order), "item")}</span>
           </p>
         </div>
         <ChevronRight className="mt-1 size-5 shrink-0 text-muted-foreground" aria-hidden />

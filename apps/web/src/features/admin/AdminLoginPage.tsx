@@ -1,11 +1,12 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { Brand } from "@/components/brand.tsx";
 import { Field } from "@/components/field.tsx";
 import { PasswordInput } from "@/components/password-input.tsx";
+import { LoadError, PageSpinner } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { problemOf } from "@/lib/api.ts";
+import { OFFLINE, problemOf } from "@/lib/api.ts";
 import { adminSession } from "@/lib/session.ts";
 import { useSessionStatus } from "@/lib/session-hooks.ts";
 import { useAdminLogin } from "./queries.ts";
@@ -18,6 +19,15 @@ export function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
 
+  // A login kept while there was no signal is picked up here too.
+  useEffect(() => {
+    void adminSession.restore();
+  }, []);
+
+  if (status === "checking") return <PageSpinner />;
+  if (status === "unreachable") {
+    return <LoadError error={new Error(OFFLINE)} onRetry={() => void adminSession.refresh()} />;
+  }
   if (status === "in") return <Navigate to="/admin" replace />;
 
   const submit = (event: FormEvent) => {
@@ -53,7 +63,10 @@ export function AdminLoginPage() {
               autoComplete="username"
               autoCapitalize="none"
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={(e) => {
+                setUsername(e.target.value);
+                setError(undefined);
+              }}
               autoFocus
             />
           </Field>

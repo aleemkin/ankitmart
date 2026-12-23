@@ -10,7 +10,7 @@ import type {
 } from "#shared";
 import { adminApi } from "@/lib/api.ts";
 import { usePagedQuery } from "@/lib/query.ts";
-import { adminKeys } from "../queries.ts";
+import { adminKeys, useRefresh } from "../queries.ts";
 
 export const useTodaysDeliveries = () =>
   useQuery({
@@ -33,25 +33,29 @@ export const useAdminOrder = (id: string) =>
   useQuery({
     queryKey: adminKeys.order(id),
     queryFn: () => adminApi.get<AdminOrder>(`/admin/orders/${id}`),
+    refetchInterval: 30_000,
   });
 
 export const useRefunds = () =>
   useQuery({
     queryKey: adminKeys.refunds,
     queryFn: () => adminApi.get<AdminOrderList>("/admin/refunds"),
+    refetchInterval: 60_000,
   });
 
 /** Every order action returns the updated order; the lists refresh around it. */
 function useOrderAction<T>(run: (vars: T) => Promise<AdminOrder>) {
   const client = useQueryClient();
+  const refresh = useRefresh();
+  const lists = [["admin", "orders"], adminKeys.today, adminKeys.refunds];
   return useMutation({
     mutationFn: run,
     onSuccess: (order) => {
       client.setQueryData(adminKeys.order(order.id), order);
-      void client.invalidateQueries({ queryKey: ["admin", "orders"] });
-      void client.invalidateQueries({ queryKey: adminKeys.today });
-      void client.invalidateQueries({ queryKey: adminKeys.refunds });
+      void refresh(...lists);
     },
+    // Refused, most likely because the order has changed since it was loaded: show it as it is now.
+    onError: () => void refresh(["admin", "order"], ...lists),
   });
 }
 

@@ -1,13 +1,23 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import type { AdminProduct, Banner, UploadResult } from "#shared";
+import type { AdminProduct, Banner, LatLng, UploadResult } from "#shared";
 import { BannersPage } from "@/features/admin/catalog/BannersPage.tsx";
 import { PincodesPage } from "@/features/admin/catalog/PincodesPage.tsx";
 import { ProductFormPage } from "@/features/admin/catalog/ProductFormPage.tsx";
+import { SlotsPage } from "@/features/admin/catalog/SlotsPage.tsx";
 import { adminKeys } from "@/features/admin/queries.ts";
 import { adminApi } from "@/lib/api.ts";
 import { queryClient } from "@/lib/query.ts";
-import { openPage } from "./render.tsx";
+import { openPage, settings } from "./render.tsx";
+
+// The real map needs a browser. Its button stands for moving the map.
+vi.mock("@/features/shop/account/AddressMap.tsx", () => ({
+  default: ({ onChange }: { onChange: (pin: LatLng) => void }) => (
+    <button type="button" onClick={() => onChange({ lat: 18.9, lng: 72.8 })}>
+      Move the map
+    </button>
+  ),
+}));
 
 const id = (n: number) => `6b2a29014ea82c0bfb3e31b${n}`;
 const imageId = (kind: string, n: number) => `${kind}/00000000-0000-0000-0000-00000000000${n}`;
@@ -161,4 +171,54 @@ test("a pincode added to all products isn't lost by a product opened before", as
   await user.click(dialog.getByRole("button", { name: "Add pincode" }));
   expect(await screen.findByText("Pincode 400005 added")).toBeTruthy();
   expect(queryClient.getQueryData(adminKeys.product(product.id))).toBeUndefined();
+});
+
+test("an area isn't pinned until the map is moved", async () => {
+  const fort = { code: "400001", area: "Fort", isActive: true, pin: null };
+  const { user, sent } = openPage("/", [{ path: "/", Component: PincodesPage }], {
+    "GET /admin/pincodes": { items: [fort] },
+    "PATCH /admin/pincodes/400001": fort,
+  });
+  await user.click(await screen.findByRole("button", { name: "Pin on map" }));
+  const save = await screen.findByRole<HTMLButtonElement>("button", { name: "Save pin" });
+  expect(save.disabled).toBe(true);
+  await user.click(await screen.findByRole("button", { name: "Move the map" }));
+  await user.click(save);
+  expect(await screen.findByText("Fort pinned on the map")).toBeTruthy();
+  expect(sent[0]?.body).toBe(JSON.stringify({ pin: { lat: 18.9, lng: 72.8 } }));
+});
+
+test("photos beyond the eighth aren't uploaded, and the admin is told", async () => {
+  const finish = holdUploads();
+  const images = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
+    id: imageId("product", n),
+    sm: picture(n).url,
+    lg: picture(n).url,
+  }));
+  const { user } = openProduct({ [`GET /admin/products/${product.id}`]: { ...product, images } });
+  await user.upload(await screen.findByLabelText("Add photos"), [png("a.png"), png("b.png")]);
+  expect(
+    await screen.findByText("A product can have 8 photos. The rest weren't added."),
+  ).toBeTruthy();
+  expect(screen.getByText("Uploading 1…")).toBeTruthy();
+  expect(finish).toHaveLength(1);
+});
+
+test("the slots page says when customers can't order, or only with Express", async () => {
+  const slot = { id: id(8), label: "5–7 PM", startTime: "17:00", isActive: true };
+  let active = true;
+  const { user } = openPage("/", [{ path: "/", Component: SlotsPage }], {
+    "GET /admin/settings": { ...settings, expressEnabled: false },
+    "GET /admin/slots": () => Response.json({ items: [{ ...slot, isActive: active }] }),
+    [`PUT /admin/slots/${slot.id}`]: (body: string) => {
+      active = JSON.parse(body).isActive;
+      return Response.json({ ...slot, isActive: active });
+    },
+  });
+  const warning = "Customers can't order right now: no delivery slot is on, and Express is off.";
+  const offer = await screen.findByRole("switch", { name: "Offer 5–7 PM" });
+  expect(screen.queryByText(warning)).toBeNull();
+  await user.click(offer);
+  expect(await screen.findByText(warning)).toBeTruthy();
+  expect(await screen.findByText(/5–7 PM is off for new orders/)).toBeTruthy();
 });

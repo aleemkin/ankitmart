@@ -1,4 +1,4 @@
-import { type MouseEvent, type ReactNode, useState } from "react";
+import { type ComponentProps, type MouseEvent, type ReactNode, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,6 +22,7 @@ export function ConfirmDialog({
   children,
   keep = "Cancel",
   confirm,
+  variant = "destructive",
   disabled,
   onConfirm,
 }: {
@@ -34,6 +35,8 @@ export function ConfirmDialog({
   /** The button that changes nothing. */
   keep?: string;
   confirm: string;
+  /** The look of the button that goes ahead. */
+  variant?: ComponentProps<typeof AlertDialogAction>["variant"];
   disabled?: boolean;
   onConfirm: () => Promise<unknown>;
 }) {
@@ -54,7 +57,8 @@ export function ConfirmDialog({
   };
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
+    // Once it's being sent it can't be stopped, so the dialog can't be closed as if it were.
+    <AlertDialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -63,9 +67,9 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         {children}
         <AlertDialogFooter>
-          <AlertDialogCancel>{keep}</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>{keep}</AlertDialogCancel>
           <AlertDialogAction
-            variant="destructive"
+            variant={variant}
             disabled={disabled || busy}
             onClick={(event) => void run(event)}
           >

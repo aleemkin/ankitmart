@@ -3,7 +3,7 @@ import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
 import { CreatePincodeBody, type LatLng, type Pincode, UpdatePincodeBody } from "#shared";
 import { Field } from "@/components/field.tsx";
-import { EmptyState, QueryState } from "@/components/states.tsx";
+import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
@@ -36,6 +36,9 @@ export function PincodesPage() {
         </Button>
       }
     >
+      {query.data && !items.some((p) => p.isActive) && (
+        <Notice tone="warning">No pincode is on, so customers can't see products or order.</Notice>
+      )}
       <QueryState query={query}>
         {items.length === 0 ? (
           <EmptyState icon={MapPin} art="location" title="No pincodes yet">
@@ -75,7 +78,9 @@ export function PincodesPage() {
                       {
                         onSuccess: () =>
                           toast.success(
-                            on ? `Delivering to ${p.code}` : `Stopped delivering to ${p.code}`,
+                            on
+                              ? `Delivering to ${p.code}`
+                              : `No new orders from ${p.code}. Orders already placed still need delivering.`,
                           ),
                       },
                     )
@@ -121,7 +126,11 @@ function AddPincodeDialog({ onClose }: { onClose: () => void }) {
       onSubmit={submit}
       onClose={onClose}
     >
-      <Field label="Pincode" error={errors.code}>
+      <Field
+        label="Pincode"
+        hint="Check it: it can't be changed or deleted later, only switched off."
+        error={errors.code}
+      >
         <Input
           inputMode="numeric"
           maxLength={6}
@@ -150,7 +159,7 @@ function AddPincodeDialog({ onClose }: { onClose: () => void }) {
           <div className="flex items-center gap-3">
             <RadioGroupItem id="pin-none" value="none" />
             <Label htmlFor="pin-none" className="text-base font-normal">
-              None for now (add it to products one by one)
+              None for now (customers there see an empty shop until you add products)
             </Label>
           </div>
         </RadioGroup>
@@ -190,7 +199,8 @@ function RenameDialog({ pincode, onClose }: { pincode: Pincode; onClose: () => v
  */
 function PinDialog({ pincode, onClose }: { pincode: Pincode; onClose: () => void }) {
   const update = useUpdatePincode();
-  const [pin, setPin] = useState<LatLng>(pincode.pin ?? env.mapCenter);
+  // Empty until the admin moves the map, so its starting point is never saved as the area's pin.
+  const [pin, setPin] = useState<LatLng | undefined>(pincode.pin ?? undefined);
   const submit = () =>
     update.mutate(
       { code: pincode.code, pin },
@@ -204,15 +214,16 @@ function PinDialog({ pincode, onClose }: { pincode: Pincode; onClose: () => void
   return (
     <FormDialog
       title={`Pin ${pincode.area} (${pincode.code})`}
-      description="Move the map until the pin is roughly in the middle of the area."
+      description="Move the map until the pin is roughly in the middle of the area, then save."
       saving={update.isPending}
+      disabled={!pin}
       save="Save pin"
       onSubmit={submit}
       onClose={onClose}
       className="max-w-lg"
     >
       <Suspense fallback={<div className="h-72 animate-pulse rounded-xl bg-muted" />}>
-        <AddressMap value={pin} onChange={setPin} />
+        <AddressMap value={pin ?? env.mapCenter} onChange={setPin} />
       </Suspense>
     </FormDialog>
   );

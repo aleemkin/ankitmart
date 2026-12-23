@@ -85,7 +85,7 @@ function BlockButton({ customer: { id, name, phone, isBlocked } }: { customer: C
         </Button>
       }
       title={`Block ${name || formatPhone(phone)}?`}
-      description="They're logged out at once and can't log in or order until you unblock them. Open orders stay as they are."
+      description="They're logged out at once and can't log in or order until you unblock them. Open orders stay, but they can't see, pay or cancel them. Deliver or cancel those yourself."
       confirm="Block"
       onConfirm={async () => {
         await block.mutateAsync({ id, isBlocked: true });

@@ -63,6 +63,7 @@ export function FormDialog({
   error,
   saving,
   uploading = false,
+  disabled = false,
   save = "Save",
   onSubmit,
   onClose,
@@ -75,6 +76,8 @@ export function FormDialog({
   saving: boolean;
   /** A picture is still uploading, so the form has to wait for it. */
   uploading?: boolean;
+  /** There is nothing to save yet. */
+  disabled?: boolean;
   save?: string;
   onSubmit: () => void;
   onClose: () => void;
@@ -86,7 +89,8 @@ export function FormDialog({
     onSubmit();
   };
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    // Once it's being saved it can't be stopped, so the dialog can't be closed as if it were.
+    <Dialog open onOpenChange={(open) => !open && !saving && onClose()}>
       <DialogContent
         className={cn("max-h-[90dvh] overflow-y-auto", className)}
         {...(!description && { "aria-describedby": undefined })}
@@ -98,7 +102,7 @@ export function FormDialog({
         <form onSubmit={submit} className="grid gap-4" noValidate>
           {error && <Notice tone="error">{error}</Notice>}
           {children}
-          <Button type="submit" size="lg" disabled={saving || uploading}>
+          <Button type="submit" size="lg" disabled={saving || uploading || disabled}>
             {saving ? "Saving…" : uploading ? "Uploading…" : save}
           </Button>
         </form>
@@ -160,8 +164,10 @@ export function SearchInput({
 /** Rupees typed by the admin ↔ paise stored by the API. */
 export const toRupees = (paise: number) => (paise / 100).toString();
 export const parseRupees = (text: string): number | null => {
-  const value = Number(text);
-  return text.trim() !== "" && Number.isFinite(value) && value >= 0
-    ? Math.round(value * 100)
-    : null;
+  // "₹1,200" and "1,20,000" are fine, but "49,50" and "49 50" stay errors: neither is ₹4,950.
+  const typed = text.replace("₹", "").trim();
+  if (!/^(\d+|\d{1,3}([, ]\d{2,3})*[, ]\d{3})?(\.\d*)?$/.test(typed)) return null;
+  const clean = typed.replace(/[, ]/g, "");
+  const value = Number(clean);
+  return clean !== "" && Number.isFinite(value) && value >= 0 ? Math.round(value * 100) : null;
 };

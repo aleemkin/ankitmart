@@ -43,7 +43,7 @@ test("a delivery slot switch that couldn't be saved says so", async () => {
   expect(await screen.findByText("The slot wasn't saved")).toBeTruthy();
 });
 
-test("settings are typed in rupees and saved in paise, with the shop's phone checked", async () => {
+test("settings are typed in rupees and saved in paise, and only what changed is sent", async () => {
   const { user, sent } = openPage("/", [{ path: "/", Component: SettingsPage }], {
     "GET /admin/settings": { ...settings, shopPhone: "" },
     "PATCH /admin/settings": (body: string) => Response.json({ ...settings, ...JSON.parse(body) }),
@@ -60,7 +60,7 @@ test("settings are typed in rupees and saved in paise, with the shop's phone che
   await user.type(phone, "45678");
   await user.click(screen.getByRole("button", { name: "Save settings" }));
   expect(await screen.findByText("Settings saved")).toBeTruthy();
-  expect(JSON.parse(sent[0]?.body ?? "")).toMatchObject({
+  expect(JSON.parse(sent[0]?.body ?? "")).toEqual({
     shopPhone: "+919812345678",
     deliveryFee: 2550,
   });

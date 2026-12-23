@@ -1,10 +1,11 @@
 import { ExternalLink, Menu, Store } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ComponentProps, useEffect, useState } from "react";
 import { Link, Navigate, Outlet, useLocation } from "react-router";
 import { Brand } from "@/components/brand.tsx";
-import { PageSpinner } from "@/components/states.tsx";
+import { LoadError, PageSpinner } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet.tsx";
+import { OFFLINE } from "@/lib/api.ts";
 import { adminSession } from "@/lib/session.ts";
 import { useSessionStatus } from "@/lib/session-hooks.ts";
 import { LogoutButton, NavList } from "./layout/Nav.tsx";
@@ -17,8 +18,22 @@ export function RequireAdmin() {
     void adminSession.restore();
   }, []);
   if (status === "checking") return <PageSpinner />;
+  if (status === "unreachable") {
+    return <LoadError error={new Error(OFFLINE)} onRetry={() => void adminSession.refresh()} />;
+  }
   if (status === "out") return <Navigate to="/admin/login" replace />;
   return <Outlet />;
+}
+
+function ViewShop(props: Pick<ComponentProps<typeof Button>, "variant" | "size" | "className">) {
+  return (
+    <Button {...props} asChild>
+      <a href="/" target="_blank" rel="noreferrer">
+        <ExternalLink className="size-4" aria-hidden />
+        View shop
+      </a>
+    </Button>
+  );
 }
 
 export function AdminLayout() {
@@ -46,12 +61,7 @@ export function AdminLayout() {
             <Brand tone="dark" label="Admin" markClassName="h-8" />
           </Link>
           <div className="ml-auto flex items-center gap-1">
-            <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
-              <a href="/" target="_blank" rel="noreferrer">
-                <ExternalLink className="size-4" aria-hidden />
-                View shop
-              </a>
-            </Button>
+            <ViewShop variant="ghost" size="sm" className="hidden sm:inline-flex" />
             <Notifications />
           </div>
         </div>
@@ -97,7 +107,8 @@ export function AdminLayout() {
           </SheetHeader>
           <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
             <NavList />
-            <div className="mt-auto">
+            <div className="mt-auto grid gap-2">
+              <ViewShop variant="outline" className="sm:hidden" />
               <LogoutButton />
             </div>
           </div>

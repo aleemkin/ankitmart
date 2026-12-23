@@ -1,5 +1,6 @@
 import { ImagePlus, Loader2, Star, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
+import { toast } from "sonner";
 import type { UploadKind } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -100,7 +101,10 @@ export function ProductImagesField({
   const upload = useUpload();
   const [pending, setPending] = useState(0);
 
-  const add = async (files: File[]) => {
+  const add = async (chosen: File[]) => {
+    const files = chosen.slice(0, MAX_PHOTOS - value.length - pending);
+    if (files.length < chosen.length)
+      toast(`A product can have ${MAX_PHOTOS} photos. The rest weren't added.`);
     setPending((n) => n + files.length);
     for (const file of files) {
       try {

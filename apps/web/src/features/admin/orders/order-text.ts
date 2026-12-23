@@ -27,20 +27,28 @@ export function paymentSummary(order: AdminOrder): { text: string; tone: "ok" | 
     case "pending":
       return payment.method === "cod"
         ? { text: `Collect ${total}`, tone: "todo" }
-        : { text: `UPI not paid yet (${total})`, tone: "bad" };
+        : { text: `No UTR sent yet (${total})`, tone: "bad" };
     default:
       return {
-        text: payment.status === "verified" ? "Paid by UPI" : paymentStatusText(payment),
+        text: payment.status === "verified" ? "Paid by UPI" : paymentStatusText(order),
         tone: "ok",
       };
   }
 }
 
-/** When the order is due: "Express", "Today, 5–7 PM", or "Overdue: Fri, 18 Dec, 5–7 PM". */
-export function dueText({ delivery: { slot }, status }: AdminOrder): string {
-  if (!slot) return "Express";
+/** When the order is due: "Express, today", "Today, 5–7 PM", or "Overdue: Fri, 18 Dec, 5–7 PM". */
+export function dueText({ delivery: { slot }, status, createdAt }: AdminOrder): string {
   const today = istToday();
-  const day = slot.date === today ? "Today" : formatDay(slot.date);
-  const overdue = slot.date < today && OPEN_STATUSES.includes(status);
-  return `${overdue ? "Overdue: " : ""}${day}, ${slot.label}`;
+  // An Express order is due on the day it was placed.
+  const date = slot?.date ?? istToday(new Date(createdAt));
+  const overdue = date < today && OPEN_STATUSES.includes(status) ? "Overdue: " : "";
+  if (!slot) return `${overdue}Express, ${date === today ? "today" : formatDay(date)}`;
+  return `${overdue}${date === today ? "Today" : formatDay(date)}, ${slot.label}`;
 }
+
+/** How many things to pack: 3 packs of rice count as 3, as in the customer's cart. */
+export const unitCount = ({ items }: AdminOrder) => items.reduce((sum, item) => sum + item.qty, 0);
+
+/** The shop never has the customer's UPI ID, so this is how to find where a refund goes. */
+export const REFUND_TO =
+  "Find the payment by its UTR in your bank or UPI app to see who paid, or call the customer for their UPI ID.";

@@ -4,6 +4,7 @@ import { formatPaise } from "#shared";
 import { EmptyState, QueryState } from "@/components/states.tsx";
 import { formatPhone } from "@/lib/format.ts";
 import { AdminPage } from "../ui.tsx";
+import { REFUND_TO } from "./order-text.ts";
 import { useRefunds } from "./queries.ts";
 import { RefundButton } from "./RefundButton.tsx";
 
@@ -13,39 +14,46 @@ export function RefundsPage() {
   return (
     <AdminPage
       title="Refunds"
-      subtitle="Cancelled orders that were paid by UPI. Send the money back, then mark it done."
+      subtitle="Cancelled orders with a UPI payment. Send the money back, then tap Mark refund sent."
     >
       <QueryState query={query}>
         {query.data?.items.length ? (
-          <ul className="grid gap-3">
-            {query.data.items.map((order) => (
-              <li key={order.id} className="grid gap-2 rounded-xl border bg-card p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link to={`/admin/orders/${order.id}`} className="font-semibold hover:underline">
-                    {order.orderNo}
-                  </Link>
-                  <span className="tabular text-lg font-bold">
-                    {formatPaise(order.amounts.total)}
-                  </span>
-                </div>
-                <p className="text-sm">
-                  {order.customer.name} ·{" "}
-                  <a className="underline" href={`tel:${order.customer.phone}`}>
-                    {formatPhone(order.customer.phone)}
-                  </a>
-                </p>
-                <p className="tabular text-sm text-muted-foreground">
-                  Customer's UTR: {order.payment.utr ?? "–"}
-                </p>
-                {order.payment.status === "submitted" && (
-                  <p className="text-sm font-semibold text-offer">
-                    Not checked yet. Make sure this payment reached you before you send it back.
+          <div className="grid gap-3">
+            <p className="text-sm">{REFUND_TO}</p>
+            <ul className="grid gap-3">
+              {query.data.items.map((order) => (
+                <li key={order.id} className="grid gap-2 rounded-xl border bg-card p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Link
+                      to={`/admin/orders/${order.id}`}
+                      className="font-semibold hover:underline"
+                    >
+                      {order.orderNo}
+                    </Link>
+                    <span className="tabular text-lg font-bold">
+                      {formatPaise(order.amounts.total)}
+                    </span>
+                  </div>
+                  <p className="text-sm">
+                    {order.customer.name} ·{" "}
+                    <a className="underline" href={`tel:${order.customer.phone}`}>
+                      {formatPhone(order.customer.phone)}
+                    </a>
                   </p>
-                )}
-                <RefundButton order={order} />
-              </li>
-            ))}
-          </ul>
+                  <p className="tabular text-sm text-muted-foreground">
+                    Customer's UTR: {order.payment.utr ?? "–"}
+                  </p>
+                  {order.payment.status === "submitted" && (
+                    <p className="text-sm font-semibold text-offer">
+                      Not checked yet. Make sure this payment reached you before you send it back.
+                      If it didn't, open the order and tap Not received.
+                    </p>
+                  )}
+                  <RefundButton order={order} />
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : (
           <EmptyState icon={CheckCircle2} art="all-done" title="No refunds to send" />
         )}

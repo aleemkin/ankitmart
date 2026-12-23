@@ -62,7 +62,11 @@ export function PincodePicker({
           </div>
         ))}
       </div>
-      {error && <p className="mt-1 text-sm font-medium text-destructive">{error}</p>}
+      {error && (
+        <p data-error className="mt-1 text-sm font-medium text-destructive">
+          {error}
+        </p>
+      )}
     </Panel>
   );
 }
