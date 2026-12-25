@@ -49,9 +49,8 @@ services:
     logging: *logging
 
   api:
-    build:
-      context: ..
-      dockerfile: apps/api/Dockerfile
+    # Published by GitHub after every push to main (.github/workflows/main.yml).
+    image: ghcr.io/aleemkin/ankitmart-api:${API_VERSION:-latest}
     environment:
       MONGO_URL: mongodb://mongo:27017/ankitmart?replicaSet=rs0
       CORS_ORIGINS: https://ankitmart.in

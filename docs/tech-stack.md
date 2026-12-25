@@ -17,7 +17,7 @@ What the app is built with, and what is left out on purpose. What it does is in 
 | DNS / Edge | Cloudflare DNS, DDoS protection, WAF (free plan) |
 | Push notifications | Firebase Cloud Messaging, Android app only: customers and admin mode (FCM is free; the Firebase project is on Blaze because of phone OTP) |
 | Crash reporting | Firebase Crashlytics |
-| Deployment (backend) | Docker Compose on one server (`deploy/docker-compose.yml`): MongoDB, MinIO, the API and the tunnel. No port is open to the internet. |
+| Deployment (backend) | Docker Compose on one server (`deploy/docker-compose.yml`): MongoDB, MinIO, the API and the tunnel. No port is open to the internet. GitHub Actions checks every push to `main`, then publishes the API's image on ghcr.io. |
 
 ## Backend (API)
 
@@ -112,7 +112,7 @@ ankitmart/
 - **API layout:** one folder per topic (`products`, `categories`, `banners`, `pincodes`, `slots`, `orders`, `users`, `auth`, `tracking`, `notifications`, …), each with its routes, service and mongoose model. Where the admin's part is large, it has its own files next to them (`orders.admin.routes.ts`). Routes stay thin (validate, call the service, respond); business rules live in services, where they are easy to test. One error handler returns every error in the same JSON shape.
 - **Website layout:** `src/features/<feature>`, split into shop and admin, which never import from each other: what both use is in `components/` or `lib/`. Admin routes are lazy-loaded, so customers never download admin code.
 - **Flutter layout:** `lib/core` (`api`, `device`, `state`, `text`, `theme`, `widgets`), which never imports from a feature, and `lib/features/shop/…` and `lib/features/admin/…`, each feature with its pages and GetX controllers. A page gets its controller from `Scoped`, so two product pages can be open at once.
-- **Checks:** `pnpm check` runs Biome, the TypeScript compiler and Vitest; the app uses `flutter analyze` and `flutter test`.
+- **Checks:** `pnpm check` runs Biome, the TypeScript compiler and Vitest; the app uses `flutter analyze` and `flutter test`. GitHub runs all of them on every push to `main`.
 - **Local dev:** `pnpm db:up` starts MongoDB and MinIO, and `pnpm dev` runs the API and website with hot reload. Node and pnpm versions are pinned in the repo.
 
 ## Not Using

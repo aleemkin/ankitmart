@@ -1,4 +1,4 @@
-# The API for production. Built from the repo root by deploy/docker-compose.yml.
+# The API for production. GitHub builds it from the repo root (.github/workflows/main.yml).
 FROM node:26-slim AS dependencies
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
