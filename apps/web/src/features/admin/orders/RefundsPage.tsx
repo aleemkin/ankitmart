@@ -30,9 +30,7 @@ export function RefundsPage() {
                     >
                       {order.orderNo}
                     </Link>
-                    <span className="tabular text-lg font-bold">
-                      {formatPaise(order.amounts.total)}
-                    </span>
+                    <span className="tabular">{formatPaise(order.amounts.total)}</span>
                   </div>
                   <p className="text-sm">
                     {order.customer.name} ·{" "}
@@ -44,7 +42,7 @@ export function RefundsPage() {
                     Customer's UTR: {order.payment.utr ?? "–"}
                   </p>
                   {order.payment.status === "submitted" && (
-                    <p className="text-sm font-semibold text-offer">
+                    <p className="text-sm text-muted-foreground">
                       Not checked yet. Make sure this payment reached you before you send it back.
                       If it didn't, open the order and tap Not received.
                     </p>

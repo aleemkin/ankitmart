@@ -93,8 +93,8 @@ function SettingsForm({ settings }: { settings: Settings }) {
     });
   };
 
-  const rupeesField = (key: (typeof MONEY)[number], label: string, hint?: string) => (
-    <Field label={label} {...(hint && { hint })} error={errors[key]}>
+  const rupeesField = (key: (typeof MONEY)[number], label: string) => (
+    <Field label={label} error={errors[key]}>
       <Input inputMode="decimal" value={values[key]} onChange={(e) => set(key, e.target.value)} />
     </Field>
   );
@@ -134,11 +134,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
       <form onSubmit={submit} className="grid gap-4" noValidate>
         <Panel title="Shop">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Shop name"
-              hint="Shown in UPI apps when customers pay, and as 'Sold by' on product pages."
-              error={errors.shopName}
-            >
+            <Field label="Shop name" error={errors.shopName}>
               <Input
                 maxLength={60}
                 value={values.shopName}
@@ -147,11 +143,9 @@ function SettingsForm({ settings }: { settings: Settings }) {
             </Field>
             <Field
               label="Phone number for customers"
-              hint={
-                values.shopPhone
-                  ? "Customers call it for help."
-                  : "Customers are told to call you, such as when a payment isn't found. Add a number so they can."
-              }
+              {...(!values.shopPhone && {
+                hint: "Add a number so customers can call you for help.",
+              })}
               error={errors.shopPhone}
             >
               <PhoneInput value={values.shopPhone} onChange={(phone) => set("shopPhone", phone)} />
@@ -163,7 +157,6 @@ function SettingsForm({ settings }: { settings: Settings }) {
           <div className="grid gap-4">
             <SwitchRow
               label="UPI payment (pay now)"
-              hint="Customers pay by QR code or UPI app and send the payment's 12-digit UTR number. You check each one in your bank app and mark it on the order."
               checked={values.upiEnabled}
               onChange={(on) => set("upiEnabled", on)}
             />
@@ -180,7 +173,6 @@ function SettingsForm({ settings }: { settings: Settings }) {
             </Field>
             <SwitchRow
               label="Pay on delivery"
-              hint="Cash, or UPI scanned at the door."
               checked={values.codEnabled}
               onChange={(on) => set("codEnabled", on)}
             />
@@ -194,21 +186,17 @@ function SettingsForm({ settings }: { settings: Settings }) {
 
         <Panel title="Delivery">
           <div className="grid gap-4 sm:grid-cols-2">
-            {rupeesField("deliveryFee", "Delivery fee (₹)", "0 means free")}
-            {rupeesField(
-              "minOrderValue",
-              "Minimum order (₹)",
-              "Items total needed to order. 0 means none.",
-            )}
+            {rupeesField("deliveryFee", "Delivery fee (₹)")}
+            {rupeesField("minOrderValue", "Minimum order (₹)")}
             <div className="sm:col-span-2">
               <SwitchRow
                 label="Express delivery"
-                hint="As soon as possible, for an extra fee on top of the delivery fee. Customers can choose it at any hour, so switch it off when you can't deliver right away."
+                hint="Switch it off when you can't deliver right away."
                 checked={values.expressEnabled}
                 onChange={(on) => set("expressEnabled", on)}
               />
             </div>
-            {rupeesField("expressFee", "Express fee (₹)", "0 means no extra fee")}
+            {rupeesField("expressFee", "Express fee (₹)")}
           </div>
         </Panel>
 

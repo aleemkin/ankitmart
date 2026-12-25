@@ -55,12 +55,7 @@ export function VariantFields({
         {variant ? (
           <StockControl productId={productId} variant={variant} />
         ) : (
-          <Field
-            label="Starting stock"
-            hint="0 shows it as out of stock."
-            className="w-36"
-            error={errors?.stock?.message}
-          >
+          <Field label="Starting stock" className="w-36" error={errors?.stock?.message}>
             <Input inputMode="numeric" {...register(`variants.${index}.stock`)} />
           </Field>
         )}

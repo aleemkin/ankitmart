@@ -6,9 +6,9 @@ import { Field } from "@/components/field.tsx";
 import { EmptyState, QueryState } from "@/components/states.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Input } from "@/components/ui/input.tsx";
 import { formatDate } from "@/lib/format.ts";
 import { istToday } from "@/lib/time.ts";
+import { DateInput } from "../DateInput.tsx";
 import { apiErrors, type Errors, issuesOf } from "../form-errors.ts";
 import { AdminPage, FormDialog, SwitchRow } from "../ui.tsx";
 import { SingleImageField, type UploadedImage } from "./ImageField.tsx";
@@ -109,6 +109,12 @@ const endOfDay = (date: string) =>
   date ? new Date(`${date}T23:59:59+05:30`).toISOString() : undefined;
 const dayOf = (iso: string | undefined) => (iso ? istToday(new Date(iso)) : "");
 
+/** A week after the banner starts, or after today if it has started already. */
+const weekAfter = (from: string) => {
+  const start = from > istToday() ? from : istToday();
+  return istToday(new Date(Date.parse(`${start}T00:00:00+05:30`) + 7 * 86_400_000));
+};
+
 function BannerDialog({
   banner,
   banners,
@@ -124,7 +130,7 @@ function BannerDialog({
   // A new banner goes last.
   const [sortOrder, setSortOrder] = useState(banner ? banners.indexOf(banner) : banners.length);
   const [isActive, setIsActive] = useState(banner?.isActive ?? true);
-  const [from, setFrom] = useState(dayOf(banner?.startsAt));
+  const [from, setFrom] = useState(banner ? dayOf(banner.startsAt) : istToday());
   const [until, setUntil] = useState(dayOf(banner?.endsAt));
   const [errors, setErrors] = useState<Errors>({});
 
@@ -168,12 +174,17 @@ function BannerDialog({
         onChange={setImage}
         error={errors.imageId}
       />
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Show from" optional error={errors.startsAt}>
-          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <DateInput value={from} onChange={setFrom} empty="Right away" suggest={istToday()} />
         </Field>
         <Field label="Show until" optional error={errors.endsAt}>
-          <Input type="date" value={until} onChange={(e) => setUntil(e.target.value)} />
+          <DateInput
+            value={until}
+            onChange={setUntil}
+            empty="No end date"
+            suggest={weekAfter(from)}
+          />
         </Field>
       </div>
       <PositionField

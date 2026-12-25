@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { AdminProduct, Banner, LatLng, UploadResult } from "#shared";
 import { BannersPage } from "@/features/admin/catalog/BannersPage.tsx";
@@ -8,6 +8,7 @@ import { SlotsPage } from "@/features/admin/catalog/SlotsPage.tsx";
 import { adminKeys } from "@/features/admin/queries.ts";
 import { adminApi } from "@/lib/api.ts";
 import { queryClient } from "@/lib/query.ts";
+import { istToday } from "@/lib/time.ts";
 import { openPage, settings } from "./render.tsx";
 
 // The real map needs a browser. Its button stands for moving the map.
@@ -114,8 +115,13 @@ test("a new banner goes last, and needs a picture and dates in order", async () 
   await user.click(await screen.findByRole("button", { name: "Add banner" }));
   const dialog = within(await screen.findByRole("dialog"));
   expect(dialog.getByLabelText<HTMLSelectElement>("Position").value).toBe("3");
-  await user.type(dialog.getByLabelText(/Show from/), "2026-12-25");
-  await user.type(dialog.getByLabelText(/Show until/), "2026-12-24");
+  // It starts today, and has no end until one is asked for: then a week later.
+  const from = dialog.getByLabelText<HTMLInputElement>(/Show from/);
+  expect(from.value).toBe(istToday());
+  await user.click(dialog.getByRole("button", { name: /Show until/ }));
+  const until = dialog.getByLabelText<HTMLInputElement>(/Show until/);
+  expect(Date.parse(until.value) - Date.parse(from.value)).toBe(7 * 86_400_000);
+  fireEvent.change(until, { target: { value: "2020-01-01" } });
   await user.click(dialog.getByRole("button", { name: "Save" }));
   expect(await dialog.findByText("Choose a picture")).toBeTruthy();
   expect(sent).toEqual([]);

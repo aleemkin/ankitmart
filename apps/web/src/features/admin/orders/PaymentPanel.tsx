@@ -32,8 +32,8 @@ export function PaymentPanel({ order }: { order: AdminOrder }) {
         <div className="mt-4 grid max-w-sm gap-2">
           <p className="text-sm">
             The payment wasn't found. Once the customer has paid you{" "}
-            <span className="tabular font-semibold">{formatPaise(order.amounts.total)}</span>, tap
-            how they paid. It's recorded at once and can't be changed.
+            <span className="tabular">{formatPaise(order.amounts.total)}</span>, tap how they paid.
+            It's recorded at once and can't be changed.
           </p>
           <CollectButtons
             disabled={collect.isPending}
@@ -69,8 +69,8 @@ function CheckPayment({ order }: { order: AdminOrder }) {
     <div className="mt-4 grid gap-2">
       <p className="text-sm">
         Check your bank or UPI app for{" "}
-        <span className="tabular font-semibold">{formatPaise(order.amounts.total)}</span> with UTR{" "}
-        <span className="tabular font-semibold">{order.payment.utr}</span>.
+        <span className="tabular">{formatPaise(order.amounts.total)}</span> with UTR{" "}
+        <span className="tabular">{order.payment.utr}</span>.
       </p>
       <div className="flex flex-wrap gap-2">
         <ConfirmDialog

@@ -6,6 +6,7 @@ import { OrderDetailPage } from "@/features/admin/orders/OrderDetailPage.tsx";
 import { OrdersPage } from "@/features/admin/orders/OrdersPage.tsx";
 import { dueText } from "@/features/admin/orders/order-text.ts";
 import { TodayPage } from "@/features/admin/orders/TodayPage.tsx";
+import { istToday } from "@/lib/time.ts";
 import { adminOrder, openPage, refusal } from "./render.tsx";
 
 const URL = `/admin/orders/${adminOrder.id}`;
@@ -180,7 +181,7 @@ test("orders can be searched, and the text is sent without stray spaces", async 
     [{ path: "/admin/orders", Component: OrdersPage }],
     { "GET /admin/orders": () => real.clone() },
   );
-  expect(await screen.findByText("No orders here")).toBeTruthy();
+  expect(await screen.findByText("No orders for today")).toBeTruthy();
   await user.type(screen.getByRole("searchbox", { name: "Search orders" }), "7k3f ");
   expect(await screen.findByText("No orders match")).toBeTruthy();
   expect(screen.getByText("Tap All to search every status.")).toBeTruthy();
@@ -189,6 +190,35 @@ test("orders can be searched, and the text is sent without stray spaces", async 
   }
   expect(asked[0]).toBeNull();
   expect(asked.at(-1)).toBe("7k3f");
+});
+
+test("orders start on today, and a search looks through all days", async () => {
+  const { user } = openPage("/admin/orders", [{ path: "/admin/orders", Component: OrdersPage }], {
+    "GET /admin/orders": () => Response.json({ items: [], page: 1, total: 0, hasMore: false }),
+  });
+  const dates = () =>
+    vi
+      .mocked(fetch)
+      .mock.calls.map(([input]) =>
+        new globalThis.URL((input as Request).url).searchParams.get("date"),
+      );
+  const box = (await screen.findByLabelText("Delivery date")) as HTMLInputElement;
+  expect(box.value).toBe(istToday());
+  await waitFor(() => expect(dates().at(-1)).toBe(istToday()));
+  await user.click(await button("All days"));
+  await waitFor(() => expect(dates().at(-1)).toBeNull());
+  await user.click(await button("Only today"));
+  await user.type(screen.getByRole("searchbox", { name: "Search orders" }), "asha");
+  expect(await screen.findByText("Delivery date")).toBeTruthy(); // today was picked
+  await user.click(await button("All days"));
+  await waitFor(() => expect(dates().at(-1)).toBeNull());
+});
+
+test("a search without a picked day isn't limited to today", async () => {
+  openPage("/admin/orders?q=asha", [{ path: "/admin/orders", Component: OrdersPage }], {
+    "GET /admin/orders": () => Response.json({ items: [], page: 1, total: 0, hasMore: false }),
+  });
+  expect(await screen.findByText("Orders for all days")).toBeTruthy();
 });
 
 test("the Orders link on an order goes back to the same search", async () => {

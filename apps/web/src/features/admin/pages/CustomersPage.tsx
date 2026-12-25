@@ -38,7 +38,7 @@ export function CustomersPage() {
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-semibold">
                     {c.name || "No name yet"}
-                    {c.isBlocked && <Badge variant="destructive">Blocked</Badge>}
+                    {c.isBlocked && <Badge variant="secondary">Blocked</Badge>}
                   </p>
                   <p className="tabular text-sm text-muted-foreground">
                     <a href={`tel:${c.phone}`} className="underline-offset-2 hover:underline">

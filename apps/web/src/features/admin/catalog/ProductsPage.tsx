@@ -116,17 +116,8 @@ export function ProductsPage() {
                         {product.variants
                           .filter((v) => v.isActive)
                           .map((v) => (
-                            <span
-                              key={v.id}
-                              className={cn(
-                                "mr-3 inline-block",
-                                v.stock === 0
-                                  ? "text-destructive"
-                                  : v.stock <= 3 && "text-warning-foreground",
-                              )}
-                            >
-                              {v.label} {formatPaise(v.price)} ·{" "}
-                              <span className="font-semibold">{v.stock} left</span>
+                            <span key={v.id} className="mr-3 inline-block">
+                              {v.label} {formatPaise(v.price)} · {v.stock} left
                             </span>
                           ))}
                       </p>

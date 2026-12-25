@@ -225,7 +225,6 @@ function ProductForm({
           <Panel>
             <SwitchRow
               label="Show in the shop"
-              hint="Off hides the product without deleting it."
               checked={watch("isActive")}
               onChange={(on) => setValue("isActive", on, { shouldDirty: true })}
             />

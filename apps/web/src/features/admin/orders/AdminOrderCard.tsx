@@ -1,10 +1,9 @@
-import { ChevronRight, Zap } from "lucide-react";
+import { ChevronRight, Clock, CreditCard, MapPin, ShoppingBag, Zap } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { type AdminOrder, formatPaise, OPEN_STATUSES } from "#shared";
 import { plural } from "@/lib/format.ts";
-import { cn } from "@/lib/utils.ts";
-import { StatusBadge } from "../../shop/orders/StatusBadge.tsx";
 import { ContactButtons } from "./ContactButtons.tsx";
+import { Fact, StatusFact } from "./Fact.tsx";
 import { NextStepButton } from "./NextStepButton.tsx";
 import { dueText, paymentSummary, unitCount } from "./order-text.ts";
 
@@ -18,9 +17,6 @@ export function AdminOrderCard({
 }) {
   // The order's "Orders" link goes back to the same search and filters.
   const { pathname, search } = useLocation();
-  const pay = paymentSummary(order);
-  const due = dueText(order);
-  const express = order.delivery.type === "express";
   const open = OPEN_STATUSES.includes(order.status);
   return (
     <article className="rounded-xl border bg-card">
@@ -29,47 +25,24 @@ export function AdminOrderCard({
         to={`/admin/orders/${order.id}`}
         className="flex items-start gap-3 p-4 pb-3 hover:bg-accent/40 focus-visible:bg-accent focus-visible:outline-none"
       >
-        <div className="grid min-w-0 flex-1 gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold">{order.orderNo}</span>
-            <StatusBadge status={order.status} />
-          </div>
-          <p
-            className={cn(
-              "flex items-center gap-1 text-sm font-semibold",
-              express && "text-offer",
-              due.startsWith("Overdue") && "text-destructive",
-            )}
-          >
-            {express && <Zap className="size-4" aria-hidden />}
-            {due}
-          </p>
-          <p className="text-sm">
+        <div className="grid min-w-0 flex-1 gap-1.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
             <span className="font-semibold">{order.address.name}</span>
-            {/* Empty once the customer has deleted their account. */}
-            {order.address.line1 && (
-              <span className="text-muted-foreground">
-                {" · "}
-                {order.address.line1}
-                {order.address.landmark ? `, ${order.address.landmark}` : ""}
-              </span>
-            )}
-          </p>
-          <p className="tabular text-sm">
-            <span className="font-semibold">{formatPaise(order.amounts.total)}</span>
-            {" · "}
-            <span
-              className={cn(
-                pay.tone === "ok" && "text-primary",
-                pay.tone === "todo" && "font-semibold text-warning-foreground",
-                pay.tone === "bad" && "font-semibold text-destructive",
-              )}
-            >
-              {pay.text}
-            </span>
-            {" · "}
-            <span className="text-muted-foreground">{plural(unitCount(order), "item")}</span>
-          </p>
+            <span className="tabular text-sm text-muted-foreground">{order.orderNo}</span>
+          </div>
+          <StatusFact status={order.status} />
+          <Fact icon={order.delivery.type === "express" ? Zap : Clock}>{dueText(order)}</Fact>
+          {/* Empty once the customer has deleted their account. */}
+          {order.address.line1 && (
+            <Fact icon={MapPin}>
+              {order.address.line1}
+              {order.address.landmark ? `, ${order.address.landmark}` : ""}
+            </Fact>
+          )}
+          <Fact icon={CreditCard}>{paymentSummary(order)}</Fact>
+          <Fact icon={ShoppingBag}>
+            {plural(unitCount(order), "item")}, {formatPaise(order.amounts.total)}
+          </Fact>
         </div>
         <ChevronRight className="mt-1 size-5 shrink-0 text-muted-foreground" aria-hidden />
       </Link>

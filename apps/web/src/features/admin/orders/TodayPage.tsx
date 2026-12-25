@@ -1,7 +1,7 @@
-import { PartyPopper, RotateCcw } from "lucide-react";
+import { ChevronRight, PartyPopper, RotateCcw } from "lucide-react";
 import { Link } from "react-router";
 import { formatPaise } from "#shared";
-import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
+import { EmptyState, QueryState } from "@/components/states.tsx";
 import { formatDay, plural } from "@/lib/format.ts";
 import { istToday } from "@/lib/time.ts";
 import { AdminPage } from "../ui.tsx";
@@ -28,10 +28,13 @@ export function TodayPage() {
         .join(" · ")}
     >
       {refunds > 0 && (
-        <Link to="/admin/refunds" className="rounded-lg focus-ring">
-          <Notice tone="warning" icon={RotateCcw}>
-            <span className="font-semibold underline">{plural(refunds, "refund")} to send</span>
-          </Notice>
+        <Link
+          to="/admin/refunds"
+          className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm hover:bg-accent/40 focus-ring"
+        >
+          <RotateCcw className="size-4 text-muted-foreground" aria-hidden />
+          <span className="flex-1">{plural(refunds, "refund")} to send</span>
+          <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
         </Link>
       )}
       <QueryState query={query}>

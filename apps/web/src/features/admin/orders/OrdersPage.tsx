@@ -1,4 +1,4 @@
-import { Inbox, X } from "lucide-react";
+import { Inbox } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { useSearchParams } from "react-router";
 import { ORDER_STATUSES } from "#shared";
@@ -7,19 +7,24 @@ import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { plural } from "@/lib/format.ts";
 import { ORDER_STATUS_LABEL } from "@/lib/labels.ts";
+import { istToday } from "@/lib/time.ts";
 import { cn } from "@/lib/utils.ts";
 import { AdminPage, SearchInput } from "../ui.tsx";
 import { AdminOrderCard } from "./AdminOrderCard.tsx";
 import { useAdminOrders } from "./queries.ts";
 
+const ALL_DAYS = "all";
+
 export function OrdersPage() {
   // Filters live in the address, so Back returns to the same list.
   const [params, setParams] = useSearchParams();
   const status = ORDER_STATUSES.find((s) => s === params.get("status"));
-  const date = params.get("date") ?? undefined;
   // The box keeps its own text: the address changes a moment later, which would lose fast typing.
   const [q, setQ] = useState(params.get("q") ?? "");
   const search = useDeferredValue(q.trim()) || undefined;
+  // Today's orders, unless another day was picked. A search looks through all days.
+  const picked = params.get("date") ?? (search ? ALL_DAYS : istToday());
+  const date = picked === ALL_DAYS ? undefined : picked;
   const query = useAdminOrders({ status, date, q: search });
 
   const set = (key: string, value: string | undefined) => {
@@ -62,26 +67,30 @@ export function OrdersPage() {
             </button>
           ))}
         </fieldset>
-        <div className="flex items-center gap-2">
-          <label htmlFor="order-date" className="text-sm font-semibold">
-            Delivery date
-          </label>
-          <Input
-            id="order-date"
-            type="date"
-            className="w-auto"
-            value={date ?? ""}
-            onChange={(e) => set("date", e.target.value || undefined)}
-          />
-          {date && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Clear date"
-              onClick={() => set("date", undefined)}
-            >
-              <X className="size-4" />
-            </Button>
+        <div className="flex min-h-11 items-center gap-2 text-sm">
+          {date ? (
+            <>
+              <label htmlFor="order-date" className="font-semibold">
+                Delivery date
+              </label>
+              <Input
+                id="order-date"
+                type="date"
+                className="w-auto"
+                value={date}
+                onChange={(e) => set("date", e.target.value || ALL_DAYS)}
+              />
+              <Button variant="ghost" size="sm" onClick={() => set("date", ALL_DAYS)}>
+                All days
+              </Button>
+            </>
+          ) : (
+            <>
+              <span>Orders for all days</span>
+              <Button variant="ghost" size="sm" onClick={() => set("date", istToday())}>
+                Only today
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -91,10 +100,16 @@ export function OrdersPage() {
           <EmptyState
             icon={Inbox}
             art={search ? "no-results" : "empty-box"}
-            title={search ? "No orders match" : "No orders here"}
+            title={
+              search
+                ? "No orders match"
+                : date === istToday()
+                  ? "No orders for today"
+                  : "No orders here"
+            }
           >
             {search && status && "Tap All to search every status. "}
-            {search && date && "Clear the delivery date to search every day."}
+            {date && "Tap All days to see every order."}
           </EmptyState>
         ) : (
           // Faded while another search or filter loads: these are still the orders of the last one.

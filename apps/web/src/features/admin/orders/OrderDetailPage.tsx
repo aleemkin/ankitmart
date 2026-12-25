@@ -1,4 +1,4 @@
-import { XCircle } from "lucide-react";
+import { Clock, MessageSquareText, Zap } from "lucide-react";
 import { useState } from "react";
 import { useLocation, useParams } from "react-router";
 import { toast } from "sonner";
@@ -6,15 +6,15 @@ import { type AdminOrder, formatPaise, OPEN_STATUSES, UPI_SENT } from "#shared";
 import { Bill } from "@/components/bill.tsx";
 import { ConfirmDialog } from "@/components/confirm-dialog.tsx";
 import { Panel } from "@/components/page.tsx";
-import { Notice, QueryState } from "@/components/states.tsx";
+import { QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Textarea } from "@/components/ui/textarea.tsx";
 import { formatAddress, formatDateTime, formatPhone } from "@/lib/format.ts";
 import { ProductImage } from "../../shop/catalog/ProductCard.tsx";
 import { OrderTimeline } from "../../shop/orders/OrderTimeline.tsx";
-import { StatusBadge } from "../../shop/orders/StatusBadge.tsx";
 import { AdminPage, BackLink } from "../ui.tsx";
 import { ContactButtons } from "./ContactButtons.tsx";
+import { Fact, StatusFact } from "./Fact.tsx";
 import { NextStepButton } from "./NextStepButton.tsx";
 import { dueText, REFUND_TO, unitCount } from "./order-text.ts";
 import { PaymentPanel } from "./PaymentPanel.tsx";
@@ -31,7 +31,7 @@ export function OrderDetailPage() {
   const open = OPEN_STATUSES.includes(order.status);
   const cancelledBy = order.statusHistory.find((s) => s.status === "cancelled")?.by;
 
-  const amount = <span className="tabular font-semibold">{formatPaise(order.amounts.total)}</span>;
+  const amount = <span className="tabular">{formatPaise(order.amounts.total)}</span>;
 
   return (
     <AdminPage
@@ -39,17 +39,16 @@ export function OrderDetailPage() {
       subtitle={`Placed ${formatDateTime(order.createdAt)}`}
       actions={<BackLink to={`/admin/orders${listSearch}`}>Orders</BackLink>}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge status={order.status} className="text-sm" />
-        <span className="font-semibold">{dueText(order)}</span>
+      <div className="grid gap-1.5">
+        <StatusFact status={order.status} />
+        <Fact icon={order.delivery.type === "express" ? Zap : Clock}>{dueText(order)}</Fact>
+        {order.status === "cancelled" && (
+          <Fact icon={MessageSquareText}>
+            Cancelled by {cancelledBy === "customer" ? "the customer" : "you"}
+            {order.cancelReason ? `: ${order.cancelReason}` : ""}
+          </Fact>
+        )}
       </div>
-
-      {order.status === "cancelled" && (
-        <Notice tone="error" icon={XCircle}>
-          Cancelled by {cancelledBy === "customer" ? "the customer" : "you"}
-          {order.cancelReason ? `: ${order.cancelReason}` : ""}
-        </Notice>
-      )}
 
       {open && (
         <div className="flex flex-wrap gap-2">
@@ -150,14 +149,7 @@ function CancelOrder({ order }: { order: AdminOrder }) {
   const [reason, setReason] = useState("");
   return (
     <ConfirmDialog
-      trigger={
-        <Button
-          variant="outline"
-          className="border-destructive/40 text-destructive hover:bg-destructive/5 hover:text-destructive"
-        >
-          Cancel order
-        </Button>
-      }
+      trigger={<Button variant="outline">Cancel order</Button>}
       title={`Cancel ${order.orderNo}?`}
       description={`The items go back in stock and the customer is told. You can't undo this.${
         UPI_SENT.includes(paid)

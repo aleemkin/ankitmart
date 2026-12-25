@@ -15,7 +15,7 @@ export function PositionField({
   error: string | undefined;
 }) {
   return (
-    <Field label="Position" hint="The others move to make room." error={error}>
+    <Field label="Position" error={error}>
       <select
         className="h-11 w-36 rounded-lg border border-input bg-card px-3 focus-ring"
         value={value}

@@ -8,31 +8,26 @@ export const toCollect = ({ payment }: AdminOrder) =>
   payment.status === "pending" || payment.status === "rejected";
 
 /** The order's payment in a few words: what's done, or what the admin should do next. */
-export function paymentSummary(order: AdminOrder): { text: string; tone: "ok" | "todo" | "bad" } {
+export function paymentSummary(order: AdminOrder): string {
   const { payment, status } = order;
   const total = formatPaise(order.amounts.total);
-  if (payment.refund?.status === "done") return { text: "Refunded", tone: "ok" };
+  if (payment.refund?.status === "done") return "Refunded";
   if (payment.refund) {
     // Nobody knows yet whether the money ever came.
     const check =
       payment.status === "submitted" ? `Check UTR ${payment.utr ?? ""}, then refund` : "Refund";
-    return { text: `${check} ${total}`, tone: "todo" };
+    return `${check} ${total}`;
   }
-  if (status === "cancelled") return { text: "Nothing to collect", tone: "ok" };
+  if (status === "cancelled") return "Nothing to collect";
   switch (payment.status) {
     case "submitted":
-      return { text: `UTR to check: ${payment.utr ?? ""}`, tone: "todo" };
+      return `UTR to check: ${payment.utr ?? ""}`;
     case "rejected":
-      return { text: `UPI not found. Collect ${total}`, tone: "bad" };
+      return `UPI not found. Collect ${total}`;
     case "pending":
-      return payment.method === "cod"
-        ? { text: `Collect ${total}`, tone: "todo" }
-        : { text: `No UTR sent yet (${total})`, tone: "bad" };
+      return payment.method === "cod" ? `Collect ${total}` : `No UTR sent yet (${total})`;
     default:
-      return {
-        text: payment.status === "verified" ? "Paid by UPI" : paymentStatusText(order),
-        tone: "ok",
-      };
+      return payment.status === "verified" ? "Paid by UPI" : paymentStatusText(order);
   }
 }
 

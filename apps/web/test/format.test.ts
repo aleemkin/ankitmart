@@ -44,7 +44,7 @@ test("the admin's order list says when a refund's payment was never checked", ()
       ...adminOrder,
       status: "cancelled",
       payment: { method: "upi", status, utr: "412345678901", refund },
-    }).text;
+    });
   expect(text("submitted")).toBe("Check UTR 412345678901, then refund ₹302");
   expect(text("verified")).toBe("Refund ₹302");
 });

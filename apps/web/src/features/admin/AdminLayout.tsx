@@ -90,7 +90,8 @@ export function AdminLayout() {
               The shop is closed. Customers can't place orders. Tap to change.
             </Link>
           )}
-          <main className="flex-1 bg-muted pb-[calc(1.5rem+env(safe-area-inset-bottom))] lg:pb-6">
+          {/* Room at the end of a page on phones: the app has its Close button in that corner. */}
+          <main className="flex-1 bg-muted pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-6">
             <Outlet />
           </main>
         </div>
