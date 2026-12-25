@@ -11,12 +11,15 @@ export function DateInput({
   onChange,
   empty,
   suggest,
+  min,
   ...field
 }: {
   value: string;
   onChange: (date: string) => void;
   empty: string;
   suggest: string;
+  /** The calendar offers no day before this one. */
+  min?: string;
   /** Given by Field. */
   id?: string;
 }) {
@@ -40,8 +43,13 @@ export function DateInput({
         {...field}
         type="date"
         className="min-w-0 flex-1"
+        min={min}
+        // Without a last day, browsers take years of six digits, which aren't dates to JavaScript.
+        max="2099-12-31"
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        // A day that doesn't exist, such as 31 November, reads as empty while it's being typed.
+        // That isn't "no date".
+        onChange={(e) => !e.target.validity.badInput && onChange(e.target.value)}
       />
       <Button
         type="button"
