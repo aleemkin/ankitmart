@@ -1,0 +1,16 @@
+// A temporary copy of the website on a workers.dev address, for trying everything before there's a
+// domain (deploy/preview.sh). The live website's settings are in wrangler.jsonc.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ankitmart-preview",
+  "main": "./preview-worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist-preview",
+    "binding": "ASSETS",
+    // Opening a page gets index.html; every other path that isn't a file goes to the worker.
+    "not_found_handling": "single-page-application"
+  }
+}

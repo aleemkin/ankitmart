@@ -1,0 +1,48 @@
+name: ankitmart-preview
+
+# A temporary public copy for trying everything before there's a domain: the website on a
+# workers.dev address and this API behind a Cloudflare quick tunnel. It uses the development
+# database and images (`pnpm db:up`), so it shows the same orders as the API on localhost.
+# Started by deploy/preview.sh. The live setup is docker-compose.yml.
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+      args: { INSTALL: "" }
+    environment:
+      # Not "production", which needs a Firebase key. Phone login is refused here until there's a
+      # real Firebase project: this name can't belong to one, and it keeps the API from trusting
+      # the login emulator, which would let anyone log in as anyone.
+      NODE_ENV: development
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-none}
+      MONGO_URL: mongodb://mongo:27017/ankitmart?directConnection=true
+      CORS_ORIGINS: ${PREVIEW_URL:?Started by deploy/preview.sh}
+      PUBLIC_API_URL: ${PREVIEW_URL}
+      MINIO_URL: http://minio:9000
+      JWT_SECRET: ${JWT_SECRET:?Set it in deploy/.env.preview}
+    networks: [default, shop]
+    cpus: 2
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:4000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2
+    command: tunnel --no-autoupdate --url http://api:4000
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
+networks:
+  # The development MongoDB and MinIO.
+  shop:
+    name: ankitmart_default
+    external: true
