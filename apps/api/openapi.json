@@ -2188,7 +2188,6 @@
       "AppTheme": {
         "type": "string",
         "enum": [
-          "auto",
           "classic",
           "holi",
           "eid",

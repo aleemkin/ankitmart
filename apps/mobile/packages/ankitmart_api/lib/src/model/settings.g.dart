@@ -65,7 +65,6 @@ Map<String, dynamic> _$SettingsToJson(Settings instance) => <String, dynamic>{
 };
 
 const _$AppThemeEnumMap = {
-  AppTheme.auto: 'auto',
   AppTheme.classic: 'classic',
   AppTheme.holi: 'holi',
   AppTheme.eid: 'eid',

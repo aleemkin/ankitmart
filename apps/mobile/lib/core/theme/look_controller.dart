@@ -4,26 +4,24 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
-import '../format.dart';
 import '../store.dart';
 import 'app_theme.dart';
 import 'art/sprites.dart';
 import 'festivals.dart';
 
-/// Which look the app wears. The admin chooses it on the website (Settings → App theme): one look,
-/// or "auto", which follows the festival calendar. Customers can't change it.
+/// Which look the app wears. The admin chooses it on the website (Settings → App theme), and
+/// it stays until they choose another. Customers can't change it.
 ///
 /// The app never waits for that choice. It opens at once with the one it saved last time, while the
 /// shop's settings are on their way. A new choice is saved, and put on only while nobody sees it:
 /// behind the opening, or after the app was left. So the colours never change in someone's hands.
 class LookController extends GetxService with WidgetsBindingObserver {
-  LookController(this._store, {DateTime Function()? now}) : _now = now ?? DateTime.now;
+  LookController(this._store);
 
   static LookController get to => Get.find();
   static const _key = 'app_theme';
 
   final Store _store;
-  final DateTime Function() _now;
   final look = AppLook.classic.obs;
 
   /// The admin's choice, as the API names it.
@@ -32,13 +30,13 @@ class LookController extends GetxService with WidgetsBindingObserver {
   /// Nobody sees the app's pages now.
   bool _hidden = true;
 
-  /// The look that should be on.
-  AppLook get _wanted => AppLook.values.asNameMap()[_chosen] ?? lookFor(toIndia(_now()));
+  /// The look that should be on. The app's own, if the saved one isn't there any more.
+  AppLook get _wanted => AppLook.values.asNameMap()[_chosen] ?? AppLook.classic;
 
   @override
   void onInit() {
     super.onInit();
-    _chosen = _store.read(_key, (json) => json as String) ?? AppTheme.auto.name;
+    _chosen = _store.read(_key, (json) => json as String) ?? AppTheme.classic.name;
     look.value = _wanted;
     WidgetsBinding.instance.addObserver(this);
   }

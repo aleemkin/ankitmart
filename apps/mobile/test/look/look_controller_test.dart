@@ -10,32 +10,28 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers.dart';
 
-/// Opens the app as if today were [today], with what the phone saved last time.
-Future<LookController> _open({required DateTime today, String? saved}) async {
+/// Opens the app with what the phone saved last time.
+Future<LookController> _open({String? saved}) async {
   await startTest(prefs: {if (saved != null) 'app_theme': '"$saved"' else 'app_theme': 'null'});
-  final looks = LookController(Store(await SharedPreferences.getInstance()), now: () => today)
-    ..onStart();
+  final looks = LookController(Store(await SharedPreferences.getInstance()))..onStart();
   addTearDown(looks.onDelete.call);
   return looks;
 }
 
-final _june = DateTime.utc(2027, 6);
-
 void main() {
-  for (final (saved, today, look) in [
-    (null, _june, AppLook.classic),
-    ('diwali', _june, AppLook.diwali),
-    ('a theme no longer there', _june, AppLook.classic),
-    // 20:00 UTC on 16 March is already 17 March in India, when Holi's look starts.
-    ('auto', DateTime.utc(2027, 3, 16, 20), AppLook.holi),
+  for (final (saved, look) in [
+    (null, AppLook.classic),
+    ('diwali', AppLook.diwali),
+    ('a theme no longer there', AppLook.classic),
+    ('auto', AppLook.classic), // from when the app followed a calendar
   ]) {
     test('opens at once with the saved theme: $saved', () async {
-      expect((await _open(today: today, saved: saved)).look.value, look);
+      expect((await _open(saved: saved)).look.value, look);
     });
   }
 
   testWidgets("the admin's choice comes on behind the opening, and is saved", (tester) async {
-    final looks = await _open(today: _june);
+    final looks = await _open();
     late Color page;
     await pumpPage(
       tester,
@@ -55,7 +51,7 @@ void main() {
   });
 
   testWidgets('it never changes in front of someone, but once they left', (tester) async {
-    final looks = await _open(today: _june, saved: 'classic');
+    final looks = await _open(saved: 'classic');
     await pumpPage(tester, const Scaffold());
     looks
       ..shown()
@@ -72,7 +68,7 @@ void main() {
   });
 
   test('a theme this version of the app does not know changes nothing', () async {
-    final looks = await _open(today: _june, saved: 'holi');
+    final looks = await _open(saved: 'holi');
     looks.choose(AppTheme.unknownDefaultOpenApi);
     expect(looks.look.value, AppLook.holi);
   });
@@ -82,7 +78,7 @@ void main() {
     for (final look in AppLook.values) {
       final theme = buildTheme(look.colors);
       expect(theme.extension<AppColors>(), look.colors);
-      expect(theme.navigationBarTheme.indicatorColor, look.colors.soft);
+      expect(theme.colorScheme.secondaryContainer, look.colors.soft);
       expect(names, contains(look.name));
     }
   });

@@ -53,7 +53,6 @@ Map<String, dynamic> _$UpdateSettingsBodyToJson(UpdateSettingsBody instance) =>
     };
 
 const _$AppThemeEnumMap = {
-  AppTheme.auto: 'auto',
   AppTheme.classic: 'classic',
   AppTheme.holi: 'holi',
   AppTheme.eid: 'eid',

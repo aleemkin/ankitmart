@@ -40,8 +40,8 @@ test("the app's theme is saved as soon as it's chosen, and goes back if it could
         ? Response.json({ ...settings, ...JSON.parse(body) })
         : refusal(500, "INTERNAL", "The theme wasn't saved"),
   });
-  const auto = await screen.findByRole("radio", { name: /Follow the festivals/ });
-  expect(auto.getAttribute("aria-checked")).toBe("true");
+  const classic = await screen.findByRole("radio", { name: "Classic" });
+  expect(classic.getAttribute("aria-checked")).toBe("true");
   const diwali = screen.getByRole("radio", { name: "Diwali" });
   await user.click(diwali);
   expect(await screen.findByText("App theme saved")).toBeTruthy();

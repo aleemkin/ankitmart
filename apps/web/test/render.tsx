@@ -71,7 +71,7 @@ export const settings: Settings = {
   deliveryFee: 2000,
   expressFee: 3000,
   storeOpen: true,
-  appTheme: "auto",
+  appTheme: "classic",
 };
 
 const AT = "2026-12-21T10:00:00.000Z";

@@ -77,7 +77,7 @@ docs/        requirements, tech stack and deployment
 
 `apps/mobile/lib`:
 
-- `core/`: what every page shares: the API client (`api.dart`), logins, the cart, push messages, common widgets. `core/theme/` holds the colours and the festival themes; add each year's moon festival dates in `festivals.dart`. A new theme also needs its name in `shared/settings.ts` and a colour sample in the admin panel's `AppThemePanel.tsx`, a greeting font, a launcher icon and splash screen (`flutter test tool/make_icons.dart`), its activity in `FestivalActivities.kt` and `MainActivity.showSplash`, and both entries in `AndroidManifest.xml`.
+- `core/`: what every page shares: the API client (`api.dart`), logins, the cart, push messages, common widgets. `core/theme/` holds the colours and the festival themes. A new theme also needs its name in `shared/settings.ts` and a colour sample in the admin panel's `AppThemePanel.tsx`, a greeting font, a launcher icon and splash screen (`flutter test tool/make_icons.dart`), its activity in `FestivalActivities.kt` and `MainActivity.showSplash`, and both entries in `AndroidManifest.xml`.
 - `features/shop/…` and `features/admin/…`: one folder per feature, each page with its controller.
 - `go.dart`: every way to open a page. `packages/ankitmart_api` is generated: don't edit it.
 

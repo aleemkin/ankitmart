@@ -6,8 +6,6 @@
 import 'package:json_annotation/json_annotation.dart';
 
 enum AppTheme {
-  @JsonValue(r'auto')
-  auto(r'auto'),
   @JsonValue(r'classic')
   classic(r'classic'),
   @JsonValue(r'holi')

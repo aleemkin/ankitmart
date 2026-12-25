@@ -1,4 +1,3 @@
-import { CalendarHeart } from "lucide-react";
 import { toast } from "sonner";
 import { APP_THEMES, type AppTheme } from "#shared";
 import { Panel } from "@/components/page.tsx";
@@ -10,10 +9,7 @@ import { useSaveSettings } from "./queries.ts";
  * A small picture of each theme: its header's two colours and its price tag. They're the app's
  * colours (apps/mobile/lib/core/theme/festivals.dart), not the website's, so they aren't tokens.
  */
-const LOOKS: Record<
-  Exclude<AppTheme, "auto">,
-  { name: string; from: string; to: string; tag: string }
-> = {
+const LOOKS: Record<AppTheme, { name: string; from: string; to: string; tag: string }> = {
   classic: { name: "Classic", from: "#1a5c3a", to: "#23754a", tag: "#f2b33d" },
   holi: { name: "Holi", from: "#74188a", to: "#b8125f", tag: "#2fd0cb" },
   eid: { name: "Eid", from: "#052c3b", to: "#0a5560", tag: "#e5c46f" },
@@ -43,7 +39,7 @@ export function AppThemePanel({ theme }: { theme: AppTheme }) {
     <Panel title="App theme">
       <p className="mb-4 text-sm text-muted-foreground">
         The look of the Android app for all customers: its colours, opening screen and icon. Saved
-        as soon as you choose it. Customers can't change it.
+        as soon as you choose it, and stays until you choose another. Customers can't change it.
       </p>
       <RadioGroup
         aria-label="App theme"
@@ -58,35 +54,19 @@ export function AppThemePanel({ theme }: { theme: AppTheme }) {
             key={id}
             className={cn(
               "flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-card",
-              id === "auto" && "col-span-2 sm:col-span-4",
               shown === id && "border-primary ring-1 ring-primary",
             )}
           >
-            {id !== "auto" && (
-              <span
-                aria-hidden
-                className="flex h-14 items-end justify-end p-2"
-                style={{ background: `linear-gradient(90deg, ${LOOKS[id].from}, ${LOOKS[id].to})` }}
-              >
-                <span className="h-4 w-9 rounded-sm" style={{ background: LOOKS[id].tag }} />
-              </span>
-            )}
+            <span
+              aria-hidden
+              className="flex h-14 items-end justify-end p-2"
+              style={{ background: `linear-gradient(90deg, ${LOOKS[id].from}, ${LOOKS[id].to})` }}
+            >
+              <span className="h-4 w-9 rounded-sm" style={{ background: LOOKS[id].tag }} />
+            </span>
             <span className="flex flex-1 items-center gap-2.5 p-3">
               <RadioGroupItem value={id} />
-              {id === "auto" ? (
-                <span className="grid gap-0.5">
-                  <span className="flex items-center gap-1.5 font-semibold">
-                    <CalendarHeart className="size-4" aria-hidden />
-                    Follow the festivals
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    Each festival's theme comes on a few days before it and goes off after it, by
-                    itself.
-                  </span>
-                </span>
-              ) : (
-                <span className="text-sm font-medium">{LOOKS[id].name}</span>
-              )}
+              <span className="text-sm font-medium">{LOOKS[id].name}</span>
             </span>
           </label>
         ))}

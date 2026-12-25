@@ -18,7 +18,7 @@ export const DEFAULT_SETTINGS: SettingsDto = {
   deliveryFee: 0,
   expressFee: 0,
   storeOpen: true,
-  appTheme: "auto",
+  appTheme: "classic",
 };
 
 export const SettingsModel = model<SettingsDoc>(
@@ -35,7 +35,7 @@ export const SettingsModel = model<SettingsDoc>(
     deliveryFee: { type: Number, required: true, min: 0 },
     expressFee: { type: Number, required: true, min: 0 },
     storeOpen: { type: Boolean, required: true },
-    appTheme: { type: String, enum: APP_THEMES, default: "auto" },
+    appTheme: { type: String, enum: APP_THEMES, default: "classic" },
   }),
   "settings",
 );

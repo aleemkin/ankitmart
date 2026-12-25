@@ -5,12 +5,8 @@ const UpiVpa = z
   .string()
   .regex(/^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/, "Enter a UPI ID, such as shop@okaxis");
 
-/**
- * What the Android app wears: a festival's theme, its own ("classic"), or with "auto" whichever
- * festival it is by the app's calendar. The names match `AppLook` in the app.
- */
+/** What the Android app wears: its own look ("classic") or a festival's. The admin chooses it. */
 export const APP_THEMES = [
-  "auto",
   "classic",
   "holi",
   "eid",
