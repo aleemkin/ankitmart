@@ -12,7 +12,7 @@ import {
 } from "#shared";
 import { orderLimit, orderUpdateLimit } from "../../lib/rate-limit.ts";
 import { ById, defineRoute } from "../../lib/route.ts";
-import { trackOrder } from "../admin/location.service.ts";
+import { trackOrder } from "../tracking/tracking.service.ts";
 import { placeOrder, quoteCart } from "./checkout.service.ts";
 import { toOrder, toOrders } from "./order.mapper.ts";
 import { cancelOrder, getMyOrder, listMyOrders, submitUpiPayment } from "./orders.service.ts";

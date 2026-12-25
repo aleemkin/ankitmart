@@ -33,8 +33,8 @@ class Banner {
   @JsonKey(name: r'id', required: true, includeIfNull: false)
   final String id;
 
-  @JsonKey(name: r'image', required: true, includeIfNull: true)
-  final ImageRef? image;
+  @JsonKey(name: r'image', required: true, includeIfNull: false)
+  final ImageRef image;
 
   @JsonKey(name: r'sortOrder', required: true, includeIfNull: false)
   final int sortOrder;
@@ -62,7 +62,7 @@ class Banner {
   @override
   int get hashCode =>
       id.hashCode +
-      (image == null ? 0 : image.hashCode) +
+      image.hashCode +
       sortOrder.hashCode +
       isActive.hashCode +
       startsAt.hashCode +

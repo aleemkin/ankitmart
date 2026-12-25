@@ -1,4 +1,5 @@
 import mongoose, { type ClientSession } from "mongoose";
+import { conflict } from "./errors.ts";
 
 /** Runs `fn` in a MongoDB transaction. Retries automatically on transient write conflicts. */
 export function inTransaction<T>(fn: (session: ClientSession) => Promise<T>): Promise<T> {
@@ -53,3 +54,13 @@ export async function uniqueSlug(
 }
 
 export const iso = (date: Date): string => date.toISOString();
+
+/** Runs `save`, turning a duplicate slug into a clear message. */
+export async function saveUnique<T>(message: string, save: () => Promise<T>): Promise<T> {
+  try {
+    return await save();
+  } catch (err) {
+    if (isDuplicateKey(err, "slug")) throw conflict(message);
+    throw err;
+  }
+}

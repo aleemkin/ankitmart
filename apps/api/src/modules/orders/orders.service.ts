@@ -3,8 +3,8 @@ import { CUSTOMER_CANCELLABLE, OPEN_STATUSES, UPI_SENT } from "#shared";
 import { notFound, refused } from "../../lib/errors.ts";
 import { inTransaction, isDuplicateKey } from "../../lib/mongo.ts";
 import { findPage } from "../../lib/pagination.ts";
-import { notifyAdmin, notifyCustomer } from "../admin/notifications.service.ts";
-import { Product } from "../catalog/catalog.models.ts";
+import { notifyAdmin, notifyCustomer } from "../notifications/notifications.service.ts";
+import { Product } from "../products/product.model.ts";
 import { Order, type OrderDoc, type StatusChangeDoc } from "./order.model.ts";
 
 // ── The customer's orders ────────────────────────────────────────────────────────────────────

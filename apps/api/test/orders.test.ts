@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { istDate } from "../src/lib/time.ts";
-import { AdminLocation } from "../src/modules/admin/admin.models.ts";
-import { Pincode } from "../src/modules/catalog/catalog.models.ts";
 import { Order } from "../src/modules/orders/order.model.ts";
+import { Pincode } from "../src/modules/pincodes/pincode.model.ts";
 import { SettingsModel } from "../src/modules/settings/settings.model.ts";
+import { AdminLocation } from "../src/modules/tracking/location.model.ts";
 import {
   addAddress,
   api,

@@ -1,6 +1,7 @@
 import sharp from "sharp";
 import { describe, expect, test } from "vitest";
-import { Pincode, Product } from "../src/modules/catalog/catalog.models.ts";
+import { Pincode } from "../src/modules/pincodes/pincode.model.ts";
+import { Product } from "../src/modules/products/product.model.ts";
 import {
   addAddress,
   api,

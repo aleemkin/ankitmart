@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
 import { deleteFirebaseUser } from "../src/lib/firebase.ts";
 import { Admin } from "../src/modules/auth/admin.model.ts";
-import { Pincode } from "../src/modules/catalog/catalog.models.ts";
 import { Order } from "../src/modules/orders/order.model.ts";
+import { Pincode } from "../src/modules/pincodes/pincode.model.ts";
 import { Address } from "../src/modules/users/address.model.ts";
 import { User } from "../src/modules/users/user.model.ts";
 import {

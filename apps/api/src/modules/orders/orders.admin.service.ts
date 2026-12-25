@@ -11,9 +11,9 @@ import { invalidField, notFound, refused } from "../../lib/errors.ts";
 import { escapeRegex, phoneDigits } from "../../lib/mongo.ts";
 import { findPage, type Paged } from "../../lib/pagination.ts";
 import { istDate } from "../../lib/time.ts";
-import { matchesPerson } from "../admin/customers.service.ts";
-import { type CustomerEvent, notifyCustomer } from "../admin/notifications.service.ts";
+import { type CustomerEvent, notifyCustomer } from "../notifications/notifications.service.ts";
 import { User } from "../users/user.model.ts";
+import { matchesPerson } from "../users/users.admin.service.ts";
 import { Order, type OrderDoc } from "./order.model.ts";
 import { cancelOrder } from "./orders.service.ts";
 

@@ -13,7 +13,7 @@ import { isProduction } from "../../config.ts";
 import { iso } from "../../lib/mongo.ts";
 import { adminLoginLimit, loginLimit, refreshLimit } from "../../lib/rate-limit.ts";
 import { defineRoute } from "../../lib/route.ts";
-import { removePushTokens } from "../admin/notifications.service.ts";
+import { removePushTokens } from "../notifications/notifications.service.ts";
 import { toMe } from "../users/users.service.ts";
 import {
   type ActiveSession,

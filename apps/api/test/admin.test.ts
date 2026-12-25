@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { describe, expect, test, vi } from "vitest";
-import { Banner } from "../src/modules/catalog/catalog.models.ts";
-import { listBanners } from "../src/modules/catalog/catalog.service.ts";
+import { Banner } from "../src/modules/banners/banner.model.ts";
+import { listBanners } from "../src/modules/banners/banners.service.ts";
 import { SettingsModel } from "../src/modules/settings/settings.model.ts";
 import { api, bearer, customer, loginAdmin, loginUser, orderBody, seedShop } from "./helpers.ts";
 

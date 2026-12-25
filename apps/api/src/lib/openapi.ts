@@ -1,5 +1,5 @@
 import { OpenAPIRegistry, OpenApiGeneratorV3 } from "@asteasolutions/zod-to-openapi";
-import { LatLng } from "#shared";
+import { ImageRef, LatLng } from "#shared";
 
 /** Every route registers itself here (see `defineRoute`), so the spec always matches the code. */
 export const registry = new OpenAPIRegistry();
@@ -15,9 +15,9 @@ registry.registerComponent("securitySchemes", "bearerAuth", {
  * 3.0 fully and 3.1 only partly.
  */
 export function buildOpenApiDocument() {
-  // LatLng goes first. Otherwise the generator describes it as it is first used, which is in a
-  // nullable field, and every other use would become nullable too.
-  return new OpenApiGeneratorV3([LatLng, ...registry.definitions]).generateDocument({
+  // These go first. Otherwise the generator describes them as they are first used, which may be in
+  // a nullable field, and every other use would become nullable too.
+  return new OpenApiGeneratorV3([LatLng, ImageRef, ...registry.definitions]).generateDocument({
     openapi: "3.0.3",
     info: { title: "AnkitMart API", version: "1.0.0" },
     servers: [{ url: "https://api.ankitmart.in" }],

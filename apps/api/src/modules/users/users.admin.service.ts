@@ -5,7 +5,7 @@ import { escapeRegex, iso, phoneDigits } from "../../lib/mongo.ts";
 import { findPage, type Paged } from "../../lib/pagination.ts";
 import { Session } from "../auth/session.model.ts";
 import { Order } from "../orders/order.model.ts";
-import { User, type UserDoc } from "../users/user.model.ts";
+import { User, type UserDoc } from "./user.model.ts";
 
 /** Finds customers by part of their name or phone. */
 export function matchesPerson(q: string): QueryFilter<UserDoc>[] {

@@ -16,8 +16,7 @@ Banner _$BannerFromJson(Map<String, dynamic> json) =>
         id: $checkedConvert('id', (v) => v as String),
         image: $checkedConvert(
           'image',
-          (v) =>
-              v == null ? null : ImageRef.fromJson(v as Map<String, dynamic>),
+          (v) => ImageRef.fromJson(v as Map<String, dynamic>),
         ),
         sortOrder: $checkedConvert('sortOrder', (v) => (v as num).toInt()),
         isActive: $checkedConvert('isActive', (v) => v as bool),
@@ -35,7 +34,7 @@ Banner _$BannerFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$BannerToJson(Banner instance) => <String, dynamic>{
   'id': instance.id,
-  'image': instance.image?.toJson(),
+  'image': instance.image.toJson(),
   'sortOrder': instance.sortOrder,
   'isActive': instance.isActive,
   'startsAt': ?instance.startsAt?.toIso8601String(),

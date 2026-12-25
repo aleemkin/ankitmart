@@ -10,10 +10,10 @@ import {
 import { invalidField, notFound, refused, unauthorized } from "../../lib/errors.ts";
 import { deleteFirebaseUser } from "../../lib/firebase.ts";
 import { inTransaction, iso } from "../../lib/mongo.ts";
-import { addPushToken } from "../admin/notifications.service.ts";
 import { Session } from "../auth/session.model.ts";
-import { pinTooFar } from "../catalog/catalog.service.ts";
+import { addPushToken } from "../notifications/notifications.service.ts";
 import { Order } from "../orders/order.model.ts";
+import { pinTooFar } from "../pincodes/pincodes.service.ts";
 import { Address, type AddressDoc, fromGeoPoint, toGeoPoint } from "./address.model.ts";
 import { User, type UserDoc } from "./user.model.ts";
 

@@ -4,7 +4,7 @@ import { notFound, refused } from "../../lib/errors.ts";
 import { isDuplicateKey, iso } from "../../lib/mongo.ts";
 import { Order } from "../orders/order.model.ts";
 import { fromGeoPoint } from "../users/address.model.ts";
-import { AdminLocation } from "./admin.models.ts";
+import { AdminLocation } from "./location.model.ts";
 
 /** A position older than this isn't shown: the admin's phone has probably stopped sending. */
 const STALE_AFTER_MS = 5 * 60 * 1000;

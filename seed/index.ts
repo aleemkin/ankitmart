@@ -10,15 +10,13 @@ import { config, isProduction } from "@ankitmart/api/config.ts";
 import { connectDb, disconnectDb } from "@ankitmart/api/lib/db.ts";
 import { slugify } from "@ankitmart/api/lib/mongo.ts";
 import { connectStorage, deleteFiles } from "@ankitmart/api/lib/storage.ts";
-import {
-  Banner,
-  Category,
-  Pincode,
-  Product,
-  Slot,
-} from "@ankitmart/api/modules/catalog/catalog.models.ts";
+import { Banner } from "@ankitmart/api/modules/banners/banner.model.ts";
+import { Category } from "@ankitmart/api/modules/categories/category.model.ts";
 import { saveImage } from "@ankitmart/api/modules/media/media.service.ts";
+import { Pincode } from "@ankitmart/api/modules/pincodes/pincode.model.ts";
+import { Product } from "@ankitmart/api/modules/products/product.model.ts";
 import { SettingsModel } from "@ankitmart/api/modules/settings/settings.model.ts";
+import { Slot } from "@ankitmart/api/modules/slots/slot.model.ts";
 import mongoose from "mongoose";
 import sharp from "sharp";
 import type { UploadKind } from "../shared/index.ts";
@@ -26,7 +24,8 @@ import { parseCatalog } from "./catalog.ts";
 import { shopPhoto } from "./images.ts";
 import { CREDITS_FILE, loadPhotos, PHOTOS } from "./photos.ts";
 // Every model, so `--fresh` can rebuild all the indexes after emptying the database.
-import "@ankitmart/api/modules/admin/admin.models.ts";
+import "@ankitmart/api/modules/notifications/notification.model.ts";
+import "@ankitmart/api/modules/tracking/location.model.ts";
 import "@ankitmart/api/modules/auth/admin.model.ts";
 import "@ankitmart/api/modules/auth/session.model.ts";
 import "@ankitmart/api/modules/orders/order.model.ts";

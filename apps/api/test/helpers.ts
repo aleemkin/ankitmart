@@ -6,8 +6,11 @@ import type { PlaceOrderBody } from "#shared";
 import { createApp } from "../src/app.ts";
 import { addDays, istDate } from "../src/lib/time.ts";
 import { Admin } from "../src/modules/auth/admin.model.ts";
-import { Category, Pincode, Product, Slot } from "../src/modules/catalog/catalog.models.ts";
+import { Category } from "../src/modules/categories/category.model.ts";
+import { Pincode } from "../src/modules/pincodes/pincode.model.ts";
+import { Product } from "../src/modules/products/product.model.ts";
 import { DEFAULT_SETTINGS, SettingsModel } from "../src/modules/settings/settings.model.ts";
+import { Slot } from "../src/modules/slots/slot.model.ts";
 
 const app = createApp();
 export const api = () => request(app);

@@ -7,7 +7,7 @@ import { Admin } from "../auth/admin.model.ts";
 import type { OwnerType } from "../auth/session.model.ts";
 import type { OrderDoc } from "../orders/order.model.ts";
 import { User } from "../users/user.model.ts";
-import { AdminNotification, type AdminNotificationDoc } from "./admin.models.ts";
+import { AdminNotification, type AdminNotificationDoc } from "./notification.model.ts";
 
 /** An account keeps at most this many push tokens; old app installs drop off. */
 const MAX_PUSH_TOKENS = 5;

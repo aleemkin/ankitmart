@@ -14,16 +14,13 @@ import type {
 import { type AppError, conflict, notFound, refused, unauthorized } from "../../lib/errors.ts";
 import { inTransaction, isDuplicateKey } from "../../lib/mongo.ts";
 import { istDate } from "../../lib/time.ts";
-import { notifyAdmin } from "../admin/notifications.service.ts";
-import { Product, type ProductDoc } from "../catalog/catalog.models.ts";
-import {
-  findBookableSlot,
-  hiddenCategories,
-  isServed,
-  pinTooFar,
-} from "../catalog/catalog.service.ts";
+import { hiddenCategories } from "../categories/categories.service.ts";
 import { productImage } from "../media/media.service.ts";
+import { notifyAdmin } from "../notifications/notifications.service.ts";
+import { isServed, pinTooFar } from "../pincodes/pincodes.service.ts";
+import { Product, type ProductDoc } from "../products/product.model.ts";
 import { getSettings } from "../settings/settings.service.ts";
+import { findBookableSlot } from "../slots/slots.service.ts";
 import { Address, fromGeoPoint } from "../users/address.model.ts";
 import { User } from "../users/user.model.ts";
 import { Order, type OrderDoc, type OrderItemDoc } from "./order.model.ts";
