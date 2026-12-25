@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
-import '../../../core/resource.dart';
+import '../../../core/api/resource.dart';
 
 /// Calls [onTick] every so often, but only while its page is the one on screen and the app is
 /// open. It also calls it at once when the customer comes back to the page or to the app.

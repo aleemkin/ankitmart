@@ -1,6 +1,6 @@
-import 'package:ankitmart/core/api.dart';
+import 'package:ankitmart/core/api/api.dart';
 import 'package:ankitmart/features/admin/admin_home.dart';
-import 'package:ankitmart/features/admin/deliveries/admin_order_page.dart';
+import 'package:ankitmart/features/admin/order/admin_order_page.dart';
 import 'package:ankitmart/features/admin/deliveries/delivery_card.dart';
 import 'package:ankitmart/features/admin/login/admin_login_page.dart';
 import 'package:dio/dio.dart';
@@ -8,8 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../fakes/admin.dart';
 import '../helpers.dart';
-import 'fakes.dart';
 
 void main() {
   late FakeServer server;

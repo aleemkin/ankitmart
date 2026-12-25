@@ -8,7 +8,7 @@ plugins {
 }
 
 // Firebase's own files are needed only for a real Firebase project. Without them, development uses
-// the Firebase Auth emulator (see lib/core/firebase.dart).
+// the Firebase Auth emulator (see lib/core/device/firebase.dart).
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")

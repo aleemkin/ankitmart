@@ -4,8 +4,8 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../core/api.dart';
-import '../../../core/cart.dart';
+import '../../../core/api/api.dart';
+import '../../../core/state/cart.dart';
 
 /// How sending an order went.
 sealed class SendResult {

@@ -1,13 +1,13 @@
 import 'dart:async';
 
-import 'package:ankitmart/core/api.dart';
-import 'package:ankitmart/core/resource.dart';
+import 'package:ankitmart/core/api/api.dart';
+import 'package:ankitmart/core/api/resource.dart';
 import 'package:ankitmart/features/admin/tracking/delivery_tracker.dart';
 import 'package:ankitmart/features/admin/tracking/location_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
-import 'fakes.dart';
+import '../fakes/admin.dart';
 
 const keep = (status: 200, body: {'keepSharing': true});
 const done = (status: 200, body: {'keepSharing': false});

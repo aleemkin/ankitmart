@@ -2,11 +2,11 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
-import '../../../core/api.dart';
-import '../../../core/delivery_location.dart';
-import '../../../core/resource.dart';
+import '../../../core/api/api.dart';
+import '../../../core/api/resource.dart';
+import '../../../core/state/delivery_location.dart';
 import '../../../core/widgets/feedback.dart';
-import '../account/addresses_controller.dart';
+import '../account/addresses/addresses_controller.dart';
 import '../account/rules.dart';
 import 'nearest_area.dart';
 import 'phone_position.dart';

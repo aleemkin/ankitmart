@@ -4,9 +4,9 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
-import '../../../core/api.dart';
-import '../../../core/login.dart';
-import '../../../core/shop.dart';
+import '../../../core/api/api.dart';
+import '../../../core/api/login.dart';
+import '../../../core/state/shop.dart';
 import '../account/rules.dart';
 import 'phone_auth.dart';
 

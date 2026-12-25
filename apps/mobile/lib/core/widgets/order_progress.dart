@@ -1,9 +1,9 @@
 import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 
-import '../labels.dart';
-import '../order_look.dart';
+import '../text/labels.dart';
 import '../theme/app_colors.dart';
+import '../theme/order_look.dart';
 
 /// The top of an order's page: where it is now, in words, and its steps as a row of pictures.
 class OrderHero extends StatelessWidget {

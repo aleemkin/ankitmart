@@ -4,14 +4,14 @@ import 'package:ankitmart_api/ankitmart_api.dart' hide LatLng;
 import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../core/api.dart';
-import '../../../core/resource.dart';
+import '../../../core/api/api.dart';
+import '../../../core/api/resource.dart';
+import '../../../core/state/watches.dart';
 import '../../../core/widgets/feedback.dart';
+import '../order/order_actions.dart';
 import '../tracking/delivery_tracker.dart';
 import '../tracking/location_source.dart';
-import '../../../core/watches.dart';
 import 'keeps_fresh.dart';
-import 'order_actions.dart';
 import 'order_text.dart';
 
 const _distance = Distance();

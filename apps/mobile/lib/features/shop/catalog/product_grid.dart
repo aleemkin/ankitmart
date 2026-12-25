@@ -4,7 +4,7 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/resource.dart';
+import '../../../core/api/resource.dart';
 import '../../../core/theme/app_colors.dart';
 import 'product_card.dart';
 

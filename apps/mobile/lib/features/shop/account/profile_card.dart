@@ -2,10 +2,10 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/api.dart';
-import '../../../core/format.dart';
-import '../../../core/resource.dart';
-import '../../../core/shop.dart';
+import '../../../core/api/api.dart';
+import '../../../core/api/resource.dart';
+import '../../../core/state/shop.dart';
+import '../../../core/text/format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';

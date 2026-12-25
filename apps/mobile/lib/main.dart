@@ -3,17 +3,17 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
-import 'core/api.dart';
-import 'core/cart.dart';
-import 'core/delivery_location.dart';
-import 'core/firebase.dart';
-import 'core/launcher_icon.dart';
-import 'core/push.dart';
-import 'core/resource.dart';
-import 'core/session.dart';
-import 'core/shop.dart';
-import 'core/store.dart';
+import 'core/api/api.dart';
+import 'core/api/resource.dart';
+import 'core/api/session.dart';
+import 'core/device/firebase.dart';
+import 'core/device/push.dart';
+import 'core/state/cart.dart';
+import 'core/state/delivery_location.dart';
+import 'core/state/shop.dart';
+import 'core/state/store.dart';
 import 'core/theme/look_controller.dart';
+import 'features/shop/layout/launcher_icon.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-import '../../../core/cart.dart';
-import '../../../core/delivery_location.dart';
+import '../../../core/state/cart.dart';
+import '../../../core/state/delivery_location.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../go.dart';
 import 'qty_stepper.dart';

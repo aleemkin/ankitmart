@@ -4,10 +4,11 @@ import 'package:ankitmart_api/ankitmart_api.dart' as api;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/api.dart';
-import '../../../core/delivery_location.dart';
-import '../../../core/resource.dart';
-import '../../../core/shop.dart';
+import '../../../core/api/api.dart';
+import '../../../core/api/resource.dart';
+import '../../../core/state/delivery_location.dart';
+import '../../../core/state/shop.dart';
+import '../../../core/state/watches.dart';
 import '../../../core/theme/festive_art.dart';
 import '../../../core/theme/look_controller.dart';
 import '../../../core/widgets/scoped.dart';
@@ -15,7 +16,6 @@ import '../../../core/widgets/states.dart';
 import '../catalog/catalog_data.dart';
 import '../catalog/category_tiles.dart';
 import '../catalog/product_row.dart';
-import '../../../core/watches.dart';
 import 'banner_carousel.dart';
 import 'home_header.dart';
 import 'shop_terms.dart';
@@ -23,8 +23,7 @@ import 'shop_terms.dart';
 /// What the home page shows, for the area the customer wants delivery in.
 class HomeController extends GetxController with Watches {
   final banners = Resource<List<api.Banner>>(
-    () async =>
-        (await call(shopApi.catalog.bannersGet)).items.where((b) => b.image != null).toList(),
+    () async => (await call(shopApi.catalog.bannersGet)).items,
   );
   final rows = CategoryRows();
 

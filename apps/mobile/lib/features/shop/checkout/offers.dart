@@ -1,6 +1,6 @@
 import 'package:ankitmart_api/ankitmart_api.dart';
 
-import '../../../core/format.dart';
+import '../../../core/text/format.dart';
 
 /// UPI also needs the shop's UPI ID, which starts out empty.
 bool methodOffered(PaymentMethod method, Settings settings) => switch (method) {

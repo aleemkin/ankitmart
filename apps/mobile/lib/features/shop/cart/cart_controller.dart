@@ -1,11 +1,11 @@
 import 'package:get/get.dart';
 
-import '../../../core/cart.dart';
-import '../../../core/delivery_location.dart';
-import '../../../core/resource.dart';
+import '../../../core/api/resource.dart';
+import '../../../core/state/cart.dart';
+import '../../../core/state/delivery_location.dart';
+import '../../../core/state/watches.dart';
 import '../../../go.dart';
 import 'cart_quoter.dart';
-import '../../../core/watches.dart';
 
 /// Keeps the cart page's prices and problems up to date while it's open.
 class CartController extends GetxController with Watches {

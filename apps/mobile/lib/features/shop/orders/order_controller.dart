@@ -2,11 +2,11 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:dio/dio.dart' show Response;
 import 'package:get/get.dart' hide Response;
 
-import '../../../core/api.dart';
-import '../../../core/labels.dart';
-import '../../../core/push.dart';
-import '../../../core/resource.dart';
-import '../../../core/watches.dart';
+import '../../../core/api/api.dart';
+import '../../../core/api/resource.dart';
+import '../../../core/device/push.dart';
+import '../../../core/state/watches.dart';
+import '../../../core/text/labels.dart';
 
 /// One order, kept up to date, and what the customer can do with it.
 class OrderController extends GetxController with Watches {

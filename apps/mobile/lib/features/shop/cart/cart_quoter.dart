@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:get/get.dart';
 
-import '../../../core/api.dart';
-import '../../../core/cart.dart';
-import '../../../core/format.dart';
+import '../../../core/api/api.dart';
+import '../../../core/state/cart.dart';
+import '../../../core/text/format.dart';
 import '../../../core/widgets/feedback.dart';
 
 /// Asks the API what the cart really costs and whether it can be ordered, for the cart page and

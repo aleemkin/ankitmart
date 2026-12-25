@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/common.dart';
-import '../catalog/product_gallery.dart';
+import '../catalog/product/product_gallery.dart';
 
 /// The admin's banners: 2:1 pictures that move on by themselves and can be swiped. They aren't
 /// links. They hold still while touched, while out of sight, and for people who want less motion.
@@ -108,7 +108,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                     borderRadius: BorderRadius.circular(20),
                     child: ColoredBox(
                       color: context.colors.tile,
-                      child: NetImage(widget.banners[index % _count].image?.url, fit: BoxFit.cover),
+                      child: NetImage(widget.banners[index % _count].image.url, fit: BoxFit.cover),
                     ),
                   ),
                 ),

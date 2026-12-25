@@ -10,7 +10,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-/** The app's one screen, and the few Android things no plugin does (lib/core/native.dart). */
+/** The app's one screen, and the few Android things no plugin does (lib/core/device/native.dart). */
 open class MainActivity : FlutterActivity() {
     /** Waiting for the answer to the notification question. Android can show only one at a time. */
     private val asking = mutableListOf<MethodChannel.Result>()

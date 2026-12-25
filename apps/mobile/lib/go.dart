@@ -1,24 +1,24 @@
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
-import 'core/api.dart';
-import 'features/admin/deliveries/admin_order_page.dart';
+import 'core/api/api.dart';
 import 'features/admin/login/admin_login_page.dart';
+import 'features/admin/order/admin_order_page.dart';
 import 'features/admin/website_page.dart';
-import 'features/shop/account/address_form_page.dart';
-import 'features/shop/account/addresses_page.dart';
+import 'features/shop/account/addresses/address_form_page.dart';
+import 'features/shop/account/addresses/addresses_page.dart';
 import 'features/shop/account/delete_account_page.dart';
 import 'features/shop/account/privacy_page.dart';
 import 'features/shop/auth/login_page.dart';
 import 'features/shop/cart/cart_page.dart';
-import 'features/shop/catalog/category_page.dart';
-import 'features/shop/catalog/product_page.dart';
-import 'features/shop/catalog/search_page.dart';
+import 'features/shop/catalog/category/category_page.dart';
+import 'features/shop/catalog/product/product_page.dart';
+import 'features/shop/catalog/search/search_page.dart';
 import 'features/shop/checkout/checkout_page.dart';
 import 'features/shop/layout/shop_shell.dart';
 import 'features/shop/location/location_sheet.dart';
 import 'features/shop/orders/order_page.dart';
-import 'features/shop/orders/tracking_page.dart';
+import 'features/shop/orders/tracking/tracking_page.dart';
 
 /// Every way to open a page, in one place.
 abstract final class Go {

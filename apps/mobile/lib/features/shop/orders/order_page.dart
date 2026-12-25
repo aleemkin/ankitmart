@@ -2,13 +2,13 @@ import 'package:ankitmart_api/ankitmart_api.dart' hide OrderPage;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/widgets/order_progress.dart';
+import '../../../core/api/api.dart';
+import '../../../core/text/format.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/shop_bar.dart';
-import '../../../core/api.dart';
-import '../../../core/format.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/order_progress.dart';
 import '../../../core/widgets/scoped.dart';
+import '../../../core/widgets/shop_bar.dart';
 import '../../../core/widgets/states.dart';
 import '../../../go.dart';
 import '../layout/shop_shell.dart';
@@ -17,10 +17,10 @@ import 'login_invite.dart';
 import 'order_controller.dart';
 import 'order_details.dart';
 import 'order_timeline.dart';
-import 'payment_notice.dart';
+import 'payment/payment_notice.dart';
+import 'payment/upi_payment.dart';
 import 'polling.dart';
-import 'tracking_card.dart';
-import 'upi_payment.dart';
+import 'tracking/tracking_card.dart';
 
 /// One order: where it is, paying for it, what's in it, and cancelling it.
 class OrderPage extends StatelessWidget {

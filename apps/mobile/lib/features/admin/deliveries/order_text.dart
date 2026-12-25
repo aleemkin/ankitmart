@@ -1,8 +1,8 @@
 import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/format.dart';
-import '../../../core/labels.dart';
+import '../../../core/text/format.dart';
+import '../../../core/text/labels.dart';
 
 const _open = {
   OrderStatus.placed,

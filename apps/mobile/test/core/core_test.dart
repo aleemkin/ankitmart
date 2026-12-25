@@ -1,7 +1,7 @@
-import 'package:ankitmart/core/api.dart';
-import 'package:ankitmart/core/cart.dart';
-import 'package:ankitmart/core/format.dart';
-import 'package:ankitmart/core/session.dart';
+import 'package:ankitmart/core/api/api.dart';
+import 'package:ankitmart/core/state/cart.dart';
+import 'package:ankitmart/core/text/format.dart';
+import 'package:ankitmart/core/api/session.dart';
 import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http_mock_adapter/http_mock_adapter.dart';
@@ -25,8 +25,6 @@ void main() {
     expect(formatPaise(10000), '₹100');
     expect(formatPaise(12350), '₹123.50');
     expect(formatPaise(10000000), '₹1,00,000');
-    expect(discountPercent(9000, 12000), 25);
-    expect(discountPercent(12000, 12000), 0);
     // 20:00 UTC is already the next day in India.
     expect(formatDateTime(DateTime.utc(2026, 12, 19, 20)), '20 Dec, 1:30 am');
     expect(formatDay('2026-12-19'), 'Sat, 19 Dec');

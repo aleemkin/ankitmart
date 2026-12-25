@@ -2,7 +2,7 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/shop.dart';
+import '../../../core/state/shop.dart';
 import '../../../core/widgets/states.dart';
 import 'checkout_controller.dart';
 import 'choice_card.dart';

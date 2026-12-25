@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/cart.dart';
+import '../../../core/state/cart.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../go.dart';
 import 'price_tag.dart';

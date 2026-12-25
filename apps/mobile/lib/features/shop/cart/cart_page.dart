@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/widgets/bottom_action.dart';
-import '../../../core/widgets/shop_bar.dart';
-import '../../../core/api.dart';
-import '../../../core/cart.dart';
-import '../../../core/delivery_location.dart';
-import '../../../core/format.dart';
+import '../../../core/api/api.dart';
+import '../../../core/state/cart.dart';
+import '../../../core/state/delivery_location.dart';
+import '../../../core/text/format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/bottom_action.dart';
 import '../../../core/widgets/scoped.dart';
+import '../../../core/widgets/shop_bar.dart';
 import '../../../core/widgets/states.dart';
 import '../../../go.dart';
 import 'bill.dart';

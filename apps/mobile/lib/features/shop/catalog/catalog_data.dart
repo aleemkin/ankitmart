@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:get/get.dart';
 
-import '../../../core/api.dart';
-import '../../../core/delivery_location.dart';
-import '../../../core/resource.dart';
+import '../../../core/api/api.dart';
+import '../../../core/api/resource.dart';
+import '../../../core/state/delivery_location.dart';
 
 /// The shop's categories, shared by every page that lists them, so they're loaded once.
 class Categories extends GetxService {

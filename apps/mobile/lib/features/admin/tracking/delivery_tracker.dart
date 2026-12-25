@@ -6,8 +6,8 @@ import 'package:flutter/material.dart' show Icons;
 import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../core/api.dart';
-import '../../../core/resource.dart';
+import '../../../core/api/api.dart';
+import '../../../core/api/resource.dart';
 import '../../../core/widgets/feedback.dart';
 import 'location_source.dart';
 

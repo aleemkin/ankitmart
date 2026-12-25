@@ -4,25 +4,25 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../core/api.dart';
-import '../../core/format.dart';
-import '../../core/login.dart';
-import '../../core/native.dart';
+import '../../core/api/api.dart';
+import '../../core/api/login.dart';
+import '../../core/device/native.dart';
+import '../../core/text/format.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/widgets/floating_nav_bar.dart';
 import '../../core/widgets/feedback.dart';
+import '../../core/widgets/floating_nav_bar.dart';
 import '../../core/widgets/scoped.dart';
 import '../../core/widgets/states.dart';
 import '../../go.dart';
-import 'website_page.dart';
-import 'deliveries/action_sheet.dart';
-import 'deliveries/confirm_sheet.dart';
 import 'deliveries/deliveries_controller.dart';
 import 'deliveries/deliveries_list.dart';
 import 'deliveries/deliveries_map.dart';
 import 'deliveries/order_text.dart';
+import 'order/action_sheet.dart';
+import 'order/confirm_sheet.dart';
 import 'tracking/delivery_tracker.dart';
 import 'tracking/sharing_panel.dart';
+import 'website_page.dart';
 
 enum AdminTab {
   deliveries(

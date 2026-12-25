@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/widgets/shop_bar.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/shop_bar.dart';
 import 'policy_text.dart';
 
 /// What the shop collects and why. The same policy as ankitmart.in/privacy: change both together.

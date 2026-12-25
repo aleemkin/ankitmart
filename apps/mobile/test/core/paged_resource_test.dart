@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:ankitmart/core/api.dart';
-import 'package:ankitmart/core/resource.dart';
+import 'package:ankitmart/core/api/api.dart';
+import 'package:ankitmart/core/api/resource.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

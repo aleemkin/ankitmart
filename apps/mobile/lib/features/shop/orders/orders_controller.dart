@@ -1,10 +1,10 @@
 import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:get/get.dart';
 
-import '../../../core/api.dart';
-import '../../../core/push.dart';
-import '../../../core/resource.dart';
-import '../../../core/watches.dart';
+import '../../../core/api/api.dart';
+import '../../../core/api/resource.dart';
+import '../../../core/device/push.dart';
+import '../../../core/state/watches.dart';
 import '../layout/shop_shell.dart';
 
 /// The customer's orders, loaded when the tab opens. The tab stays alive in the background, so it

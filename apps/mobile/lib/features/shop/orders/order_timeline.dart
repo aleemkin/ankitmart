@@ -1,8 +1,8 @@
 import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/format.dart';
-import '../../../core/labels.dart';
+import '../../../core/text/format.dart';
+import '../../../core/text/labels.dart';
 import '../../../core/theme/app_colors.dart';
 
 /// Placed → Confirmed → Packed → Out for delivery → Delivered, with when each happened.

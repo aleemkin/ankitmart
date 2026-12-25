@@ -4,7 +4,7 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
-import '../store.dart';
+import '../state/store.dart';
 import 'app_theme.dart';
 import 'art/sprites.dart';
 import 'festivals.dart';

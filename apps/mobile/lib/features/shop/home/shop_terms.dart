@@ -2,8 +2,8 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/format.dart';
-import '../../../core/shop.dart';
+import '../../../core/state/shop.dart';
+import '../../../core/text/format.dart';
 import '../../../core/theme/app_colors.dart';
 
 /// "UPI or cash on delivery": how customers can pay right now, or "" if nothing is on. UPI also

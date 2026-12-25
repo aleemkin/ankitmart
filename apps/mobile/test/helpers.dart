@@ -1,6 +1,6 @@
-import 'package:ankitmart/core/api.dart';
-import 'package:ankitmart/core/session.dart';
-import 'package:ankitmart/core/store.dart';
+import 'package:ankitmart/core/api/api.dart';
+import 'package:ankitmart/core/api/session.dart';
+import 'package:ankitmart/core/state/store.dart';
 import 'package:ankitmart/core/theme/app_theme.dart';
 import 'package:ankitmart/core/theme/look_controller.dart';
 import 'package:ankitmart/core/widgets/feedback.dart';

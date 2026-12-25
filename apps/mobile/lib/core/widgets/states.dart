@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lottie/lottie.dart';
 
-import '../resource.dart';
+import '../api/resource.dart';
 import '../theme/app_colors.dart';
 
 /// Shows a [Resource]: the skeleton, the error with "Try again", or the data. Pulling down loads it

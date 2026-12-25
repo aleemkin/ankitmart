@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/format.dart';
+import '../../../core/text/format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/states.dart';
 import 'checkout_controller.dart';

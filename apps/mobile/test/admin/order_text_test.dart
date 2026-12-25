@@ -3,7 +3,7 @@ import 'package:ankitmart/features/admin/deliveries/order_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 
-import 'fakes.dart';
+import '../fakes/admin.dart';
 
 void main() {
   Map<String, dynamic> upi(String status, {String? utr, Map<String, dynamic>? refund}) => {

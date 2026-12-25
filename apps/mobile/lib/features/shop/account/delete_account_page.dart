@@ -2,12 +2,12 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/widgets/shop_bar.dart';
-import '../../../core/api.dart';
-import '../../../core/resource.dart';
+import '../../../core/api/api.dart';
+import '../../../core/api/resource.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/scoped.dart';
+import '../../../core/widgets/shop_bar.dart';
 import '../../../core/widgets/states.dart';
 import '../../../go.dart';
 import '../layout/shop_shell.dart';

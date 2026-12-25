@@ -1,12 +1,12 @@
 import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/widgets/info_row.dart';
-import '../../../core/format.dart';
-import '../../../core/labels.dart';
+import '../../../core/text/format.dart';
+import '../../../core/text/labels.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/info_row.dart';
 import '../cart/bill.dart';
 import '../cart/panel.dart';
 import 'order_controller.dart';

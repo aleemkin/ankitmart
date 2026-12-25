@@ -7,8 +7,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
+import '../../core/device/links.dart';
 import '../../core/env.dart';
-import '../../core/links.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/states.dart';
 

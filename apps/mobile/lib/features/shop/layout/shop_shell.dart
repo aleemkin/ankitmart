@@ -2,8 +2,8 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/state/delivery_location.dart';
 import '../../../core/widgets/floating_nav_bar.dart';
-import '../../../core/delivery_location.dart';
 import '../account/account_page.dart';
 import '../cart/cart_bar.dart';
 import '../home/categories_page.dart';

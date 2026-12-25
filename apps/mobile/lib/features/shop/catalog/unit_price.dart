@@ -1,4 +1,4 @@
-import '../../../core/format.dart';
+import '../../../core/text/format.dart';
 
 enum _Kind { grams, millilitres, pieces, packs }
 

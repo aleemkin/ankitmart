@@ -2,7 +2,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../core/native.dart';
+import '../../../core/device/native.dart';
 
 /// Whether the phone lets the app know where it is.
 enum LocationAccess { ready, off, denied, deniedForever }

@@ -14,7 +14,7 @@ import android.os.Build
  * manifest, and the one that's switched on is the one the phone shows.
  *
  * This closes the app, so it must only be called when the customer has left it
- * (lib/core/launcher_icon.dart). Android would close it anyway, because the entry it was opened with
+ * (lib/features/shop/layout/launcher_icon.dart). Android would close it anyway, because the entry it was opened with
  * is switched off. With DONT_KILL_APP it does so 10 seconds later, when the customer may be back in
  * the app, and until then the home screen shows an old icon that no longer opens anything.
  */

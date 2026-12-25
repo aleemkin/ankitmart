@@ -4,9 +4,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/device/links.dart';
 import '../../../core/env.dart';
-import '../../../core/format.dart';
-import '../../../core/links.dart';
+import '../../../core/text/format.dart';
 import '../../../core/theme/app_colors.dart';
 import 'deliveries_controller.dart';
 import 'delivery_card.dart';

@@ -1,5 +1,5 @@
 import 'package:ankitmart/app.dart';
-import 'package:ankitmart/core/api.dart';
+import 'package:ankitmart/core/api/api.dart';
 import 'package:ankitmart/core/theme/admin_theme.dart';
 import 'package:ankitmart/core/theme/app_colors.dart';
 import 'package:ankitmart/core/theme/festivals.dart';
@@ -9,7 +9,7 @@ import 'package:ankitmart/features/shop/layout/shop_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'fakes.dart';
+import '../fakes/admin.dart';
 
 void main() {
   testWidgets('admin mode looks the same during a festival, the shop does not', (tester) async {

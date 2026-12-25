@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-import '../../../core/api.dart';
-import '../../../core/login.dart';
+import '../../../core/api/api.dart';
+import '../../../core/api/login.dart';
 import '../../../core/theme/admin_theme.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/common.dart';

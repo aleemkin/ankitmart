@@ -2,8 +2,8 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
-import '../../../core/format.dart';
-import '../../../core/links.dart';
+import '../../../core/device/links.dart';
+import '../../../core/text/format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import 'order_text.dart';

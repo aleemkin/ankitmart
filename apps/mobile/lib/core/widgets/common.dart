@@ -2,8 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../links.dart';
-import '../shop.dart';
+import '../device/links.dart';
+import '../state/shop.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../theme/art/cart_mark.dart';
