@@ -1,0 +1,174 @@
+{
+  "settings": {
+    "shopName": "AnkitMart",
+    "upiVpa": "ankitmart@example",
+    "codEnabled": true,
+    "upiEnabled": true,
+    "expressEnabled": true,
+    "minOrderValue": 9900,
+    "deliveryFee": 2000,
+    "expressFee": 3000,
+    "storeOpen": true
+  },
+  "pincodes": [
+    { "code": "400001", "area": "Fort", "pin": { "lat": 18.9322, "lng": 72.8347 } },
+    { "code": "400005", "area": "Colaba", "pin": { "lat": 18.9067, "lng": 72.8147 } }
+  ],
+  "slots": [
+    { "label": "7–9 AM", "startTime": "07:00" },
+    { "label": "12–2 PM", "startTime": "12:00" },
+    { "label": "5–7 PM", "startTime": "17:00" },
+    { "label": "8–10 PM", "startTime": "20:00" }
+  ],
+  "banners": ["groceries", "pantry", "snacks"],
+  "categories": [
+    {
+      "name": "Fruits & Vegetables",
+      "products": [
+        { "name": "Fresh Tomatoes", "sizes": { "500 g": [30, 24, 40], "1 kg": [58, 45, 25] } },
+        { "name": "Onions", "sizes": { "1 kg": [38, 38, 50], "2 kg": [72, 72, 20] } },
+        { "name": "Potatoes", "sizes": { "1 kg": [32, 32, 60], "3 kg": [90, 90, 15] } },
+        { "name": "Bananas", "sizes": { "6 pcs": [50, 42, 30], "12 pcs": [98, 80, 12] } },
+        { "name": "Shimla Apples", "sizes": { "4 pcs": [139, 139, 18] } },
+        { "name": "Green Chillies", "sizes": { "100 g": [12, 12, 35] } },
+        { "name": "Coriander Leaves", "sizes": { "1 bunch": [20, 15, 25] } },
+        { "name": "Ginger", "sizes": { "250 g": [34, 34, 20] } },
+        { "name": "Garlic", "sizes": { "250 g": [60, 60, 22] } },
+        { "name": "Carrots", "sizes": { "500 g": [35, 29, 18] } },
+        { "name": "Cucumber", "sizes": { "500 g": [25, 25, 16] } },
+        { "name": "Lady Finger", "sizes": { "500 g": [34, 34, 14] } },
+        { "name": "Lemons", "sizes": { "6 pcs": [30, 25, 30] } },
+        { "name": "Alphonso Mangoes", "sizes": { "6 pcs": [499, 499, 8] }, "pincodes": ["400005"] },
+        { "name": "Seasonal Strawberries", "sizes": { "200 g": [99, 99, 10] }, "hidden": true }
+      ]
+    },
+    {
+      "name": "Dairy & Bread",
+      "products": [
+        { "name": "Toned Milk", "sizes": { "500 ml": [28, 28, 80], "1 L": [56, 54, 40] } },
+        { "name": "Full Cream Milk", "sizes": { "500 ml": [34, 34, 50] } },
+        { "name": "Fresh Paneer", "sizes": { "200 g": [85, 85, 15], "500 g": [205, 205, 6] } },
+        { "name": "Curd", "sizes": { "400 g": [40, 36, 0] } },
+        { "name": "Salted Butter", "sizes": { "100 g": [56, 56, 25], "500 g": [270, 270, 8] } },
+        { "name": "Cheese Slices", "sizes": { "200 g": [135, 135, 12] } },
+        { "name": "Brown Bread", "sizes": { "400 g": [50, 45, 3] } },
+        { "name": "White Bread", "sizes": { "400 g": [38, 38, 20] } },
+        { "name": "Farm Eggs", "sizes": { "6 pcs": [42, 42, 30], "12 pcs": [82, 82, 15] } },
+        { "name": "Buttermilk", "sizes": { "500 ml": [25, 22, 20] } },
+        { "name": "Desi Ghee", "sizes": { "500 ml": [310, 310, 10], "1 L": [599, 599, 5] } },
+        { "name": "Pav Buns", "sizes": { "6 pcs": [28, 28, 18] } }
+      ]
+    },
+    {
+      "name": "Staples",
+      "products": [
+        {
+          "name": "Basmati Rice",
+          "sizes": { "1 kg": [150, 120, 30], "5 kg": [700, 599, 8], "10 kg": [1350, 1149, 3] },
+          "off": ["10 kg"]
+        },
+        { "name": "Sona Masoori Rice", "sizes": { "5 kg": [365, 365, 12] } },
+        { "name": "Whole Wheat Atta", "sizes": { "5 kg": [245, 245, 20], "10 kg": [469, 469, 6] } },
+        { "name": "Toor Dal", "sizes": { "1 kg": [180, 159, 25] } },
+        { "name": "Moong Dal", "sizes": { "1 kg": [139, 139, 18] } },
+        { "name": "Chana Dal", "sizes": { "1 kg": [95, 95, 22] } },
+        { "name": "Masoor Dal", "sizes": { "1 kg": [130, 112, 16] } },
+        { "name": "Rajma", "sizes": { "500 g": [85, 85, 14] } },
+        { "name": "Kabuli Chana", "sizes": { "500 g": [78, 78, 15] } },
+        { "name": "Poha", "sizes": { "500 g": [50, 42, 20] } },
+        { "name": "Sooji Rava", "sizes": { "500 g": [35, 35, 18] } },
+        { "name": "Besan", "sizes": { "500 g": [56, 56, 16] } },
+        { "name": "Sugar", "sizes": { "1 kg": [50, 46, 40], "5 kg": [245, 225, 10] } },
+        { "name": "Iodised Salt", "sizes": { "1 kg": [25, 25, 50] } }
+      ]
+    },
+    {
+      "name": "Oils & Masalas",
+      "products": [
+        { "name": "Sunflower Oil", "sizes": { "1 L": [142, 142, 18], "5 L": [685, 685, 4] } },
+        { "name": "Mustard Oil", "sizes": { "1 L": [180, 158, 14] } },
+        { "name": "Groundnut Oil", "sizes": { "1 L": [189, 189, 10] } },
+        { "name": "Turmeric Powder", "sizes": { "100 g": [30, 30, 30], "200 g": [58, 58, 15] } },
+        { "name": "Red Chilli Powder", "sizes": { "100 g": [45, 39, 28] } },
+        { "name": "Coriander Powder", "sizes": { "100 g": [28, 28, 25] } },
+        { "name": "Garam Masala", "sizes": { "100 g": [76, 76, 20] } },
+        { "name": "Cumin Seeds", "sizes": { "100 g": [70, 62, 22] } },
+        { "name": "Mustard Seeds", "sizes": { "100 g": [22, 22, 25] } },
+        { "name": "Kitchen King Masala", "sizes": { "100 g": [72, 72, 15] } },
+        { "name": "Tea Masala", "sizes": { "50 g": [60, 55, 12] } },
+        { "name": "Hing", "sizes": { "50 g": [88, 88, 10] } }
+      ]
+    },
+    {
+      "name": "Snacks",
+      "products": [
+        { "name": "Salted Potato Chips", "sizes": { "52 g": [20, 20, 50], "150 g": [55, 55, 20] } },
+        { "name": "Masala Potato Chips", "sizes": { "52 g": [20, 20, 45] } },
+        { "name": "Marie Biscuits", "sizes": { "250 g": [30, 30, 40] } },
+        { "name": "Glucose Biscuits", "sizes": { "250 g": [27, 27, 45] } },
+        { "name": "Cream Biscuits", "sizes": { "120 g": [30, 28, 35] } },
+        { "name": "Aloo Bhujia", "sizes": { "200 g": [50, 50, 30], "400 g": [95, 95, 12] } },
+        { "name": "Moong Dal Namkeen", "sizes": { "200 g": [45, 45, 25] } },
+        { "name": "Roasted Peanuts", "sizes": { "200 g": [60, 52, 18] } },
+        { "name": "Instant Noodles", "sizes": { "70 g": [14, 14, 60], "4 pack": [52, 52, 20] } },
+        { "name": "Cornflakes", "sizes": { "475 g": [185, 185, 10] } },
+        { "name": "Rolled Oats", "sizes": { "1 kg": [199, 175, 12] } },
+        { "name": "Dark Chocolate", "sizes": { "100 g": [110, 110, 15] } },
+        { "name": "Peanut Butter", "sizes": { "340 g": [189, 189, 8] } },
+        { "name": "Mixed Fruit Jam", "sizes": { "500 g": [160, 145, 10] } }
+      ]
+    },
+    {
+      "name": "Beverages",
+      "products": [
+        {
+          "name": "Masala Chai Tea",
+          "sizes": { "250 g": [125, 125, 22], "500 g": [239, 239, 10] }
+        },
+        { "name": "Green Tea", "sizes": { "25 bags": [155, 155, 14] } },
+        { "name": "Instant Coffee", "sizes": { "100 g": [320, 289, 10] } },
+        { "name": "Filter Coffee", "sizes": { "200 g": [165, 165, 12] }, "pincodes": ["400001"] },
+        { "name": "Mango Drink", "sizes": { "600 ml": [38, 38, 30] } },
+        { "name": "Orange Juice", "sizes": { "1 L": [120, 105, 15] } },
+        { "name": "Cola", "sizes": { "750 ml": [40, 40, 35], "2 L": [90, 90, 15] } },
+        { "name": "Lemon Soda", "sizes": { "600 ml": [33, 33, 25] } },
+        { "name": "Mineral Water", "sizes": { "1 L": [20, 20, 60] } },
+        { "name": "Coconut Water", "sizes": { "200 ml": [45, 45, 20] } },
+        { "name": "Rose Sharbat", "sizes": { "750 ml": [155, 155, 8] } },
+        { "name": "Malt Health Drink", "sizes": { "500 g": [290, 265, 10] } }
+      ]
+    },
+    {
+      "name": "Personal Care",
+      "products": [
+        { "name": "Bathing Soap", "sizes": { "4 x 100 g": [140, 140, 20] } },
+        { "name": "Shampoo", "sizes": { "180 ml": [145, 145, 15], "340 ml": [259, 259, 8] } },
+        { "name": "Toothpaste", "sizes": { "150 g": [110, 99, 25] } },
+        { "name": "Toothbrush", "sizes": { "2 pcs": [70, 70, 20] } },
+        { "name": "Coconut Hair Oil", "sizes": { "250 ml": [108, 108, 18] } },
+        { "name": "Hand Wash", "sizes": { "200 ml": [99, 89, 20] } },
+        { "name": "Face Wash", "sizes": { "100 ml": [159, 159, 12] } },
+        { "name": "Talcum Powder", "sizes": { "300 g": [189, 189, 10] } },
+        { "name": "Shaving Cream", "sizes": { "70 g": [85, 78, 12] } },
+        { "name": "Sanitary Pads", "sizes": { "15 pcs": [169, 169, 14] } },
+        { "name": "Body Lotion", "sizes": { "400 ml": [315, 315, 8] } }
+      ]
+    },
+    {
+      "name": "Household",
+      "products": [
+        { "name": "Dishwash Liquid", "sizes": { "500 ml": [110, 99, 25] } },
+        { "name": "Dishwash Bar", "sizes": { "3 x 200 g": [54, 54, 30] } },
+        { "name": "Detergent Powder", "sizes": { "1 kg": [118, 118, 30], "4 kg": [455, 455, 8] } },
+        { "name": "Floor Cleaner", "sizes": { "1 L": [190, 169, 15] } },
+        { "name": "Toilet Cleaner", "sizes": { "500 ml": [89, 89, 18] } },
+        { "name": "Glass Cleaner", "sizes": { "500 ml": [99, 99, 12] } },
+        { "name": "Garbage Bags", "sizes": { "30 pcs": [120, 105, 20] } },
+        { "name": "Aluminium Foil", "sizes": { "9 m": [89, 89, 15] } },
+        { "name": "Kitchen Towels", "sizes": { "2 rolls": [135, 135, 12] } },
+        { "name": "Mosquito Coils", "sizes": { "10 pcs": [45, 42, 20] } },
+        { "name": "Matchboxes", "sizes": { "10 boxes": [20, 20, 40] } }
+      ]
+    }
+  ]
+}

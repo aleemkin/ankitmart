@@ -1,7 +1,6 @@
 packages:
   - apps/api
   - apps/web
-  - seed
 
 # Which packages may run install scripts. argon2 ships prebuilt binaries and the Firebase ones
 # only run optional helper scripts; esbuild and workerd (used by wrangler) check their binaries.
@@ -16,8 +15,6 @@ allowBuilds:
 catalog:
   "@biomejs/biome": 2.6.11
   "@types/node": 26.6.12
-  mongoose: 9.13.6
-  sharp: 0.35.6
   typescript: 7.1.2
   vitest: 5.1.2
   zod: 4.6.7

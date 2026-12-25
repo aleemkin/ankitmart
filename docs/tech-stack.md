@@ -100,7 +100,7 @@ ankitmart/
 ├── docs/             requirements, tech stack and deployment
 ├── docker-compose.yml    MongoDB (single-node replica set) and MinIO for development
 ├── biome.json
-└── pnpm-workspace.yaml   api, web and seed; Flutter sits alongside
+└── pnpm-workspace.yaml   api and web; Flutter sits alongside
 ```
 
 - **One source of truth:** the zod schemas in `shared/` drive everything:

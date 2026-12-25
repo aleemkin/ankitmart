@@ -8,24 +8,27 @@ The grocery shop at [ankitmart.in](https://ankitmart.in): a website, an admin pa
 
 ## Getting started
 
-You need Node 26 (`nvm use`), pnpm (`npm install -g pnpm`), Docker, and Java (for the Firebase Auth emulator).
+You need Node 26, pnpm (`npm install -g pnpm`), Docker, and Java (for the Firebase Auth emulator).
 
 ```sh
 pnpm install
 pnpm db:up        # MongoDB and MinIO (image storage) in Docker
-pnpm db:seed      # a sample shop: 100 products, pincodes 400001 and 400005, slots, banners
 pnpm dev          # the API on http://localhost:4000 and the website on http://localhost:5173
+```
+
+The shop starts empty. In another terminal, create the admin account, then add a sample shop: 100 products, pincodes 400001 and 400005, delivery slots and banners.
+
+```sh
+export ADMIN_USERNAME=ankit ADMIN_PASSWORD='a long password'
+pnpm admin:set
+pnpm db:seed
 ```
 
 Every setting has a working default for development. To change one, copy `apps/api/.env.example` to `apps/api/.env`, or `apps/web/.env.example` to `apps/web/.env.local`.
 
 **Phone login in development** uses the Firebase Auth emulator, so no real SMS is sent and nothing needs setting up: run `pnpm emulators` in its own terminal, then log in with any Indian mobile number. The emulator prints the 6-digit code in its terminal. (Setting a real Firebase project in the `.env` files turns this off.)
 
-**The admin panel** is at http://localhost:5173/admin. Create the admin account first (run it again to change the password; that logs the admin out everywhere):
-
-```sh
-ADMIN_USERNAME=ankit ADMIN_PASSWORD='a long password' pnpm admin:set
-```
+**The admin panel** is at http://localhost:5173/admin. To change the password, run `pnpm admin:set` again with the new one; that logs the admin out everywhere.
 
 **The Android app** needs [Flutter](https://docs.flutter.dev/get-started/install) and an Android phone or emulator. With the API running (and `pnpm emulators` for phone login), connect the phone to this computer's ports, then start the app:
 
@@ -48,7 +51,7 @@ Admin mode is in the app under Account → Shop admin login, with the same login
 | `pnpm gen:dart` | Rewrites the Android app's API client from `openapi.json` (needs Docker and Flutter). Run it after `pnpm gen:openapi`. |
 | `flutter analyze` / `flutter test` | The Android app's checks. Run them in `apps/mobile`. |
 | `pnpm db:up` / `pnpm db:down` | Starts or stops MongoDB and MinIO. Data is kept in Docker volumes. To browse the images, open http://localhost:9001 (user `ankitmart`, password `ankitmart-dev`). |
-| `pnpm db:seed` | Adds the sample shop to an empty database. `pnpm db:seed --fresh` empties the development database first; `--banners` or `--photos` replace only the banners or the product and category photos. The seed lives in `seed/`: the product list is `seed/catalog.ts`, the demo banners are in `seed/banners/`, and the photos come from Wikimedia Commons (downloaded once into `seed/.cache/photos`, with `CREDITS.md`). |
+| `pnpm db:seed` | Adds the sample shop to an empty one, through the running API. The products are in `seed/shop.json` and their pictures in `seed/photos/`. To start again from nothing, `docker compose down -v` deletes the whole development database and its images; then run `pnpm db:up`, `pnpm admin:set` and `pnpm db:seed`. |
 | `pnpm admin:set` | Creates the admin account or changes its password (see above) |
 | `pnpm emulators` | The Firebase Auth emulator, for phone login without SMS |
 
@@ -61,7 +64,7 @@ apps/api/    the API: one folder per topic in src/modules (routes, service, mode
 apps/web/    the website and the admin panel
 apps/mobile/ the Android app: the shop and admin mode
 shared/      zod schemas, types and money helpers used by both: import them from "#shared"
-seed/        the sample shop for development (pnpm db:seed)
+seed/        the sample shop for development: a data file, pictures and one script that sends them to the API
 deploy/      the live API: MongoDB, MinIO, the API and the Cloudflare Tunnel in Docker Compose
 docs/        requirements, tech stack and deployment
 ```
