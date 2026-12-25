@@ -7,7 +7,11 @@ abstract final class Env {
   /// Set to true once android/app/google-services.json is there.
   static const firebase = bool.fromEnvironment('FIREBASE');
 
-  static const website = 'https://ankitmart.in';
+  /// Test builds can name another one, such as the temporary copy (deploy/preview.sh).
+  static const website = String.fromEnvironment(
+    'WEBSITE_URL',
+    defaultValue: 'https://ankitmart.in',
+  );
 
   /// Names the app to OpenStreetMap's tile servers, as their usage policy asks.
   static const appId = 'com.ankitmart.app';

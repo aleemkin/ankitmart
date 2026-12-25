@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -6,9 +9,12 @@ import '../../core/format.dart';
 import '../../core/login.dart';
 import '../../core/native.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/floating_nav_bar.dart';
 import '../../core/widgets/feedback.dart';
 import '../../core/widgets/scoped.dart';
 import '../../core/widgets/states.dart';
+import '../../go.dart';
+import 'website_page.dart';
 import 'deliveries/action_sheet.dart';
 import 'deliveries/confirm_sheet.dart';
 import 'deliveries/deliveries_controller.dart';
@@ -18,8 +24,31 @@ import 'deliveries/order_text.dart';
 import 'tracking/delivery_tracker.dart';
 import 'tracking/sharing_panel.dart';
 
-/// Admin mode: today's deliveries as a list or a map, and sharing the position while delivering.
-/// Everything else the admin does is on the website.
+enum AdminTab {
+  deliveries(
+    "Today's deliveries",
+    'Deliveries',
+    CupertinoIcons.cube_box,
+    CupertinoIcons.cube_box_fill,
+  ),
+  map('Delivery map', 'Map', CupertinoIcons.map, CupertinoIcons.map_fill),
+  done('Done today', 'Done', CupertinoIcons.checkmark_circle, CupertinoIcons.checkmark_circle_fill),
+
+  /// Not a page here: it opens the website's admin panel over this one.
+  website('Admin website', 'Admin website', CupertinoIcons.globe, CupertinoIcons.globe);
+
+  const AdminTab(this.title, this.label, this.icon, this.selectedIcon);
+  final String title, label;
+  final IconData icon, selectedIcon;
+}
+
+final _tabs = [
+  for (final tab in AdminTab.values)
+    NavTab(key: ValueKey(tab), label: tab.label, icon: NavTab.icons(tab.icon, tab.selectedIcon)),
+];
+
+/// Admin mode, in tabs: today's deliveries, the same on a map, and what's done.
+/// The last button opens the website, for everything else the admin does. The position is shared while delivering, whichever tab is open.
 class AdminHome extends StatefulWidget {
   const AdminHome({super.key});
 
@@ -30,12 +59,14 @@ class AdminHome extends StatefulWidget {
 class _AdminHomeState extends State<AdminHome> {
   late final Worker _session;
   bool _loggingOut = false;
+  AdminTab _tab = AdminTab.deliveries;
 
   @override
   void initState() {
     super.initState();
     _session = ever(adminApi.session.loggedIn, (loggedIn) {
       if (loggedIn) return;
+      unawaited(forgetWebsite());
       // app.dart shows the shop again. Pages still open on top of it are the admin's.
       Get.until((route) => route.isFirst);
       if (!_loggingOut) showMessage('Your admin login has ended. Please log in again.');
@@ -48,9 +79,19 @@ class _AdminHomeState extends State<AdminHome> {
     super.dispose();
   }
 
+  void _open(int chosen) {
+    final tab = AdminTab.values[chosen];
+    if (tab == AdminTab.website) {
+      unawaited(Go.adminWebsite());
+    } else {
+      setState(() => _tab = tab);
+    }
+  }
+
   Future<void> _logout() => showActionSheet(
     context,
     ConfirmSheet(
+      icon: Icons.logout_rounded,
       title: 'Log out of admin mode?',
       message: DeliveryTracker.to.isActive
           ? 'This phone stops sharing your location, and the app shows the shop again.'
@@ -75,91 +116,74 @@ class _AdminHomeState extends State<AdminHome> {
       child: Scoped<DeliveriesController>(
         create: DeliveriesController.new,
         builder: (context, controller) => Scaffold(
+          extendBody: true,
           appBar: AppBar(
-            title: const Text("Today's deliveries"),
-            actions: [
-              IconButton(
-                tooltip: 'Log out',
-                onPressed: _logout,
-                icon: const Icon(Icons.logout_rounded),
-              ),
-              const SizedBox(width: 4),
-            ],
-          ),
-          body: SafeArea(
-            top: false,
-            child: Column(
+            toolbarHeight: 60,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Summary(controller),
-                const SharingPanel(),
-                Expanded(
-                  child: Obx(
-                    () => controller.showMap.value
-                        ? ResourceView(
-                            resource: controller.open,
-                            refresh: false,
-                            builder: (_, _) => DeliveriesMap(controller: controller),
-                          )
-                        : DeliveriesList(controller: controller),
+                Text(_tab.title),
+                Text(
+                  formatDay(indiaToday()),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0,
+                    color: context.colors.ink2,
                   ),
                 ),
               ],
             ),
+            actions: [
+              IconButton(
+                tooltip: 'Log out',
+                onPressed: _logout,
+                icon: Icon(Icons.logout_rounded, size: 22, color: context.colors.ink2),
+              ),
+              const SizedBox(width: 4),
+            ],
           ),
+          body: Column(
+            children: [
+              _Stale(controller),
+              SharingPanel(onlyWhileActive: _tab != AdminTab.deliveries),
+              Expanded(
+                child: switch (_tab) {
+                  AdminTab.deliveries => DeliveriesList(controller: controller),
+                  AdminTab.map => ResourceView(
+                    resource: controller.open,
+                    refresh: false,
+                    builder: (_, _) => DeliveriesMap(controller: controller),
+                  ),
+                  AdminTab.done => DoneList(controller: controller),
+                  AdminTab.website => const SizedBox.shrink(), // never the open tab
+                },
+              ),
+            ],
+          ),
+          bottomNavigationBar: FloatingNavBar(tabs: _tabs, current: _tab.index, onSelected: _open),
         ),
       ),
     ),
   );
 }
 
-/// The day in one line, and the switch between the list and the map.
-class _Summary extends StatelessWidget {
-  const _Summary(this.controller);
+/// Said above the old orders when the new ones couldn't be loaded.
+class _Stale extends StatelessWidget {
+  const _Stale(this.controller);
   final DeliveriesController controller;
 
   @override
-  Widget build(BuildContext context) => Obx(() {
-    final c = context.colors;
-    final orders = controller.open.data.value;
-    final stale = orders != null && controller.open.problem.value != null;
-    final cash = (orders ?? const [])
-        .where(toCollect)
-        .fold(0, (sum, order) => sum + order.amounts.total);
-    final map = controller.showMap.value;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
-      child: Row(
-        spacing: 8,
-        children: [
-          Expanded(
-            child: Text(
-              stale
-                  ? "Couldn't refresh. This list may be out of date."
-                  : [
-                      formatDay(indiaToday()),
-                      if (orders != null) plural(orders.length, 'open order'),
-                      if (cash > 0) '${formatPaise(cash)} to collect',
-                    ].join(' · '),
-              style: TextStyle(color: stale ? c.danger : c.ink2, height: 1.35),
+  Widget build(BuildContext context) => Obx(
+    () => controller.open.data.value != null && controller.open.problem.value != null
+        ? const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Notice(
+              tone: NoticeTone.warning,
+              icon: Icons.cloud_off_rounded,
+              message: "Couldn't refresh. This may be out of date.",
             ),
-          ),
-          SegmentedButton<bool>(
-            showSelectedIcon: false,
-            style: SegmentedButton.styleFrom(
-              backgroundColor: c.card,
-              side: BorderSide(color: c.border),
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(48, 44),
-            ),
-            segments: const [
-              ButtonSegment(value: false, icon: Icon(Icons.view_agenda_outlined), tooltip: 'List'),
-              ButtonSegment(value: true, icon: Icon(Icons.map_outlined), tooltip: 'Map'),
-            ],
-            selected: {map},
-            onSelectionChanged: (choice) => controller.showMap.value = choice.first,
-          ),
-        ],
-      ),
-    );
-  });
+          )
+        : const SizedBox.shrink(),
+  );
 }

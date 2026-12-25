@@ -23,6 +23,10 @@ String _indiaDate(DateTime time) => DateFormat('yyyy-MM-dd').format(toIndia(time
 bool toCollect(AdminOrder order) =>
     order.payment.status == PaymentStatus.pending || order.payment.status == PaymentStatus.rejected;
 
+/// What these orders cost together, in paise.
+int totalOf(Iterable<AdminOrder> orders) =>
+    orders.fold(0, (sum, order) => sum + order.amounts.total);
+
 /// A UTR the admin still has to check. Money that was sent back has nothing left to check.
 bool toCheck(AdminOrder order) =>
     order.payment.status == PaymentStatus.submitted &&
@@ -104,7 +108,7 @@ String? collectHint(AdminOrder order) {
     return "The customer hasn't sent a UTR yet. If they don't, collect $total when you deliver, "
         'or cancel the order.';
   }
-  return toCollect(order) ? 'Collect $total when you deliver.' : null;
+  return null; // the payment's few words say it already
 }
 
 /// The shop never has the customer's UPI ID, so this is how to find where a refund goes.

@@ -77,7 +77,6 @@ class DeliveriesController extends GetxController with Watches, KeepsFresh {
 
   final here = Rxn<LatLng>();
   final access = Rxn<LocationAccess>();
-  final showMap = false.obs;
 
   /// Where the list was last sorted from. It follows only bigger moves, so that orders don't
   /// swap places under the admin's finger.

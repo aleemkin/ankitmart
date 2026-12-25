@@ -1,6 +1,7 @@
 import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/info_row.dart';
 import '../../../core/format.dart';
 import '../../../core/labels.dart';
 import '../../../core/theme/app_colors.dart';
@@ -75,35 +76,35 @@ class CustomerPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final customer = order.customer;
     final address = order.address;
-    final phone = customer.phone.isEmpty ? '' : formatPhone(customer.phone);
-    final deliverTo = [
-      address.name,
-      if (address.phone.isNotEmpty) formatPhone(address.phone),
-    ].join(' · ');
     return Panel(
-      title: 'Customer',
+      title: 'Deliver to',
       children: [
-        Text(
-          [
-            customer.name.isEmpty ? 'No name given' : customer.name,
-            if (phone.isNotEmpty) phone,
-          ].join('\n'),
-          style: const TextStyle(fontWeight: FontWeight.w600, height: 1.4),
-        ),
         if (customer.id == null)
           const Text(
             'This customer deleted their account, so their name, phone and address were removed.',
           )
         else ...[
-          Text('Deliver to $deliverTo', style: const TextStyle(height: 1.4)),
-          SelectableText(
-            formatAddress(
+          InfoRow(
+            icon: Icons.location_on_rounded,
+            title: formatAddress(
               line1: address.line1,
               landmark: address.landmark,
               pincode: address.pincode,
             ),
-            style: const TextStyle(height: 1.4),
           ),
+          InfoRow(
+            icon: Icons.person_rounded,
+            title: address.name,
+            detail: address.phone.isEmpty ? null : formatPhone(address.phone),
+          ),
+          // Someone else than the person who gets it.
+          if (customer.phone != address.phone)
+            InfoRow(
+              icon: Icons.shopping_bag_rounded,
+              title:
+                  'Ordered by ${customer.name.isEmpty ? 'a customer without a name' : customer.name}',
+              detail: customer.phone.isEmpty ? null : formatPhone(customer.phone),
+            ),
           if (ContactButtons.hasAny(address)) ContactButtons(address),
         ],
       ],
@@ -120,7 +121,7 @@ class ItemsPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final amounts = order.amounts;
     return Panel(
-      title: 'Items (${unitCount(order)})',
+      title: plural(unitCount(order), 'item'),
       children: [
         for (final item in order.items) _Item(item),
         const Divider(height: 12),
@@ -146,35 +147,31 @@ class _Item extends StatelessWidget {
     return Row(
       spacing: 12,
       children: [
+        // How many comes first: it's what matters while packing.
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 38),
+          child: Text(
+            '${item.qty} ×',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          ),
+        ),
         Container(
-          width: 52,
-          height: 52,
+          width: 44,
+          height: 44,
           padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(10)),
           child: NetImage(item.image),
         ),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-              Text(item.variantLabel, style: TextStyle(fontSize: 13, color: c.ink3)),
+              Text(item.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(item.variantLabel, style: TextStyle(fontSize: 13, color: c.ink2)),
             ],
           ),
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              '× ${item.qty}',
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-            ),
-            Text(
-              formatPaise(item.price * item.qty),
-              style: TextStyle(fontSize: 13, color: c.ink3, fontFeatures: tabular),
-            ),
-          ],
-        ),
+        Text(formatPaise(item.price * item.qty), style: const TextStyle(fontFeatures: tabular)),
       ],
     );
   }
@@ -193,12 +190,20 @@ class HistoryPanel extends StatelessWidget {
     final steps = cancelled
         ? [...orderSteps.where(at.containsKey), OrderStatus.cancelled]
         : orderSteps;
-    return Panel(
-      title: 'Status',
-      children: [
-        for (final (index, step) in steps.indexed)
-          _Step(step, at: at[step], reached: cancelled || index <= current),
-      ],
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        shape: const Border(),
+        title: Text('Times of each step', style: Theme.of(context).textTheme.titleMedium),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [
+          for (final (index, step) in steps.indexed)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: _Step(step, at: at[step], reached: cancelled || index <= current),
+            ),
+        ],
+      ),
     );
   }
 }

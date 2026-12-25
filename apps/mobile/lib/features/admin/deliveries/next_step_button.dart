@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/order_look.dart';
 import '../../../core/labels.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
@@ -55,17 +56,17 @@ class _NextStepButtonState extends State<NextStepButton> {
     final step = switch (widget.order.status) {
       OrderStatus.placed => (
         'Confirm order',
-        Icons.thumb_up_alt_outlined,
+        statusIcon(OrderStatus.confirmed),
         AdminStatusBodyStatusEnum.confirmed,
       ),
       OrderStatus.confirmed => (
         'Mark packed',
-        Icons.inventory_2_outlined,
+        statusIcon(OrderStatus.packed),
         AdminStatusBodyStatusEnum.packed,
       ),
       OrderStatus.packed => (
         'Out for delivery',
-        Icons.delivery_dining_rounded,
+        statusIcon(OrderStatus.outForDelivery),
         AdminStatusBodyStatusEnum.outForDelivery,
       ),
       _ => null,
@@ -79,7 +80,7 @@ class _NextStepButtonState extends State<NextStepButton> {
         onPressed: waiting
             ? null
             : () => showActionSheet(context, DeliverSheet(order: widget.order)),
-        icon: const Icon(Icons.check_circle_outline_rounded, size: 20),
+        icon: Icon(statusIcon(OrderStatus.delivered), size: 20),
         label: const Text('Mark delivered'),
       );
     }

@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../../../core/api.dart';
 import '../../../core/login.dart';
+import '../../../core/theme/admin_theme.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/states.dart';
@@ -70,17 +71,21 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(),
+  Widget build(BuildContext context) => Theme(
+    // Already the look of admin mode, although the shop is still behind it.
+    data: adminTheme,
+    child: Builder(builder: _page),
+  );
+
+  Widget _page(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Shop admin')),
     body: SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+        padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
         child: AutofillGroup(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Align(alignment: Alignment.centerLeft, child: BrandMark(size: 24)),
-              const SizedBox(height: 28),
               Text('Log in to admin mode', style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 6),
               Text(

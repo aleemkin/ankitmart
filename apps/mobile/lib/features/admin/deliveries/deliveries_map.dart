@@ -115,7 +115,7 @@ class _DeliveriesMapState extends State<DeliveriesMap> {
                         ),
                     ],
                   ),
-                  const _Credit(),
+                  _Credit(above: selected.isEmpty ? MediaQuery.paddingOf(context).bottom : 0),
                 ],
               ),
               Positioned(
@@ -154,15 +154,19 @@ class _DeliveriesMapState extends State<DeliveriesMap> {
         ),
         if (selected.isNotEmpty)
           ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.42),
+            constraints: BoxConstraints(
+              maxHeight:
+                  MediaQuery.sizeOf(context).height * 0.42 + MediaQuery.paddingOf(context).bottom,
+            ),
             child: ListView.separated(
               shrinkWrap: true,
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + MediaQuery.paddingOf(context).bottom),
               itemCount: selected.length,
               separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (_, index) => DeliveryCard(
                 key: ValueKey(selected[index].id),
                 order: selected[index],
+                number: orders.indexOf(selected[index]) + 1,
                 metres: metresTo(selected[index], here),
               ),
             ),
@@ -210,22 +214,28 @@ class _Label extends StatelessWidget {
 
 /// OpenStreetMap asks for this on every map.
 class _Credit extends StatelessWidget {
-  const _Credit();
+  const _Credit({required this.above});
+
+  /// What covers the map's bottom edge.
+  final double above;
 
   @override
   Widget build(BuildContext context) => Align(
     alignment: Alignment.bottomRight,
-    child: InkWell(
-      onTap: () => openLink(
-        Uri.parse('https://www.openstreetmap.org/copyright'),
-        failed: "Couldn't open openstreetmap.org",
-      ),
-      child: Container(
-        color: context.colors.card.withValues(alpha: 0.85),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-        child: Text(
-          '© OpenStreetMap contributors',
-          style: TextStyle(fontSize: 11, color: context.colors.ink2),
+    child: Padding(
+      padding: EdgeInsets.only(bottom: above),
+      child: InkWell(
+        onTap: () => openLink(
+          Uri.parse('https://www.openstreetmap.org/copyright'),
+          failed: "Couldn't open openstreetmap.org",
+        ),
+        child: Container(
+          color: context.colors.card.withValues(alpha: 0.85),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+          child: Text(
+            '© OpenStreetMap contributors',
+            style: TextStyle(fontSize: 11, color: context.colors.ink2),
+          ),
         ),
       ),
     ),

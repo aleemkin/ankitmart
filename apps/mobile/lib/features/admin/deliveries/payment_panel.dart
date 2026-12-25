@@ -10,6 +10,7 @@ import 'confirm_sheet.dart';
 import 'deliver_sheet.dart';
 import 'order_actions.dart';
 import 'order_details.dart';
+import 'order_parts.dart';
 import 'order_text.dart';
 
 /// How the order is paid, and checking a UPI payment against the bank account.
@@ -24,14 +25,9 @@ class PaymentPanel extends StatelessWidget {
     final toRecord =
         payment.status == PaymentStatus.rejected && order.status == OrderStatus.delivered;
     return Panel(
-      title: 'Payment',
+      title: paymentMethodLabel(payment.method),
       children: [
-        DetailRow('Method', paymentMethodLabel(payment.method)),
-        DetailRow(
-          'Status',
-          toCheck(order) ? 'Waiting for you to check' : paymentStatusText(order.status, payment),
-        ),
-        if (payment.utr != null) DetailRow('UTR', payment.utr!),
+        PayLine(order),
         if (hint != null) Text(hint, style: const TextStyle(height: 1.4)),
         if (toCheck(order)) _Check(order),
         if (toRecord) _Collect(order),

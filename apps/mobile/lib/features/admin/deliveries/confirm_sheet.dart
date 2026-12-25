@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/ask_sheet.dart';
 import '../../../core/widgets/common.dart';
 import 'action_sheet.dart';
 
@@ -7,6 +8,7 @@ import 'action_sheet.dart';
 class ConfirmSheet extends StatefulWidget {
   const ConfirmSheet({
     super.key,
+    this.icon = Icons.help_rounded,
     required this.title,
     required this.message,
     required this.confirm,
@@ -18,6 +20,7 @@ class ConfirmSheet extends StatefulWidget {
     this.required = false,
   });
 
+  final IconData icon;
   final String title, message, confirm;
 
   /// The button that changes nothing.
@@ -49,6 +52,8 @@ class _ConfirmSheetState extends State<ConfirmSheet> {
 
   @override
   Widget build(BuildContext context) => ActionSheet(
+    icon: widget.icon,
+    danger: widget.danger,
     title: widget.title,
     message: widget.message,
     builder: (context, busy, run) => [
@@ -72,10 +77,7 @@ class _ConfirmSheetState extends State<ConfirmSheet> {
               : () => run(() => widget.onConfirm(_text.text.trim())),
         ),
       ),
-      OutlinedButton(
-        onPressed: busy ? null : () => Navigator.of(context).pop(),
-        child: Text(widget.keep),
-      ),
+      KeepButton(widget.keep, enabled: !busy),
     ],
   );
 }

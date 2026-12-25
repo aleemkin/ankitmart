@@ -2,13 +2,16 @@ import 'package:ankitmart_api/ankitmart_api.dart' hide LatLng;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/states.dart';
 import '../tracking/location_source.dart';
 import 'deliveries_controller.dart';
 import 'delivery_card.dart';
+import 'order_text.dart';
+import 'totals.dart';
 
-/// Today's deliveries as cards, and those already done below them.
+/// Today's deliveries as cards.
 class DeliveriesList extends StatelessWidget {
   const DeliveriesList({super.key, required this.controller});
   final DeliveriesController controller;
@@ -19,7 +22,6 @@ class DeliveriesList extends StatelessWidget {
     skeleton: const _Loading(),
     builder: (context, _) => Obx(() {
       final orders = controller.orders;
-      final done = controller.done;
       final here = controller.here.value;
       final rows = <Widget>[
         if (orders.isEmpty)
@@ -34,30 +36,67 @@ class DeliveriesList extends StatelessWidget {
             ),
           )
         else ...[
+          Totals([
+            ('${orders.length}', 'To deliver'),
+            (formatPaise(totalOf(orders.where(toCollect))), 'To collect'),
+            ('${controller.done.length}', 'Done'),
+          ]),
           _SortLine(controller),
-          for (final order in orders)
-            DeliveryCard(key: ValueKey(order.id), order: order, metres: metresTo(order, here)),
-        ],
-        if (done.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Semantics(
-              header: true,
-              child: Text('Done (${done.length})', style: Theme.of(context).textTheme.titleLarge),
+          for (final (index, order) in orders.indexed)
+            DeliveryCard(
+              key: ValueKey(order.id),
+              order: order,
+              number: index + 1,
+              metres: metresTo(order, here),
             ),
-          ),
-          for (final order in done) DeliveryCard(key: ValueKey(order.id), order: order),
         ],
       ];
       return ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + MediaQuery.paddingOf(context).bottom),
         itemCount: rows.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, index) => rows[index],
       );
     }),
   );
+}
+
+/// What was delivered today, one line each.
+class DoneList extends StatelessWidget {
+  const DoneList({super.key, required this.controller});
+  final DeliveriesController controller;
+
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    final done = controller.done;
+    return RefreshIndicator(
+      onRefresh: controller.reload,
+      child: done.isEmpty
+          ? const EmptyState(
+              lottie: 'delivery',
+              title: 'Nothing delivered yet today',
+              message: 'Orders you mark as delivered show up here.',
+            )
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + MediaQuery.paddingOf(context).bottom),
+              itemCount: done.length + 1,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (_, index) => index == 0
+                  ? Totals([
+                      ('${done.length}', 'Delivered'),
+                      (
+                        formatPaise(
+                          totalOf(done.where((o) => o.payment.collectedVia == CollectedVia.cash)),
+                        ),
+                        'Cash collected',
+                      ),
+                    ])
+                  : DeliveryCard(key: ValueKey(done[index - 1].id), order: done[index - 1]),
+            ),
+    );
+  });
 }
 
 /// How the list is sorted, and how to sort it by distance when it isn't.
@@ -90,9 +129,9 @@ class _Loading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView.separated(
     physics: const NeverScrollableScrollPhysics(),
-    padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
     itemCount: 3,
-    separatorBuilder: (_, _) => const SizedBox(height: 12),
-    itemBuilder: (_, _) => const Skeleton(height: 230, radius: 18),
+    separatorBuilder: (_, _) => const SizedBox(height: 10),
+    itemBuilder: (_, _) => const Skeleton(height: 190, radius: 16),
   );
 }

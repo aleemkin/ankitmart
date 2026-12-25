@@ -22,7 +22,7 @@ class SharingPanel extends StatelessWidget {
     final note = tracker.note.value;
     if (onlyWhileActive && off && note == null) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
@@ -70,8 +70,8 @@ class _Status extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: state == Sharing.off ? c.border : background),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: background == c.card ? c.border : background),
       ),
       child: Row(
         spacing: 10,

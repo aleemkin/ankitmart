@@ -2,24 +2,29 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/api.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/ask_sheet.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/states.dart';
 
-/// Opens a sheet from the bottom that asks before doing something to an order.
-Future<void> showActionSheet(BuildContext context, Widget sheet) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  enableDrag: false, // dragging would close it while the action is being sent
-  showDragHandle: false,
-  builder: (_) => sheet,
-);
+/// Opens a sheet that asks before doing something to an order. It can't be dragged or tapped away,
+/// which would close it while the action is being sent.
+Future<void> showActionSheet(BuildContext context, Widget sheet) =>
+    openSheet<void>(sheet, context: context, closable: false);
 
 /// The frame of those sheets. While an action runs it can't be closed, as if that would stop it.
 /// It closes when the action is done; if that fails it stays open and says why.
 class ActionSheet extends StatefulWidget {
-  const ActionSheet({super.key, required this.title, this.message, required this.builder});
+  const ActionSheet({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.message,
+    this.danger = false,
+    required this.builder,
+  });
+
+  final IconData icon;
+  final bool danger;
 
   final String title;
   final String? message;
@@ -76,33 +81,19 @@ class _ActionSheetState extends State<ActionSheet> {
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
-    child: SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(widget.title, style: Theme.of(context).textTheme.titleLarge)),
-              IconButton(
-                tooltip: 'Close',
-                onPressed: _busy ? null : () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close_rounded),
-              ),
-            ],
+    child: AskSheet(
+      icon: widget.icon,
+      title: widget.title,
+      message: widget.message,
+      danger: widget.danger,
+      children: [
+        if (_problem != null)
+          Semantics(
+            liveRegion: true,
+            child: Notice(tone: NoticeTone.error, message: _problem),
           ),
-          if (widget.message != null)
-            Text(widget.message!, style: TextStyle(color: context.colors.ink2, height: 1.45)),
-          if (_problem != null)
-            Semantics(
-              liveRegion: true,
-              child: Notice(tone: NoticeTone.error, message: _problem),
-            ),
-          ...widget.builder(context, _busy, _run),
-        ],
-      ),
+        ...widget.builder(context, _busy, _run),
+      ],
     ),
   );
 }

@@ -68,7 +68,8 @@ void main() {
     final cards = tester.widgetList<DeliveryCard>(find.byType(DeliveryCard)).toList();
     expect(cards.first.order.id, 'near');
     expect(find.text('Nearest first'), findsOneWidget);
-    expect(find.textContaining('2 open orders'), findsOneWidget);
+    expect(find.text('To deliver'), findsOneWidget);
+    expect(cards.first.number, 1);
     expect(find.text('Express, today'), findsOneWidget);
 
     await tester.tap(find.text('Confirm order').first);
@@ -100,12 +101,11 @@ void main() {
       {'collectedVia': 'cash'},
     ]);
     expect(find.text('All done for today'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Done (1)'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Done (1)'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey(AdminTab.done)));
+    await wait(tester);
+    expect(find.text('Delivered'), findsOneWidget);
+    expect(find.text('Cash collected'), findsOneWidget);
+    expect(find.byType(DeliveryCard), findsOneWidget);
   });
 
   testWidgets('a UTR that is not checked yet can wait until after the delivery', (tester) async {

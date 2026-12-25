@@ -4,10 +4,10 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/bottom_action.dart';
+import '../../../core/widgets/order_progress.dart';
 import '../../../core/api.dart';
-import '../../../core/format.dart';
 import '../../../core/resource.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/scoped.dart';
 import '../../../core/widgets/states.dart';
 import '../tracking/sharing_panel.dart';
@@ -16,7 +16,6 @@ import 'keeps_fresh.dart';
 import 'next_step_button.dart';
 import 'order_actions.dart';
 import 'order_details.dart';
-import 'order_parts.dart';
 import 'order_text.dart';
 import 'payment_panel.dart';
 
@@ -67,6 +66,15 @@ class AdminOrderPage extends StatelessWidget {
           ],
         ),
       ),
+      // Always in reach, however long the order is.
+      bottomNavigationBar: Obx(
+        () => switch (controller.order.data.value) {
+          final order? when isOpen(order.status) => BottomAction(
+            child: NextStepButton(order: order),
+          ),
+          _ => const SizedBox.shrink(),
+        },
+      ),
     ),
   );
 }
@@ -83,41 +91,25 @@ class _Order extends StatelessWidget {
           change.status == OrderStatus.cancelled && change.by == StatusChangeByEnum.customer,
     );
     final reason = order.cancelReason ?? '';
+    final money = toCheck(order) || order.payment.refund != null;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
-        Row(
-          spacing: 8,
-          children: [
-            Expanded(child: DueLine(order)),
-            Expanded(
-              child: Align(alignment: Alignment.centerRight, child: StatusChip(order.status)),
-            ),
-          ],
+        OrderHero(
+          status: order.status,
+          detail: cancelled
+              ? 'Cancelled by ${byCustomer ? 'the customer' : 'you'}'
+                    '${reason.isEmpty ? '' : ': $reason'}'
+              : dueText(order),
         ),
-        const SizedBox(height: 4),
-        Text(
-          'Placed ${formatDateTime(order.createdAt)}',
-          style: TextStyle(fontSize: 13, color: context.colors.ink3),
-        ),
-        const SizedBox(height: 14),
-        if (cancelled) ...[
-          Notice(
-            tone: NoticeTone.error,
-            icon: Icons.cancel_outlined,
-            message:
-                'Cancelled by ${byCustomer ? 'the customer' : 'you'}'
-                '${reason.isEmpty ? '' : ': $reason'}',
-          ),
-          const SizedBox(height: 12),
-        ],
-        if (isOpen(order.status)) ...[NextStepButton(order: order), const SizedBox(height: 12)],
+        const SizedBox(height: 12),
+        // Where to go comes first, unless there's money to look into.
+        if (!money) ...[CustomerPanel(order), const SizedBox(height: 12)],
         PaymentPanel(order),
         const SizedBox(height: 12),
         if (order.payment.refund != null) ...[RefundPanel(order), const SizedBox(height: 12)],
-        CustomerPanel(order),
-        const SizedBox(height: 12),
+        if (money) ...[CustomerPanel(order), const SizedBox(height: 12)],
         ItemsPanel(order),
         const SizedBox(height: 12),
         HistoryPanel(order),

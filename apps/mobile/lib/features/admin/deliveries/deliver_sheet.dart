@@ -2,6 +2,7 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/ask_sheet.dart';
 import '../../../core/format.dart';
 import '../../../core/labels.dart';
 import '../../../core/theme/app_colors.dart';
@@ -32,15 +33,16 @@ class DeliverSheet extends StatelessWidget {
     }
   }
 
-  static void _paidTwice(String no, String utr) => Get.dialog<void>(
-    AlertDialog(
-      title: Text('$no delivered'),
-      content: Text(
-        'The customer had also sent UTR $utr. Check your bank app, and send the money back if they '
-        'paid twice.',
-      ),
-      actions: [FilledButton(onPressed: Get.back<void>, child: const Text('OK'))],
+  static void _paidTwice(String no, String utr) => openSheet<void>(
+    AskSheet(
+      icon: Icons.currency_exchange_rounded,
+      title: '$no delivered',
+      message:
+          'The customer had also sent UTR $utr. Check your bank app, and send the money back if '
+          'they paid twice.',
+      children: [FilledButton(onPressed: Get.back<void>, child: const Text('OK'))],
     ),
+    closable: false,
   );
 
   @override
@@ -49,6 +51,7 @@ class DeliverSheet extends StatelessWidget {
     final verified = order.payment.status == PaymentStatus.verified;
     final unchecked = order.payment.status == PaymentStatus.submitted;
     return ActionSheet(
+      icon: Icons.home_rounded,
       title: 'Deliver ${order.orderNo}',
       message: verified
           ? 'Paid by UPI. Confirm the order was handed over.'
@@ -68,6 +71,7 @@ class DeliverSheet extends StatelessWidget {
             style: TextStyle(color: context.colors.ink2, height: 1.4),
           ),
         if (!verified) CollectButtons(onChoose: busy ? null : (via) => run(() => _deliver(via))),
+        KeepButton('Go back', enabled: !busy),
       ],
     );
   }

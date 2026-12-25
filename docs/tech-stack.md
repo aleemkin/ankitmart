@@ -54,7 +54,7 @@ What the app is built with, and what is left out on purpose. What it does is in 
 | HTTP | `ky` (one client with a hook that refreshes the access token) |
 | Maps (address pin) | `react-leaflet` + OpenStreetMap tiles |
 | Icons | `lucide-react` (the shadcn/ui default) |
-| Fonts | Plus Jakarta Sans (text), Fraunces (headings) and Montserrat (the logo's name), self-hosted with Fontsource |
+| Fonts | Plus Jakarta Sans (text), Fraunces (the website's headings) and Montserrat (the logo's name), self-hosted with Fontsource |
 | Brand | The shop's logo from ankitmart.in (`apps/web/public/brand`). Green `#23754a` is the main colour, on a cream background `#fbf7f0`; orange `#b9520b` marks offers. Every colour is a token in `apps/web/src/index.css`. |
 | UPI QR code | `qrcode.react` |
 | Animations (empty states, home page cards) | `lottie-web` (its light SVG player), loaded only on pages that show one |
@@ -79,6 +79,7 @@ What the app is built with, and what is left out on purpose. What it does is in 
 | Maps | `flutter_map` + OpenStreetMap tiles (set `userAgentPackageName`, as OSM's tile policy asks) |
 | Location | `geolocator` (GPS, plus its Android foreground service for live tracking) |
 | `tel:`, `geo:` and `upi://` links | `url_launcher` |
+| Website's admin pages in admin mode | `webview_flutter`, with `image_picker` for uploading photos there |
 | Animations (empty pages) | `lottie`, with the same files as the website |
 | Order keys (UUID) | `uuid` |
 | Festival themes | Drawn in code (`CustomPainter`), no picture files |

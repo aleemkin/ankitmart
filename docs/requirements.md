@@ -112,6 +112,7 @@ The client doesn't want a gateway because of its ~2% fee.
   - A call button (`tel:`), a **Navigate** button (a `geo:` link that opens the phone's map app, such as Organic Maps or OsmAnd), and Mark delivered + Collected (cash/UPI).
   - **Start delivery / Stop** for live location sharing.
   - Push notifications for the admin (new orders, submitted UTRs, customer cancellations).
+  - **Admin website**, the last button of the bottom bar: the website's admin panel (`/admin`), shown inside the app for everything admin mode doesn't have itself. The website keeps its own login there until the admin logs out of the app. Links to any other site open outside the app.
 - **Live tracking:**
   - When the admin taps Start delivery, the app runs a location foreground service with a "Sharing location for deliveries" notification. It keeps working with the screen off or the navigation app in front, and sends the position to `POST /admin/location` about every 20 seconds.
   - The API keeps only the latest position (`AdminLocation`), not a history.
@@ -134,9 +135,8 @@ The client doesn't want a gateway because of its ~2% fee.
 ## Festival themes (Android app)
 
 - The app has its own look (Classic) and one for each of seven festivals: **Holi, Eid, Ganesh Chaturthi, Navratri, Diwali, Christmas and New Year**. A theme changes the colours of the whole app and draws the festival on the home page. The festival's greeting ("Happy Diwali") is drawn in that festival's own lettering, not as plain text. The cart in the logo stands on the header without a plate, on one line with the shop's name and the pincode; it carries the festival's things (diyas, modaks, gulal…) and moves in a small loop. The opening screen wears the theme too. Below the banners hangs the festival's own decoration, moving gently: a marigold toran with bells, lanterns, rows of diyas, a fir garland…
-- **The admin chooses the theme** on the website (Settings → App theme, `appTheme` in Settings): one theme, or "Follow the festivals" (`auto`, the default). It's saved as soon as it's chosen. Customers can't change it.
+- **The admin chooses the theme** on the website (Settings → App theme, `appTheme` in Settings): Classic (the default) or a festival's. It's saved as soon as it's chosen, and stays until the admin chooses another: nothing changes by date. Customers can't change it. The app's admin mode always keeps one plain look of its own.
 - The app never waits for it: it opens at once with the theme it saved last time and gets the settings meanwhile. A new choice comes on behind the opening if it arrives in time; otherwise it's saved, and comes on when the customer leaves the app or opens it again. It never changes while they're looking.
-- With "Follow the festivals" the app wears a festival's theme from a few days before it until just after. The dates are in the app for 2027 to 2029 (`apps/mobile/lib/core/theme/festivals.dart`), because they follow the moon: later years need an app update. Christmas (18 to 26 December) and New Year (27 December to 2 January) come every year by themselves.
 - The app's **icon on the phone's home screen** follows the theme too, and so does the splash screen that Android shows when that icon is tapped. Android closes an app when its icon changes, so it changes when the customer leaves the app from the home page, never during a payment or on any other page. Someone who doesn't open the app keeps the icon they had.
 
 ## Product card (Android app)

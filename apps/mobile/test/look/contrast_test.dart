@@ -1,12 +1,15 @@
+import 'package:ankitmart/core/theme/admin_theme.dart';
 import 'package:ankitmart/core/theme/festivals.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'contrast.dart';
 
 void main() {
-  for (final look in AppLook.values) {
-    test('${look.label}: text passes WCAG AA', () {
-      final c = look.colors;
+  for (final (label, c) in [
+    for (final look in AppLook.values) (look.label, look.colors),
+    ('Admin mode', adminColors),
+  ]) {
+    test('$label: text passes WCAG AA', () {
       final pairs = {
         'onPrimary on primary': (c.onPrimary, c.primary),
         'onSoft on soft': (c.onSoft, c.soft),

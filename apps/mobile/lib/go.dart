@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'core/api.dart';
 import 'features/admin/deliveries/admin_order_page.dart';
 import 'features/admin/login/admin_login_page.dart';
+import 'features/admin/website_page.dart';
 import 'features/shop/account/address_form_page.dart';
 import 'features/shop/account/addresses_page.dart';
 import 'features/shop/account/delete_account_page.dart';
@@ -59,4 +60,7 @@ abstract final class Go {
 
   static Future<void> adminLogin() => _open(const AdminLoginPage());
   static Future<void> adminOrder(String id) => _open(AdminOrderPage(id: id));
+
+  /// The website's admin panel, inside the app.
+  static Future<void> adminWebsite() => _open(const WebsitePage());
 }
