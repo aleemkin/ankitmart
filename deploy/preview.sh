@@ -2,6 +2,8 @@
 # Puts a temporary copy online: the API through a Cloudflare quick tunnel, and the website on
 # workers.dev. Run it again after restarting the computer: the tunnel gets a new address each time,
 # while the website keeps its own. Needs `pnpm db:up`, and `wrangler login` once.
+# Phone login needs a Firebase project: FIREBASE_PROJECT_ID and the website's VITE_FIREBASE_*
+# values (see apps/web/.env.example) in deploy/.env.preview.
 #   deploy/preview.sh        start or update it
 #   deploy/preview.sh down   take the API offline (the website then can't load anything)
 set -euo pipefail

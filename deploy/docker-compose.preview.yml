@@ -11,9 +11,10 @@ services:
       dockerfile: apps/api/Dockerfile
       args: { INSTALL: "" }
     environment:
-      # Not "production", which needs a Firebase key. Phone login is refused here until there's a
-      # real Firebase project: this name can't belong to one, and it keeps the API from trusting
-      # the login emulator, which would let anyone log in as anyone.
+      # Not "production", which needs a Firebase key. Without one, logging in works, but not push
+      # notifications or account deletion. Without a project, phone login is refused: "none" can't
+      # belong to one. The API must never trust the login emulator here, which would let anyone
+      # log in as anyone.
       NODE_ENV: development
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-none}
       MONGO_URL: mongodb://mongo:27017/ankitmart?directConnection=true
