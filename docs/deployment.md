@@ -2,25 +2,27 @@
 
 The website runs on Cloudflare; the API, MongoDB and MinIO (the uploaded images) run on one computer with Docker, "the server" below. Nothing on the server is open to the internet: a Cloudflare Tunnel connects it to `api.ankitmart.in`.
 
-Run every command from the root of the repo.
-
 ## The API
 
+The server can run Windows, macOS or Linux, on an Intel or AMD processor (not ARM, such as newer Macs). It needs only Docker: [Docker Desktop](https://docs.docker.com/get-started/get-docker/) on Windows and macOS, Docker Engine on Linux. The commands below are the same everywhere.
+
 1. In the Cloudflare dashboard, create a tunnel (Networking → Tunnels) with the public hostname `api.ankitmart.in` pointing to `http://api:4000`. Copy its token.
-2. On the server, install Docker, clone the repo, and add two files. Neither is ever committed:
+2. On the server, make a folder with these three files. The last two are secret and never committed:
+
+   | File | Where it comes from |
+   |---|---|
+   | `docker-compose.yml` | [deploy/docker-compose.yml](../deploy/docker-compose.yml) |
+   | `.env` | [deploy/.env.example](../deploy/.env.example), renamed, with every value filled in |
+   | `firebase.json` | The service account key (Firebase console → Project settings → Service accounts), renamed |
+
+3. Open a terminal in that folder. Start it, then create the admin account:
 
    ```sh
-   cp deploy/.env.example deploy/.env    # fill in JWT_SECRET, MINIO_PASSWORD, FIREBASE_PROJECT_ID and TUNNEL_TOKEN
-   # deploy/firebase.json: the service account key (Firebase console → Project settings → Service accounts)
-   chmod 644 deploy/firebase.json        # the API runs as an ordinary user and has to read it
+   docker compose up -d --wait
+   docker compose exec -e ADMIN_USERNAME=ankit -e "ADMIN_PASSWORD=a long password" api node src/scripts/set-admin.ts
    ```
 
-3. Start it, then create the admin account:
-
-   ```sh
-   docker compose -f deploy/docker-compose.yml up -d --wait
-   docker compose -f deploy/docker-compose.yml exec -e ADMIN_USERNAME=ankit -e ADMIN_PASSWORD='a long password' api node src/scripts/set-admin.ts
-   ```
+On Linux, run `chmod 644 firebase.json` if the API can't read the key: it runs as an ordinary user. On Windows and macOS, Docker Desktop starts only after someone signs in, so turn on "Start Docker Desktop when you sign in", and turn off sleep.
 
 `https://api.ankitmart.in/health` answers `{"status":"ok"}` when the API and its database work. The database starts empty: open `/admin` and fill in the settings (UPI ID, shop phone, fees), pincodes, slots, categories and products.
 
@@ -29,22 +31,21 @@ Run every command from the root of the repo.
 **To update**, once GitHub has finished (`gh run watch`, or the Actions tab):
 
 ```sh
-git pull    # in case deploy/docker-compose.yml changed
-docker compose -f deploy/docker-compose.yml pull api
-docker compose -f deploy/docker-compose.yml up -d --wait
+docker compose pull api
+docker compose up -d --wait
 ```
 
-**To go back** to an older version, set `API_VERSION` in `deploy/.env` to its tag, such as `sha-a0275cf` (the commit), and run the same `up` command. Every version is listed under Packages on the repo's page.
+**To go back** to an older version, set `API_VERSION` in `.env` to its tag, such as `sha-a0275cf` (the commit), and run the same `up` command. Every version is listed under Packages on the repo's page.
 
 **After a restart** Docker starts everything again by itself, and the tunnel keeps its address, because the address belongs to its token.
 
-Data stays in the `mongo-data` and `minio-data` volumes; `docker compose down -v` would delete them, so never use `-v` here. For the logs: `docker compose -f deploy/docker-compose.yml logs -f api`.
+Data stays in the `mongo-data` and `minio-data` volumes; `docker compose down -v` would delete them, so never use `-v` here. For the logs: `docker compose logs -f api`.
 
 The API refuses to start when a production setting is missing, and names it in the log.
 
 ## The website
 
-Copy `apps/web/.env.example` to `apps/web/.env.production.local` and fill in every value, with `VITE_API_URL=https://api.ankitmart.in`. In the Firebase console, add `ankitmart.in` to the authorised domains for phone login. Then:
+Run these from the root of the repo. Copy `apps/web/.env.example` to `apps/web/.env.production.local` and fill in every value, with `VITE_API_URL=https://api.ankitmart.in`. In the Firebase console, add `ankitmart.in` to the authorised domains for phone login. Then:
 
 ```sh
 pnpm --filter @ankitmart/web run deploy    # builds and uploads it (the first time, run `pnpm --filter @ankitmart/web exec wrangler login`)
