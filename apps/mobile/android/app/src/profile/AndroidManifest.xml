@@ -4,4 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- The API and the login emulator on this computer are plain http. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>
