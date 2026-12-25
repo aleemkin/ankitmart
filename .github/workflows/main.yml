@@ -24,11 +24,21 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:up
       - run: pnpm check
+      # The sample shop goes in through the API, so this also tries the real server once.
+      - name: Start the API and add the sample shop
+        env:
+          ADMIN_USERNAME: github
+          ADMIN_PASSWORD: only-for-this-run
+        run: |
+          pnpm admin:set
+          node apps/api/src/server.ts &
+          curl --silent --retry 20 --retry-delay 1 --retry-connrefused localhost:4000/health
+          pnpm db:seed
 
   app:
     name: Android app
