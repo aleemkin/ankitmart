@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/bottom_action.dart';
+import '../../../core/widgets/shop_bar.dart';
 import '../../../core/api.dart';
 import '../../../core/cart.dart';
 import '../../../core/delivery_location.dart';
@@ -11,7 +13,6 @@ import '../../../core/widgets/scoped.dart';
 import '../../../core/widgets/states.dart';
 import '../../../go.dart';
 import 'bill.dart';
-import 'bottom_action.dart';
 import 'cart_controller.dart';
 import 'cart_quoter.dart';
 import 'cart_row.dart';
@@ -26,7 +27,7 @@ class CartPage extends StatelessWidget {
     builder: (context, controller) => Obx(() {
       final empty = Cart.to.items.isEmpty;
       return Scaffold(
-        appBar: AppBar(title: Text(empty ? 'Cart' : 'Cart (${plural(Cart.to.count, 'item')})')),
+        appBar: ShopBar(title: Text(empty ? 'Cart' : 'Cart (${plural(Cart.to.count, 'item')})')),
         body: empty
             ? EmptyState(
                 lottie: 'empty-cart',
@@ -58,7 +59,7 @@ class _Lines extends StatelessWidget {
       onRefresh: quoter.load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
           _DeliverTo(area),
           const SizedBox(height: 12),
@@ -80,10 +81,7 @@ class _Lines extends StatelessWidget {
           Material(
             color: context.colors.card,
             clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: BorderSide(color: context.colors.border),
-            ),
+            borderRadius: BorderRadius.circular(22),
             child: Column(
               children: [
                 for (final (index, item) in items.indexed) ...[
@@ -140,26 +138,30 @@ class _DeliverTo extends StatelessWidget {
     }
     final c = context.colors;
     final place = [area.area, area.pincode].where((part) => part.isNotEmpty).join(', ');
-    return Row(
-      children: [
-        Icon(Icons.location_on_outlined, color: c.primary, size: 22),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text.rich(
-            TextSpan(
-              text: 'Delivering to ',
-              style: TextStyle(color: c.ink2),
-              children: [
-                TextSpan(
-                  text: place,
-                  style: TextStyle(color: c.ink, fontWeight: FontWeight.w700),
-                ),
-              ],
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 2, 4, 2),
+      decoration: BoxDecoration(color: c.soft, borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        children: [
+          Icon(Icons.location_on_rounded, color: c.primary, size: 22),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                text: 'Delivering to ',
+                style: TextStyle(color: c.ink2),
+                children: [
+                  TextSpan(
+                    text: place,
+                    style: TextStyle(color: c.ink, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        TextButton(onPressed: Go.location, child: const Text('Change')),
-      ],
+          TextButton(onPressed: Go.location, child: const Text('Change')),
+        ],
+      ),
     );
   }
 }

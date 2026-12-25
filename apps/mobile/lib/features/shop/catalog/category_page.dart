@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/shop_bar.dart';
 import '../../../core/delivery_location.dart';
 import '../../../core/format.dart';
 import '../../../core/resource.dart';
@@ -50,7 +52,7 @@ class CategoryPage extends StatelessWidget {
   Widget build(BuildContext context) => Scoped(
     create: () => CategoryController(slug),
     builder: (context, controller) => Scaffold(
-      appBar: AppBar(
+      appBar: ShopBar(
         title: Obx(() {
           final current = controller.slug.value;
           final total = controller.feed.total.value;
@@ -60,7 +62,15 @@ class CategoryPage extends StatelessWidget {
             children: [
               Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
               if (total != null)
-                Text(plural(total, 'item'), style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  plural(total, 'item'),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0,
+                    color: context.colors.onHeader,
+                  ),
+                ),
             ],
           );
         }),

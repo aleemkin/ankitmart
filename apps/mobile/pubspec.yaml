@@ -51,6 +51,10 @@ dependencies:
   lottie: ^3.8.2
   intl: ^0.20.3
   uuid: ^4.7.0
+  cupertino_icons: ^2.0.0
+  webview_flutter: ^4.14.1
+  webview_flutter_android: ^4.14.1
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:
@@ -75,8 +79,6 @@ flutter:
   fonts:
     - family: PlusJakartaSans
       fonts: [{ asset: assets/fonts/PlusJakartaSans.ttf }]
-    - family: Fraunces
-      fonts: [{ asset: assets/fonts/Fraunces.ttf }]
     - family: Montserrat
       fonts: [{ asset: assets/fonts/Montserrat.ttf }]
     - family: Greeting-holi

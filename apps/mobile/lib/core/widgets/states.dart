@@ -75,7 +75,7 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     child: SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(32),
+      padding: EdgeInsets.fromLTRB(32, 32, 32, 32 + MediaQuery.paddingOf(context).bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

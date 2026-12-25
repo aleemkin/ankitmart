@@ -2,6 +2,8 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/bottom_action.dart';
+import '../../../core/widgets/shop_bar.dart';
 import '../../../core/api.dart';
 import '../../../core/cart.dart';
 import '../../../core/resource.dart';
@@ -11,7 +13,6 @@ import '../../../core/widgets/scoped.dart';
 import '../../../core/widgets/states.dart';
 import '../../../go.dart';
 import '../cart/bill.dart';
-import '../cart/bottom_action.dart';
 import '../cart/cart_page.dart';
 import '../cart/cart_quoter.dart';
 import '../orders/login_invite.dart';
@@ -65,7 +66,7 @@ class CheckoutPage extends StatelessWidget {
           body = _Form(controller);
         }
         return Scaffold(
-          appBar: AppBar(title: const Text('Checkout')),
+          appBar: ShopBar(title: const Text('Checkout')),
           body: body,
           bottomNavigationBar: form ? _PlaceOrder(controller) : null,
         );
@@ -87,7 +88,7 @@ class _Form extends StatelessWidget {
     return AbsorbPointer(
       absorbing: controller.sending.value,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -191,7 +192,7 @@ class _Loading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const SingleChildScrollView(
-    padding: EdgeInsets.all(16),
+    padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
     child: Column(
       spacing: 16,
       children: [

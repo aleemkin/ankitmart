@@ -14,6 +14,7 @@ class PhotoTile extends StatelessWidget {
     this.muted = false,
     this.selected = false,
     this.label,
+    this.tint,
   });
 
   final String? url;
@@ -28,9 +29,13 @@ class PhotoTile extends StatelessWidget {
   /// What it shows, for screen readers. Without it they skip the picture.
   final String? label;
 
+  /// Another colour for the tile than the usual one.
+  final Color? tint;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final tint = this.tint ?? c.tile;
     final empty = Center(child: Icon(Icons.shopping_basket_outlined, color: c.ink3, size: 28));
     final photo = url == null
         ? empty
@@ -38,7 +43,7 @@ class PhotoTile extends StatelessWidget {
             borderRadius: BorderRadius.circular((radius - padding / 2).clamp(4, 40)),
             child: CachedNetworkImage(
               imageUrl: url!,
-              color: c.tile,
+              color: tint,
               colorBlendMode: BlendMode.multiply,
               fit: BoxFit.contain,
               width: double.infinity,
@@ -51,7 +56,7 @@ class PhotoTile extends StatelessWidget {
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
           : const Duration(milliseconds: 200),
-      decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(radius)),
+      decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(radius)),
       foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: c.primary.withValues(alpha: selected ? 1 : 0), width: 2),

@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
 
-const headingFont = 'Fraunces';
 const brandFont = 'Montserrat';
 
 /// Prices and counts don't jump as digits change.
@@ -57,10 +56,7 @@ ThemeData buildTheme(AppColors c) {
 
   return base.copyWith(
     textTheme: text.copyWith(
-      headlineSmall: text.headlineSmall?.copyWith(
-        fontFamily: headingFont,
-        fontWeight: FontWeight.w600,
-      ),
+      headlineSmall: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.4),
       titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 19),
       titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
       bodySmall: text.bodySmall?.copyWith(color: c.ink3),
@@ -73,9 +69,10 @@ ThemeData buildTheme(AppColors c) {
       centerTitle: false,
       systemOverlayStyle: SystemUiOverlayStyle.dark,
       titleTextStyle: TextStyle(
-        fontFamily: headingFont,
-        fontWeight: FontWeight.w600,
-        fontSize: 21,
+        fontFamily: 'PlusJakartaSans',
+        fontWeight: FontWeight.w800,
+        fontSize: 20,
+        letterSpacing: -0.3,
         color: c.ink,
       ),
     ),
@@ -83,10 +80,7 @@ ThemeData buildTheme(AppColors c) {
       color: c.card,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: c.border),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -122,16 +116,6 @@ ThemeData buildTheme(AppColors c) {
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-    ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: c.card,
-      elevation: 0,
-      indicatorColor: c.soft,
-      iconTheme: selected(IconThemeData(color: c.onSoft), IconThemeData(color: c.ink3)),
-      labelTextStyle: selected(
-        label.copyWith(fontSize: 12, color: c.primary),
-        label.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: c.ink3),
       ),
     ),
     chipTheme: ChipThemeData(

@@ -2,6 +2,7 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/shop_bar.dart';
 import '../../../core/api.dart';
 import '../../../core/format.dart';
 import '../../../core/theme/app_colors.dart';
@@ -26,7 +27,7 @@ class AddressesPage extends StatelessWidget {
       }
 
       return Scaffold(
-        appBar: AppBar(title: const Text('Your addresses')),
+        appBar: ShopBar(title: const Text('Your addresses')),
         body: Obx(() {
           // The login can end while the page is open, such as when the shop blocks the account.
           if (!shopApi.session.loggedIn.value) {
@@ -50,7 +51,7 @@ class AddressesPage extends StatelessWidget {
                   )
                 : ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                     children: [
                       for (final address in list.items)
                         Padding(
@@ -94,6 +95,7 @@ class AddressCard extends StatelessWidget {
 
   Future<void> _delete() async {
     final sure = await confirmDialog(
+      icon: Icons.wrong_location_rounded,
       title: 'Delete this address?',
       message: "Orders you've already placed keep this address.",
       confirm: 'Delete',
@@ -113,20 +115,24 @@ class AddressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final icon = switch (address.label.toLowerCase()) {
-      'home' => Icons.home_outlined,
-      'work' => Icons.work_outline_rounded,
-      _ => Icons.location_on_outlined,
+      'home' => Icons.home_rounded,
+      'work' => Icons.work_rounded,
+      _ => Icons.location_on_rounded,
     };
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               spacing: 10,
               children: [
-                Icon(icon, color: c.primary, size: 22),
+                Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(color: c.soft, borderRadius: BorderRadius.circular(12)),
+                  child: Icon(icon, color: c.onSoft, size: 20),
+                ),
                 Expanded(
                   child: Text(address.label, style: Theme.of(context).textTheme.titleMedium),
                 ),
@@ -147,18 +153,17 @@ class AddressCard extends StatelessWidget {
               '${address.name} · ${formatPhone(address.phone)}',
               style: TextStyle(fontSize: 13, color: c.ink2),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
+            const Divider(),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
               children: [
-                OutlinedButton(
+                TextButton(
                   onPressed: onEdit,
                   child: Text('Edit', semanticsLabel: 'Edit ${address.label}'),
                 ),
                 if (!address.isDefault)
-                  BusyButton(outlined: true, label: 'Make default', onPressed: _makeDefault),
-                BusyButton(outlined: true, danger: true, label: 'Delete', onPressed: _delete),
+                  BusyButton(plain: true, label: 'Make default', onPressed: _makeDefault),
+                BusyButton(plain: true, danger: true, label: 'Delete', onPressed: _delete),
               ],
             ),
           ],
@@ -173,7 +178,7 @@ class _Loading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
     children: const [
       Skeleton(height: 168, radius: 18),
       SizedBox(height: 12),

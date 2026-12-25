@@ -154,10 +154,10 @@ void main() {
     await tester.tapAt(const Offset(200, 60));
     await settle(tester);
     expect(find.byType(LocationSheet), findsOneWidget);
-    await tester.tap(find.text('Account'));
+    await tester.tap(find.byKey(const ValueKey(ShopTab.account)));
     await settle(tester);
     expect(find.byType(LocationSheet), findsNothing);
-    await tester.tap(find.text('Home').last);
+    await tester.tap(find.byKey(const ValueKey(ShopTab.home)));
     await settle(tester);
     await tapText(tester, 'Fort');
     expect(DeliveryLocation.to.pincode, '400001');

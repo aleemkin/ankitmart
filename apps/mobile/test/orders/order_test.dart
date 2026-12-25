@@ -67,15 +67,15 @@ void main() {
     await closePage(tester);
   });
 
-  testWidgets('without a UPI app it shows the UPI ID and the amount', (tester) async {
+  testWidgets('without a UPI app it says what to do instead', (tester) async {
     await open(tester, orderJson(payment: _upi, upiLink: _link));
     // No plugin answers in tests, just as no app answers on such a phone.
     await tester.tap(find.text('Pay with a UPI app'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await settle(tester);
     expect(find.textContaining('No UPI app was found on this phone'), findsWidgets);
-    expect(find.textContaining('Pay ₹200 to the UPI ID below'), findsOneWidget);
-    expect(find.text('shop@okaxis'), findsOneWidget);
+    expect(find.textContaining('pay when your order is delivered'), findsOneWidget);
+    expect(find.text('shop@okaxis'), findsNothing);
     await closePage(tester);
   });
 

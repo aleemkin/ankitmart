@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:ankitmart_api/ankitmart_api.dart' hide LatLng;
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -291,6 +292,7 @@ class DeliveryTracker extends GetxService {
   }
 
   static Future<bool> _takeOverDialog() => confirmDialog(
+    icon: Icons.phonelink_ring_rounded,
     title: 'Another phone is already sharing',
     message: 'Another phone is already sharing. Use this phone instead?',
     confirm: 'Use this phone',

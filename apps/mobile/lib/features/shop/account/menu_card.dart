@@ -28,12 +28,16 @@ class MenuRow extends StatelessWidget {
     required this.icon,
     required this.label,
     this.detail,
+    this.danger = false,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
   final String? detail;
+
+  /// Something that can't be undone.
+  final bool danger;
   final VoidCallback onTap;
 
   @override
@@ -49,15 +53,24 @@ class MenuRow extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(color: c.soft, borderRadius: BorderRadius.circular(12)),
-                child: Icon(icon, size: 20, color: c.onSoft),
+                decoration: BoxDecoration(
+                  color: danger ? c.dangerSoft : c.soft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 20, color: danger ? c.danger : c.onSoft),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: danger ? c.danger : c.ink,
+                      ),
+                    ),
                     if (detail != null)
                       Text(detail!, style: TextStyle(fontSize: 13, color: c.ink2)),
                   ],

@@ -77,7 +77,9 @@ class HomePage extends StatelessWidget {
               const SliverToBoxAdapter(child: FestiveDivider()),
               const _CategoriesSection(),
               _Rows(controller),
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              SliverToBoxAdapter(
+                child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom),
+              ),
             ],
           ),
         );
@@ -143,7 +145,12 @@ class _CategoriesSection extends StatelessWidget {
     final problem = all.problem.value;
     if (categories == null && problem != null && !all.loading.value) {
       return SliverToBoxAdapter(
-        child: ErrorState(message: problem.message, onRetry: all.load),
+        // In the middle of the page, so it needs no room for the bar at the bottom.
+        child: MediaQuery.removePadding(
+          context: context,
+          removeBottom: true,
+          child: ErrorState(message: problem.message, onRetry: all.load),
+        ),
       );
     }
     if (categories != null && categories.isEmpty) return const SliverToBoxAdapter();

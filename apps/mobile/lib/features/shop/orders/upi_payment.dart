@@ -1,15 +1,11 @@
 import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:get/get.dart';
 
 import '../../../core/format.dart';
 import '../../../core/links.dart';
-import '../../../core/shop.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
-import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/states.dart';
 import '../checkout/choice_card.dart';
 import 'order_controller.dart';
@@ -99,14 +95,12 @@ class _UpiPaymentState extends State<UpiPayment> {
                         onPressed: _pay,
                       ),
                       if (_noApp)
-                        Notice(
+                        const Notice(
                           tone: NoticeTone.warning,
                           title: 'No UPI app was found on this phone',
                           message:
-                              'Pay $total to the UPI ID below from another phone, then send us '
-                              'the UTR number here.',
+                              'Install one and try again, or pay when your order is delivered.',
                         ),
-                      _UpiId(total),
                     ],
                   ),
                 ),
@@ -123,49 +117,4 @@ class _UpiPaymentState extends State<UpiPayment> {
       ),
     );
   }
-}
-
-/// The shop's UPI ID, for paying by hand or from another phone.
-class _UpiId extends StatelessWidget {
-  const _UpiId(this.total);
-  final String total;
-
-  @override
-  Widget build(BuildContext context) => Obx(() {
-    final id = Shop.to.settings.data.value?.upiVpa ?? '';
-    if (id.isEmpty) return const SizedBox.shrink();
-    final c = context.colors;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: c.border),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 2,
-              children: [
-                Text(
-                  'Or pay $total to this UPI ID in your app:',
-                  style: TextStyle(color: c.ink2, fontSize: 13),
-                ),
-                Text(id, style: const TextStyle(fontWeight: FontWeight.w700)),
-              ],
-            ),
-          ),
-          IconButton(
-            tooltip: 'Copy the UPI ID',
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: id));
-              showMessage('UPI ID copied');
-            },
-            icon: Icon(Icons.copy_rounded, color: c.primary, size: 20),
-          ),
-        ],
-      ),
-    );
-  });
 }

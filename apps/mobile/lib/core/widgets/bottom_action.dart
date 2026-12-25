@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../theme/app_colors.dart';
 
 /// Keeps the page's main button in reach at the bottom of the screen, above the phone's own bar.
 class BottomAction extends StatelessWidget {

@@ -2,6 +2,7 @@ import 'package:ankitmart_api/ankitmart_api.dart' hide ProductPage;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/shop_bar.dart';
 import '../../../core/delivery_location.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/scoped.dart';
@@ -87,11 +88,12 @@ class _Body extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 20),
         children: [
           ProductGallery(product: product, muted: variant == null || variant.stock <= 0),
+          ColoredBox(color: context.colors.tile, child: const SheetEdge(height: 26)),
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 20,
@@ -191,13 +193,8 @@ class _Skeleton extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     physics: const NeverScrollableScrollPhysics(),
     children: [
-      Container(
-        height: ProductGallery.height(context),
-        decoration: BoxDecoration(
-          color: context.colors.tile,
-          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
-        ),
-      ),
+      Container(height: ProductGallery.height(context), color: context.colors.tile),
+      ColoredBox(color: context.colors.tile, child: const SheetEdge(height: 26)),
       const Padding(
         padding: EdgeInsets.all(16),
         child: Column(

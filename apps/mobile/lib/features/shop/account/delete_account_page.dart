@@ -2,6 +2,7 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/shop_bar.dart';
 import '../../../core/api.dart';
 import '../../../core/resource.dart';
 import '../../../core/widgets/common.dart';
@@ -18,9 +19,9 @@ class DeleteAccountPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Delete your account')),
+    appBar: ShopBar(title: const Text('Delete your account')),
     body: ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
       children: [
         Card(
           child: Padding(
@@ -85,6 +86,7 @@ class _DeletionController extends GetxController {
 
   Future<void> delete() async {
     final sure = await confirmDialog(
+      icon: Icons.person_off_rounded,
       title: 'Delete your account for good?',
       message: "This can't be undone.",
       confirm: 'Delete account',

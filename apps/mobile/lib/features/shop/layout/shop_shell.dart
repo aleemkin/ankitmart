@@ -1,6 +1,8 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/floating_nav_bar.dart';
 import '../../../core/delivery_location.dart';
 import '../account/account_page.dart';
 import '../cart/cart_bar.dart';
@@ -8,16 +10,19 @@ import '../home/categories_page.dart';
 import '../home/home_page.dart';
 import '../location/location_sheet.dart';
 import '../orders/orders_page.dart';
+import 'home_icon.dart';
 
 enum ShopTab {
-  home('Home', Icons.home_outlined, Icons.home_rounded),
-  categories('Categories', Icons.grid_view_outlined, Icons.grid_view_rounded),
-  orders('Orders', Icons.receipt_long_outlined, Icons.receipt_long_rounded),
-  account('Account', Icons.person_outline_rounded, Icons.person_rounded);
+  home('Home', null, null),
+  categories('Categories', CupertinoIcons.square_grid_2x2, CupertinoIcons.square_grid_2x2_fill),
+  orders('Orders', CupertinoIcons.cube_box, CupertinoIcons.cube_box_fill),
+  account('Account', CupertinoIcons.person, CupertinoIcons.person_fill);
 
   const ShopTab(this.label, this.icon, this.selectedIcon);
   final String label;
-  final IconData icon, selectedIcon;
+
+  /// Null for home, which has its own drawing (HomeIcon).
+  final IconData? icon, selectedIcon;
 }
 
 /// The shop's four tabs. Shopping needs a delivery location, so the first two ask for it until one
@@ -26,6 +31,18 @@ class ShopShell extends StatelessWidget {
   const ShopShell({super.key});
 
   static final tab = ShopTab.home.obs;
+
+  static final _tabs = [
+    for (final tab in ShopTab.values)
+      NavTab(
+        key: ValueKey(tab),
+        label: tab.label,
+        icon: switch ((tab.icon, tab.selectedIcon)) {
+          (final off?, final on?) => NavTab.icons(off, on),
+          _ => (shown, color) => HomeIcon(filled: shown, color: color),
+        },
+      ),
+  ];
 
   @override
   Widget build(BuildContext context) => Obx(() {
@@ -38,6 +55,9 @@ class ShopShell extends StatelessWidget {
         if (!didPop) tab.value = ShopTab.home;
       },
       child: Scaffold(
+        // The page goes on behind the floating bar. Its bottom padding (MediaQuery) is the bar's
+        // height, which each page leaves free at its end.
+        extendBody: true,
         body: Stack(
           children: [
             IndexedStack(
@@ -60,18 +80,10 @@ class ShopShell extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (shopping && located) const CartBar(),
-            NavigationBar(
-              height: 66,
-              selectedIndex: current.index,
-              onDestinationSelected: (index) => tab.value = ShopTab.values[index],
-              destinations: [
-                for (final tab in ShopTab.values)
-                  NavigationDestination(
-                    icon: Icon(tab.icon),
-                    selectedIcon: Icon(tab.selectedIcon),
-                    label: tab.label,
-                  ),
-              ],
+            FloatingNavBar(
+              tabs: _tabs,
+              current: current.index,
+              onSelected: (chosen) => tab.value = ShopTab.values[chosen],
             ),
           ],
         ),

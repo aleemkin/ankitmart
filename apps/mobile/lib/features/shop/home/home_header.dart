@@ -10,6 +10,7 @@ import '../../../core/theme/art/greeting.dart';
 import '../../../core/theme/festivals.dart';
 import '../../../core/theme/festive_art.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/search_entry.dart';
 import '../../../go.dart';
 
 /// The top of the home page: the shop, where it delivers and the search.
@@ -94,7 +95,7 @@ class HomeHeader extends SliverPersistentHeaderDelegate {
               right: 16,
               bottom: 16 - 6 * folded,
               height: _search,
-              child: const _SearchField(),
+              child: const SearchEntry(),
             ),
           ],
         ),
@@ -158,45 +159,4 @@ class _DeliverTo extends StatelessWidget {
       ),
     );
   });
-}
-
-/// Looks like a search field; typing happens on the search page.
-class _SearchField extends StatelessWidget {
-  const _SearchField();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Semantics(
-      button: true,
-      label: 'Search products',
-      excludeSemantics: true,
-      onTap: Go.search,
-      child: Material(
-        color: c.card,
-        borderRadius: BorderRadius.circular(15),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: Go.search,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              spacing: 10,
-              children: [
-                Icon(Icons.search_rounded, color: c.primary),
-                Expanded(
-                  child: Text(
-                    'Search for rice, milk, soap…',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 15, color: c.ink3),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

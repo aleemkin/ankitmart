@@ -18,13 +18,17 @@ class BusyButton extends StatefulWidget {
     required this.onPressed,
     this.icon,
     this.outlined = false,
+    this.plain = false,
     this.danger = false,
   });
 
   final String label;
   final Future<void> Function()? onPressed;
   final IconData? icon;
-  final bool outlined, danger;
+
+  /// How loud it is: filled if neither. A [plain] one is only its words.
+  final bool outlined, plain;
+  final bool danger;
 
   @override
   State<BusyButton> createState() => _BusyButtonState();
@@ -58,6 +62,13 @@ class _BusyButtonState extends State<BusyButton> {
         Flexible(child: Text(widget.label, textAlign: TextAlign.center)),
       ],
     );
+    if (widget.plain) {
+      return TextButton(
+        style: widget.danger ? TextButton.styleFrom(foregroundColor: danger) : null,
+        onPressed: onPressed,
+        child: child,
+      );
+    }
     return widget.outlined
         ? OutlinedButton(
             style: widget.danger ? OutlinedButton.styleFrom(foregroundColor: danger) : null,

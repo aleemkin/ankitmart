@@ -38,6 +38,7 @@ class _UtrFormState extends State<UtrForm> {
     FocusScope.of(context).unfocus();
     final spaced = [for (var i = 0; i < 12; i += 4) utr.substring(i, i + 4)].join(' ');
     final sure = await confirmDialog(
+      icon: Icons.pin_rounded,
       title: 'Is this UTR number right?',
       message: "$spaced\n\nYou can send it only once, and it can't be changed after that.",
       confirm: 'Yes, send it',

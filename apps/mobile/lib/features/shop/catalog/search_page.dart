@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/shop_bar.dart';
 import '../../../core/delivery_location.dart';
 import '../../../core/format.dart';
 import '../../../core/resource.dart';
@@ -116,9 +117,9 @@ class SearchPage extends StatelessWidget {
   Widget build(BuildContext context) => Scoped(
     create: ProductSearchController.new,
     builder: (context, controller) => Scaffold(
-      appBar: AppBar(
+      appBar: ShopBar(
         titleSpacing: 0,
-        toolbarHeight: 68,
+        height: 62,
         title: Padding(padding: const EdgeInsets.only(right: 16), child: _Field(controller)),
       ),
       body: Obx(() => controller.query.isEmpty ? SearchStart(controller) : _Results(controller)),
@@ -130,6 +131,11 @@ class SearchPage extends StatelessWidget {
 class _Field extends StatelessWidget {
   const _Field(this.controller);
   final ProductSearchController controller;
+
+  static const _frame = OutlineInputBorder(
+    borderRadius: BorderRadius.all(Radius.circular(15)),
+    borderSide: BorderSide.none,
+  );
 
   @override
   Widget build(BuildContext context) => TextField(
@@ -145,7 +151,11 @@ class _Field extends StatelessWidget {
     decoration: InputDecoration(
       hintText: 'Search for rice, milk, soap…',
       hintStyle: TextStyle(color: context.colors.ink3),
-      prefixIcon: Icon(Icons.search_rounded, color: context.colors.ink3),
+      // On the coloured bar the white field needs no frame.
+      border: _frame,
+      enabledBorder: _frame,
+      focusedBorder: _frame,
+      prefixIcon: Icon(Icons.search_rounded, color: context.colors.primary),
       suffixIcon: Obx(
         () => controller.typed.isEmpty
             ? const SizedBox.shrink()

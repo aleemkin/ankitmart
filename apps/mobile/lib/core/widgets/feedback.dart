@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../api.dart';
 import '../theme/app_colors.dart';
+import 'ask_sheet.dart';
 
 /// Lets code without a BuildContext, such as controllers, show messages.
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
@@ -26,24 +26,27 @@ void showProblem(Object error) => showMessage(ApiProblem.of(error).message);
 
 /// Asks before doing something. True only when the person chose [confirm].
 Future<bool> confirmDialog({
+  required IconData icon,
   required String title,
   required String message,
   required String confirm,
   String cancel = 'Go back',
   bool danger = false,
 }) async {
-  final result = await Get.dialog<bool>(
+  final result = await openSheet<bool>(
     Builder(
-      builder: (context) => AlertDialog(
-        title: Text(title, style: Theme.of(context).textTheme.titleLarge),
-        content: Text(message),
-        actions: [
-          TextButton(onPressed: () => Get.back(result: false), child: Text(cancel)),
+      builder: (context) => AskSheet(
+        icon: icon,
+        title: title,
+        message: message,
+        danger: danger,
+        children: [
           FilledButton(
             style: danger ? FilledButton.styleFrom(backgroundColor: context.colors.danger) : null,
-            onPressed: () => Get.back(result: true),
+            onPressed: () => Navigator.of(context).pop(true),
             child: Text(confirm),
           ),
+          KeepButton(cancel),
         ],
       ),
     ),

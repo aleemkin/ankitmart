@@ -42,10 +42,7 @@ class _ProductGalleryState extends State<ProductGallery> {
     final name = widget.product.name;
     return Container(
       height: ProductGallery.height(context),
-      decoration: BoxDecoration(
-        color: context.colors.tile,
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
-      ),
+      color: context.colors.tile,
       child: images.isEmpty
           ? const PhotoTile(null)
           : Column(

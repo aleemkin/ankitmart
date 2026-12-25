@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/shop_bar.dart';
 import '../../../core/resource.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/common.dart';
@@ -36,7 +37,7 @@ class _AddressFormPageState extends State<AddressFormPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.id == null ? 'Add address' : 'Edit address')),
+    appBar: ShopBar(title: Text(widget.id == null ? 'Add address' : 'Edit address')),
     body: SafeArea(
       child: ResourceView(
         resource: _start,
@@ -89,7 +90,7 @@ class _AddressFormState extends State<_AddressForm> {
       onInvalid: _reveal,
     ),
     builder: (context, form) => SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
       child: Obx(() {
         final errors = Map.of(form.errors);
         final saving = form.saving.value;

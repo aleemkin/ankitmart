@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/shop_bar.dart';
 import '../../../core/format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/common.dart';
@@ -30,10 +31,16 @@ class LoginPage extends StatelessWidget {
           if (!didPop) closePage(context, true);
         },
         child: Scaffold(
-          appBar: AppBar(title: const BrandMark(size: 17)),
+          appBar: ShopBar(
+            below: Align(
+              alignment: const Alignment(0, -0.6),
+              child: BrandMark(color: context.colors.onHeader, size: 28, cart: 62, moving: true),
+            ),
+            belowHeight: 84,
+          ),
           body: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

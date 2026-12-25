@@ -2,6 +2,7 @@ import 'package:ankitmart_api/ankitmart_api.dart' hide OrderPage;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/shop_bar.dart';
 import '../../../core/api.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/common.dart';
@@ -20,7 +21,7 @@ class TrackingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Track your order')),
+    appBar: ShopBar(title: const Text('Track your order')),
     body: Scoped<TrackingController>(
       create: () => TrackingController(id),
       builder: (context, controller) => Polling(
@@ -68,7 +69,7 @@ class _Live extends StatelessWidget {
         ),
         Container(
           width: double.infinity,
-          color: context.colors.card,
+          decoration: BoxDecoration(color: context.colors.card),
           child: SafeArea(
             top: false,
             child: Padding(

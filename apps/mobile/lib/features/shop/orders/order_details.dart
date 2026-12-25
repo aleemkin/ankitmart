@@ -1,6 +1,7 @@
 import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/info_row.dart';
 import '../../../core/format.dart';
 import '../../../core/labels.dart';
 import '../../../core/theme/app_colors.dart';
@@ -10,57 +11,73 @@ import '../cart/bill.dart';
 import '../cart/panel.dart';
 import 'order_controller.dart';
 
-/// What was ordered, at the prices of that moment.
-class OrderItems extends StatelessWidget {
-  const OrderItems(this.items, {super.key});
-  final List<OrderItem> items;
+/// What was ordered at the prices of that moment, and under it what it costs and how it's paid.
+class OrderReceipt extends StatelessWidget {
+  const OrderReceipt(this.order, {super.key});
+  final Order order;
 
   @override
-  Widget build(BuildContext context) => Panel(
-    title: 'Items (${items.fold(0, (sum, item) => sum + item.qty)})',
-    child: Column(
-      spacing: 14,
-      children: [
-        for (final item in items)
-          Row(
-            spacing: 12,
+  Widget build(BuildContext context) {
+    final items = order.items;
+    final c = context.colors;
+    return Panel(
+      title: plural(items.fold(0, (sum, item) => sum + item.qty), 'item'),
+      child: Column(
+        spacing: 12,
+        children: [
+          for (final item in items)
+            Row(
+              spacing: 11,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(11)),
+                  child: NetImage(item.image),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        '${item.variantLabel} · ${item.qty} × ${formatPaise(item.price)}',
+                        style: TextStyle(fontSize: 12.5, color: c.ink3),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  formatPaise(item.price * item.qty),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: tabular,
+                  ),
+                ),
+              ],
+            ),
+          const Divider(),
+          Bill(
+            amounts: order.amounts,
             children: [
-              Container(
-                width: 54,
-                height: 54,
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: context.colors.tile,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: NetImage(item.image),
+              BillRow(
+                paymentMethodLabel(order.payment.method),
+                paymentStatusText(order.status, order.payment),
               ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    Text(
-                      '${item.variantLabel} · ${item.qty} × ${formatPaise(item.price)}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                formatPaise(item.price * item.qty),
-                style: const TextStyle(fontWeight: FontWeight.w700, fontFeatures: tabular),
-              ),
+              if (order.payment.utr case final utr?) BillRow('UTR number', utr),
             ],
           ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 /// Today's date in India, such as "2026-12-19", or that of [at].
@@ -78,66 +95,39 @@ class OrderDeliveryPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     final slot = order.delivery.slot;
     final address = order.address;
     final late = isLate(order);
     return Panel(
       title: 'Delivery',
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 6,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
         children: [
-          Row(
-            spacing: 8,
-            children: [
-              Icon(
-                slot == null ? Icons.bolt_rounded : Icons.schedule_rounded,
-                size: 20,
-                color: slot == null ? c.offer : c.primary,
-              ),
-              Expanded(
-                child: Text(
-                  slot == null ? 'Express delivery' : '${formatDay(slot.date)}, ${slot.label}',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
+          InfoRow(
+            icon: slot == null ? Icons.bolt_rounded : Icons.schedule_rounded,
+            title: slot == null ? 'Express delivery' : '${formatDay(slot.date)}, ${slot.label}',
+            detail: late
+                ? "This order is late. Please call the shop if you need to know when it's coming."
+                : slot == null && isOpen(order.status)
+                ? 'As soon as possible'
+                : null,
           ),
-          if (late)
-            const Text(
-              "This order is late. Please call the shop if you need to know when it's coming.",
-            )
-          else if (slot == null && isOpen(order.status))
-            const Text('As soon as possible'),
-          Text(
-            '${address.name} · ${formatPhone(address.phone)}\n'
-            '${formatAddress(line1: address.line1, landmark: address.landmark, pincode: address.pincode)}',
-            style: TextStyle(color: c.ink2, height: 1.45),
+          InfoRow(
+            icon: Icons.location_on_rounded,
+            title: formatAddress(
+              line1: address.line1,
+              landmark: address.landmark,
+              pincode: address.pincode,
+            ),
+          ),
+          InfoRow(
+            icon: Icons.person_rounded,
+            title: address.name,
+            detail: formatPhone(address.phone),
           ),
         ],
       ),
     );
   }
-}
-
-/// What it costs, and how and whether it was paid.
-class OrderBill extends StatelessWidget {
-  const OrderBill(this.order, {super.key});
-  final Order order;
-
-  @override
-  Widget build(BuildContext context) => Panel(
-    title: 'Bill',
-    child: Bill(
-      amounts: order.amounts,
-      children: [
-        BillRow(
-          paymentMethodLabel(order.payment.method),
-          paymentStatusText(order.status, order.payment),
-        ),
-        if (order.payment.utr case final utr?) BillRow('UTR number', utr),
-      ],
-    ),
-  );
 }

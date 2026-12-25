@@ -1,7 +1,8 @@
 import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
+import '../../../core/widgets/ask_sheet.dart';
+import '../../../core/widgets/states.dart';
 import '../../../core/api.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/common.dart';
@@ -32,9 +33,10 @@ class CancelOrder extends StatelessWidget {
     children: [
       OutlinedButton(
         style: OutlinedButton.styleFrom(foregroundColor: context.colors.danger),
-        onPressed: () => Get.dialog<void>(
-          CancelDialog(controller: controller, order: order),
-          barrierDismissible: false,
+        onPressed: () => openSheet<void>(
+          CancelSheet(controller: controller, order: order),
+          context: context,
+          closable: false,
         ),
         child: const Text('Cancel order'),
       ),
@@ -48,17 +50,20 @@ class CancelOrder extends StatelessWidget {
 }
 
 /// Asks before cancelling. It stays open if that fails, so the customer can try again. Once it's
-/// being sent it can't be stopped, so the dialog can't be closed as if it were.
-class CancelDialog extends StatefulWidget {
-  const CancelDialog({super.key, required this.controller, required this.order});
+/// being sent it can't be stopped, so the sheet can't be closed as if it were.
+class CancelSheet extends StatefulWidget {
+  const CancelSheet({super.key, required this.controller, required this.order});
   final OrderController controller;
   final Order order;
 
   @override
-  State<CancelDialog> createState() => _CancelDialogState();
+  State<CancelSheet> createState() => _CancelSheetState();
 }
 
-class _CancelDialogState extends State<CancelDialog> {
+class _CancelSheetState extends State<CancelSheet> {
+  /// One tap instead of typing. The text can still be changed.
+  static const _reasons = ['Ordered by mistake', 'Want to change items', 'Comes too late'];
+
   final _reason = TextEditingController();
   bool _busy = false;
   String? _problem;
@@ -88,42 +93,44 @@ class _CancelDialogState extends State<CancelDialog> {
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
-    child: AlertDialog(
-      scrollable: true,
-      title: Text(
-        'Cancel order ${widget.order.orderNo}?',
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-      content: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 14,
-        children: [
-          Text(cancelConsequence(widget.order.payment)),
-          TextField(
-            controller: _reason,
-            enabled: !_busy,
-            maxLength: 200,
-            minLines: 1,
-            maxLines: 3,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Reason (optional)'),
+    child: AskSheet(
+      icon: Icons.remove_shopping_cart_rounded,
+      title: 'Cancel order ${widget.order.orderNo}?',
+      message: cancelConsequence(widget.order.payment),
+      danger: true,
+      children: [
+        ValueListenableBuilder(
+          valueListenable: _reason,
+          builder: (_, value, _) => Wrap(
+            spacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final reason in _reasons)
+                ChoiceChip(
+                  label: Text(reason),
+                  showCheckmark: false,
+                  selected: value.text == reason,
+                  onSelected: _busy ? null : (on) => _reason.text = on ? reason : '',
+                ),
+            ],
           ),
-          if (_problem != null)
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                _problem!,
-                style: TextStyle(color: context.colors.danger, fontWeight: FontWeight.w600),
-              ),
-            ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('Keep order'),
         ),
+        TextField(
+          controller: _reason,
+          enabled: !_busy,
+          maxLength: 200,
+          minLines: 1,
+          maxLines: 3,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(labelText: 'Reason (optional)', counterText: ''),
+        ),
+        if (_problem != null)
+          Semantics(
+            liveRegion: true,
+            child: Notice(tone: NoticeTone.error, message: _problem),
+          ),
         BusyButton(label: 'Cancel order', danger: true, onPressed: _cancel),
+        KeepButton('Keep order', enabled: !_busy),
       ],
     ),
   );

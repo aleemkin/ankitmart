@@ -151,8 +151,21 @@ class _ProfileState extends State<_Profile> {
       style: TextStyle(color: context.colors.ink2, fontFeatures: tabular),
     );
     if (!_editing) {
+      final c = context.colors;
       return Row(
         children: [
+          ExcludeSemantics(
+            child: CircleAvatar(
+              radius: 28,
+              backgroundColor: c.primary,
+              child: Text(
+                widget.me.name.characters.first.toUpperCase(),
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: c.onPrimary),
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

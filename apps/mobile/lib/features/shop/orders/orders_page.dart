@@ -2,6 +2,7 @@ import 'package:ankitmart_api/ankitmart_api.dart' hide OrderPage;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/shop_bar.dart';
 import '../../../core/api.dart';
 import '../../../core/resource.dart';
 import '../../../core/widgets/scoped.dart';
@@ -18,7 +19,7 @@ class OrdersPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Your orders')),
+    appBar: ShopBar(title: const Text('Your orders')),
     body: Scoped<OrdersController>(
       create: OrdersController.new,
       // An order may have been paid or cancelled on its own page, however that was opened, so coming
@@ -58,9 +59,9 @@ class _List extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView.separated(
     physics: const AlwaysScrollableScrollPhysics(),
-    padding: const EdgeInsets.all(16),
+    padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.paddingOf(context).bottom),
     itemCount: orders.length + 1,
-    separatorBuilder: (_, _) => const SizedBox(height: 12),
+    separatorBuilder: (_, _) => const SizedBox(height: 8),
     itemBuilder: (context, index) => index < orders.length
         ? OrderCard(order: orders[index], onTap: () => Go.order(orders[index].id))
         // A new key for every answer, so reaching the end of the next page loads more again.
@@ -91,7 +92,7 @@ class _MoreOrdersState extends State<_MoreOrders> {
     final PagedResource(:first, :hasMore, :loadingMore, :moreProblem) = widget.orders;
     final problem = moreProblem.value;
     if (!hasMore.value) return const SizedBox.shrink();
-    if (loadingMore.value || first.loading.value) return const Skeleton(height: 130, radius: 18);
+    if (loadingMore.value || first.loading.value) return const Skeleton(height: 74, radius: 18);
     if (problem == null) {
       return OutlinedButton(
         onPressed: widget.orders.loadMore,
@@ -112,9 +113,9 @@ class _Loading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView.separated(
     physics: const NeverScrollableScrollPhysics(),
-    padding: const EdgeInsets.all(16),
-    itemCount: 4,
-    separatorBuilder: (_, _) => const SizedBox(height: 12),
-    itemBuilder: (_, _) => const Skeleton(height: 140, radius: 18),
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+    itemCount: 6,
+    separatorBuilder: (_, _) => const SizedBox(height: 8),
+    itemBuilder: (_, _) => const Skeleton(height: 74, radius: 18),
   );
 }

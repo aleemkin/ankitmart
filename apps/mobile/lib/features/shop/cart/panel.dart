@@ -12,11 +12,7 @@ class Panel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: context.colors.card,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: context.colors.border),
-    ),
+    decoration: BoxDecoration(color: context.colors.card, borderRadius: BorderRadius.circular(22)),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
