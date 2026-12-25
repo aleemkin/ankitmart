@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { deleteFirebaseUser } from "../src/lib/firebase.ts";
 import { Admin } from "../src/modules/auth/admin.model.ts";
+import { Pincode } from "../src/modules/catalog/catalog.models.ts";
 import { Order } from "../src/modules/orders/order.model.ts";
 import { Address } from "../src/modules/users/address.model.ts";
 import { User } from "../src/modules/users/user.model.ts";
@@ -11,7 +12,9 @@ import {
   customer,
   loginAdmin,
   loginUser,
+  OTHER_PINCODE,
   orderBody,
+  PINCODE,
   seedShop,
 } from "./helpers.ts";
 
@@ -45,6 +48,62 @@ describe("addresses", () => {
       .send({ label: "Mine now" });
 
     expect(res.status).toBe(404);
+  });
+
+  describe("the map pin and the pincode", () => {
+    const FORT = { lat: 18.9322, lng: 72.8347 };
+    const COLABA = { lat: 18.9067, lng: 72.8147 };
+    const ANDHERI = { lat: 19.1136, lng: 72.8697 };
+
+    async function pinnedShop() {
+      await seedShop();
+      await Pincode.updateOne({ code: PINCODE }, { area: "Fort", pin: FORT });
+      const user = await loginUser();
+      const id = await addAddress(user.token);
+      const patch = (body: object) =>
+        api().patch(`/addresses/${id}`).set(bearer(user.token)).send(body);
+      return { user, id, patch };
+    }
+
+    test("a pin far from the pincode's area is refused, on the map's field", async () => {
+      const { user } = await pinnedShop();
+      const {
+        id: _,
+        isDefault: __,
+        ...address
+      } = (await api().get("/addresses").set(bearer(user.token))).body.items[0];
+      const add = (location: object) =>
+        api()
+          .post("/addresses")
+          .set(bearer(user.token))
+          .send({ ...address, location });
+
+      const far = await add(ANDHERI);
+      expect(far.status).toBe(400);
+      const message = `The pin is 21 km from Fort (${PINCODE}). Move the map to your door, or correct the pincode.`;
+      expect(far.body.error.issues).toEqual([{ path: "location", message }]);
+      expect(await Address.find().distinct("_id")).toHaveLength(1);
+
+      // The next area over is near enough.
+      expect((await add(COLABA)).status).toBe(201);
+    });
+
+    test("changing only the pin or only the pincode is checked against the other", async () => {
+      const { patch } = await pinnedShop();
+      expect((await patch({ location: ANDHERI })).status).toBe(400);
+
+      // Colaba has no pin yet, so nothing can be said about it.
+      expect((await patch({ pincode: OTHER_PINCODE, location: ANDHERI })).status).toBe(200);
+      expect((await patch({ pincode: PINCODE })).status).toBe(400);
+      expect((await patch({ pincode: PINCODE, location: FORT })).status).toBe(200);
+    });
+
+    test("an address saved before the area was pinned can still be renamed", async () => {
+      const { id, patch } = await pinnedShop();
+      await Address.updateOne({ _id: id }, { "location.coordinates": [ANDHERI.lng, ANDHERI.lat] });
+      expect((await patch({ label: "Office", isDefault: true })).status).toBe(200);
+      expect((await patch({ pincode: PINCODE })).status).toBe(400);
+    });
   });
 });
 

@@ -16,10 +16,15 @@ import { inTransaction, isDuplicateKey } from "../../lib/mongo.ts";
 import { istDate } from "../../lib/time.ts";
 import { notifyAdmin } from "../admin/notifications.service.ts";
 import { Product, type ProductDoc } from "../catalog/catalog.models.ts";
-import { findBookableSlot, hiddenCategories, isServed } from "../catalog/catalog.service.ts";
+import {
+  findBookableSlot,
+  hiddenCategories,
+  isServed,
+  pinTooFar,
+} from "../catalog/catalog.service.ts";
 import { productImage } from "../media/media.service.ts";
 import { getSettings } from "../settings/settings.service.ts";
-import { Address } from "../users/address.model.ts";
+import { Address, fromGeoPoint } from "../users/address.model.ts";
 import { User } from "../users/user.model.ts";
 import { Order, type OrderDoc, type OrderItemDoc } from "./order.model.ts";
 
@@ -223,6 +228,14 @@ export async function placeOrder(userId: Types.ObjectId, body: PlaceOrderBody): 
   if (!address) throw notFound("Address");
   if (!(await isServed(address.pincode))) {
     throw refused("PINCODE_NOT_SERVED", "We don't deliver to this address yet.");
+  }
+  // Saving an address checks this too, but the area may have got its pin after that.
+  const distance = await pinTooFar(address.pincode, fromGeoPoint(address.location));
+  if (distance) {
+    throw refused(
+      "PINCODE_NOT_SERVED",
+      `This address's map pin is ${distance}. Edit the address in your account, or choose another.`,
+    );
   }
   const { delivery, deliveryDate } = await resolveDelivery(body.delivery, settings);
   const items = mergeItems(body.items);

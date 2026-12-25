@@ -105,6 +105,7 @@ void main() {
         (s) => s.reply(
           400,
           refusal('VALIDATION_FAILED', 'Check the form', [
+            {'path': 'location', 'message': 'The pin is 21 km from Fort (400001).'},
             {'path': 'phone', 'message': 'Enter a valid Indian mobile number'},
           ]),
         ),
@@ -113,6 +114,7 @@ void main() {
     final results = await openPage(tester, const AddressFormPage(id: _id));
     await tapText(tester, 'Save address');
     expect(find.text('Enter a valid Indian mobile number'), findsOneWidget);
+    expect(find.text('The pin is 21 km from Fort (400001).'), findsOneWidget);
     expect(results, isEmpty);
   });
 

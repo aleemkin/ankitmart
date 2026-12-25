@@ -105,7 +105,9 @@ test("a landmark can be removed from a saved address", async () => {
 });
 
 /** The form for a first address, with the delivery location already chosen. */
-function openNewAddress() {
+function openNewAddress(
+  saved: unknown = { ...order.address, id: "6b2a29014ea82c0bfb3e31b4", label: "Home" },
+) {
   customerSession.signIn({ accessToken: "token", expiresAt: "2030-01-01T00:00:00.000Z" });
   deliveryLocation.set({ pincode: "400001", area: "Fort" });
   return openPage(
@@ -121,7 +123,8 @@ function openNewAddress() {
         items: [{ code: "400001", area: "Fort", pin: { lat: 18.9322, lng: 72.8347 } }],
       },
       "GET /pincodes/check/400001": { code: "400001", serviceable: true },
-      "POST /addresses": { ...order.address, id: "6b2a29014ea82c0bfb3e31b4", label: "Home" },
+      "GET /pincodes/check/400005": { code: "400005", serviceable: true },
+      "POST /addresses": saved,
     },
   );
 }
@@ -147,6 +150,29 @@ test("zooming the map doesn't place the pin; moving it does, from the chosen are
   const { location } = JSON.parse(sent[0]?.body ?? "");
   expect(location.lat).toBeCloseTo(18.9322, 3);
   expect(location.lng).toBeCloseTo(72.8347, 2);
+});
+
+test("a pin far from the pincode is explained under the map, until the pincode changes", async () => {
+  const message = "The pin is 21 km from Fort (400001). Move the map to your door.";
+  const { user } = openNewAddress(() =>
+    Response.json(
+      {
+        error: { code: "VALIDATION_FAILED", message, issues: [{ path: "location", message }] },
+      },
+      { status: 400 },
+    ),
+  );
+  await user.type(await screen.findByLabelText(/House/), "12 Marine Drive");
+  const zoomIn = await screen.findByRole("button", { name: "Zoom in" });
+  const map = zoomIn.closest(".leaflet-container") as HTMLElement;
+  fireEvent.focus(map);
+  fireEvent.keyDown(map, { key: "ArrowRight", keyCode: 39 });
+  await user.click(screen.getByRole("button", { name: "Save address" }));
+  expect((await screen.findByRole("alert")).textContent).toBe(message);
+  expect(screen.queryByRole("heading", { name: "Account" })).toBeNull();
+
+  await user.type(screen.getByLabelText("Pincode"), "{Backspace}5");
+  await waitFor(() => expect(screen.queryByText(message)).toBeNull());
 });
 
 test("an address can be named 'Home 2'", async () => {

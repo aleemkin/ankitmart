@@ -15,6 +15,19 @@ export type Pincode = z.infer<typeof Pincode>;
 export const PincodeList = z.object({ items: z.array(Pincode) }).meta({ id: "PincodeList" });
 export type PincodeList = z.infer<typeof PincodeList>;
 
+/** How far from an area's pin a place can be and still count as in that area, in km. */
+export const NEAR_KM = 6;
+
+/** Straight-line distance on the Earth's surface (haversine). */
+export function distanceKm(a: LatLng, b: LatLng): number {
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
 /** An area the shop delivers to, for picking a delivery location by name or pincode. */
 export const ServedArea = z
   .object({ code: PincodeCode, area: z.string(), pin: LatLng.nullable() })

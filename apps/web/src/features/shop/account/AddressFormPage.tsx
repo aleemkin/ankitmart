@@ -80,14 +80,17 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
   const [pinPlaced, setPinPlaced] = useState(!isNew);
   const [pinError, setPinError] = useState<string>();
   const mapBlock = useRef<HTMLDivElement>(null);
+  // An error about the pin is under the map, which is often off screen from the Save button.
+  const showMap = () => mapBlock.current?.scrollIntoView?.({ block: "center" });
   const [pincodeNote, setPincodeNote] = useState<string>();
 
   const form = useForm<FormIn, unknown, FormOut>({
     resolver: zodResolver(AddressInput),
     defaultValues: defaults,
   });
-  const { register, handleSubmit, watch, control, setError, formState } = form;
+  const { register, handleSubmit, watch, control, setError, clearErrors, formState } = form;
   const errors = formState.errors;
+  const pinMistake = pinError ?? errors.location?.message;
   const pincode = watch("pincode");
   useEffect(() => {
     setPincodeNote(undefined);
@@ -109,8 +112,7 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
   const onSubmit = handleSubmit((values) => {
     if (!pinPlaced) {
       setPinError("Move the map so the pin is on your door, or use your current location");
-      // The error is under the map, which is often off screen from the Save button.
-      mapBlock.current?.scrollIntoView?.({ block: "center" });
+      showMap();
       return;
     }
     // An empty landmark is sent too: left out, the API would keep the old one.
@@ -126,6 +128,7 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
       onError: (error) => {
         const problem = problemOf(error);
         if (!applyFieldErrors(problem.issues, setError)) toast.error(problem.message);
+        if (problem.issues.some((issue) => issue.path === "location")) showMap();
       },
     });
   });
@@ -152,9 +155,9 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
               )}
             />
           </Suspense>
-          {pinError ? (
+          {pinMistake ? (
             <p role="alert" className="text-sm font-medium text-destructive">
-              {pinError}
+              {pinMistake}
             </p>
           ) : (
             <p className="text-sm text-muted-foreground">
@@ -178,7 +181,8 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
             inputMode="numeric"
             autoComplete="postal-code"
             maxLength={6}
-            {...register("pincode")}
+            // The pin may be right for the new pincode.
+            {...register("pincode", { onChange: () => clearErrors("location") })}
           />
         </Field>
         {pincodeNote && <Notice tone="warning">{pincodeNote}</Notice>}

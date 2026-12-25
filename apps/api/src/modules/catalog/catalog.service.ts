@@ -1,15 +1,18 @@
 import type { ClientSession, QueryFilter, Types } from "mongoose";
-import type {
-  AdminProduct,
-  Banner as BannerDto,
-  Category as CategoryDto,
-  DeliveryOptions,
-  PincodeCheck,
-  Product as ProductDto,
-  ProductQuery,
-  ServedAreaList,
-  Slot as SlotDto,
-  Variant,
+import {
+  type AdminProduct,
+  type Banner as BannerDto,
+  type Category as CategoryDto,
+  type DeliveryOptions,
+  distanceKm,
+  type LatLng,
+  NEAR_KM,
+  type PincodeCheck,
+  type Product as ProductDto,
+  type ProductQuery,
+  type ServedAreaList,
+  type Slot as SlotDto,
+  type Variant,
 } from "#shared";
 import { notFound } from "../../lib/errors.ts";
 import { escapeRegex, iso } from "../../lib/mongo.ts";
@@ -90,6 +93,17 @@ export const toSlot = (s: SlotDoc): SlotDto => ({
 
 export async function isServed(code: string): Promise<boolean> {
   return Boolean(await Pincode.exists({ code, isActive: true }));
+}
+
+/**
+ * How far a map pin is from its pincode's area, such as "23 km from Colaba (400005)", when that is
+ * too far for both to be right. Null when they agree, or the area has no pin to compare with.
+ */
+export async function pinTooFar(code: string, pin: LatLng): Promise<string | null> {
+  const area = await Pincode.findOne({ code }).lean();
+  if (!area?.pin) return null;
+  const km = distanceKm(pin, area.pin);
+  return km > NEAR_KM ? `${Math.round(km)} km from ${area.area} (${code})` : null;
 }
 
 /** Every area the shop delivers to, by name. */

@@ -3,14 +3,16 @@ import {
   type AccountDeletionStatus,
   type Address as AddressDto,
   type AddressInput,
+  type LatLng,
   type Me,
   OPEN_STATUSES,
 } from "#shared";
-import { notFound, refused, unauthorized } from "../../lib/errors.ts";
+import { invalidField, notFound, refused, unauthorized } from "../../lib/errors.ts";
 import { deleteFirebaseUser } from "../../lib/firebase.ts";
 import { inTransaction, iso } from "../../lib/mongo.ts";
 import { addPushToken } from "../admin/notifications.service.ts";
 import { Session } from "../auth/session.model.ts";
+import { pinTooFar } from "../catalog/catalog.service.ts";
 import { Order } from "../orders/order.model.ts";
 import { Address, type AddressDoc, fromGeoPoint, toGeoPoint } from "./address.model.ts";
 import { User, type UserDoc } from "./user.model.ts";
@@ -68,10 +70,22 @@ export async function listAddresses(userId: Types.ObjectId): Promise<AddressDoc[
   return Address.find({ userId }).sort({ isDefault: -1, updatedAt: -1 }).lean();
 }
 
+/** The map pin and the pincode have to be about the same place, or the order goes to the wrong one. */
+async function assertPinMatches(pincode: string, pin: LatLng): Promise<void> {
+  const distance = await pinTooFar(pincode, pin);
+  if (distance) {
+    throw invalidField(
+      "location",
+      `The pin is ${distance}. Move the map to your door, or correct the pincode.`,
+    );
+  }
+}
+
 export async function createAddress(
   userId: Types.ObjectId,
   input: AddressInput,
 ): Promise<AddressDoc> {
+  await assertPinMatches(input.pincode, input.location);
   return inTransaction(async (session) => {
     const isFirst = !(await Address.exists({ userId }).session(session));
     const makeDefault = isFirst || input.isDefault === true;
@@ -95,6 +109,14 @@ export async function updateAddress(
 ): Promise<AddressDoc> {
   return inTransaction(async (session) => {
     const { isDefault, location, ...fields } = input;
+    if (location || fields.pincode) {
+      const saved = await Address.findOne({ _id: addressId, userId }).session(session).lean();
+      if (!saved) throw notFound("Address");
+      await assertPinMatches(
+        fields.pincode ?? saved.pincode,
+        location ?? fromGeoPoint(saved.location),
+      );
+    }
     if (isDefault) {
       await Address.updateMany({ userId }, { $set: { isDefault: false } }, { session });
     }

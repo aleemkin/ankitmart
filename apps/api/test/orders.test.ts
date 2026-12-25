@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { istDate } from "../src/lib/time.ts";
 import { AdminLocation } from "../src/modules/admin/admin.models.ts";
+import { Pincode } from "../src/modules/catalog/catalog.models.ts";
 import { Order } from "../src/modules/orders/order.model.ts";
 import { SettingsModel } from "../src/modules/settings/settings.model.ts";
 import {
@@ -222,6 +223,21 @@ describe("POST /orders", () => {
       .send(orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]));
 
     expect(res.body.error.code).toBe("PINCODE_NOT_SERVED");
+  });
+
+  test("refuses an address saved with its pin far from the pincode, and takes no stock", async () => {
+    const { shop, addressId, place } = await customer();
+    const order = () => orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]);
+    await Pincode.updateOne({ code: PINCODE }, { pin: { lat: 19.1136, lng: 72.8697 } });
+
+    const res = await place(order());
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe("PINCODE_NOT_SERVED");
+    expect(res.body.error.message).toContain(`(${PINCODE})`);
+    expect(await stockOf(shop.salt._id)).toBe(5);
+
+    await Pincode.updateOne({ code: PINCODE }, { pin: { lat: 18.9322, lng: 72.8347 } });
+    expect((await place(order())).status).toBe(201);
   });
 
   test("Express adds its fee", async () => {
