@@ -1,4 +1,5 @@
-// The website is static files on Cloudflare Workers. Deploy with `pnpm --filter @ankitmart/web run deploy`.
+// The website is static files on Cloudflare Workers. The domain is given when deploying, so it isn't here:
+// pnpm --filter @ankitmart/web run deploy --domain ankitmart.in
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ankitmart-web",
@@ -7,6 +8,5 @@
     "directory": "./dist",
     // Every path that isn't a file gets index.html, so React Router handles it.
     "not_found_handling": "single-page-application"
-  },
-  "routes": [{ "pattern": "ankitmart.in", "custom_domain": true }]
+  }
 }

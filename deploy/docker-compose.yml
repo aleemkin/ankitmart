@@ -1,6 +1,6 @@
 name: ankitmart-prod
 
-# The live API: MongoDB, MinIO, the API, and the Cloudflare Tunnel that makes it https://api.<DOMAIN>.
+# The live API: MongoDB, MinIO, the API, and the Cloudflare Tunnel that makes it https://<API_DOMAIN>.
 # Runs on any computer with Docker. Every setting is in .env, next to this file.
 # No port is opened on the server. How to set it up is in docs/deployment.md.
 services:
@@ -55,7 +55,7 @@ services:
     environment:
       MONGO_URL: mongodb://mongo:27017/ankitmart?replicaSet=rs0
       CORS_ORIGINS: https://${DOMAIN:?Set it in .env}
-      PUBLIC_API_URL: https://api.${DOMAIN}
+      PUBLIC_API_URL: https://${API_DOMAIN:?Set it in .env}
       MINIO_URL: http://minio:9000
       MINIO_PASSWORD: ${MINIO_PASSWORD:?Set it in .env}
       JWT_SECRET: ${JWT_SECRET:?Set it in .env}

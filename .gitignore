@@ -14,7 +14,7 @@ coverage/
 *firebase-adminsdk*.json
 deploy/firebase.json
 # The folder that runs the live server, with its real settings
-product/
+/product/
 
 # Logs
 *.log

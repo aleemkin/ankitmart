@@ -48,7 +48,7 @@ The API refuses to start when a production setting is missing, and names it in t
 Run these from the root of the repo. Copy `apps/web/.env.example` to `apps/web/.env.production.local` and fill in every value, with `VITE_API_URL=https://api.ankitmart.in`. In the Firebase console, add `ankitmart.in` to the authorised domains for phone login. Then:
 
 ```sh
-pnpm --filter @ankitmart/web run deploy    # builds and uploads it (the first time, run `pnpm --filter @ankitmart/web exec wrangler login`)
+pnpm --filter @ankitmart/web run deploy --domain ankitmart.in    # builds and uploads it (the first time, run `pnpm --filter @ankitmart/web exec wrangler login`)
 ```
 
 The build stops if a setting is missing, because they're baked into the website. To try a build without them: `pnpm --filter @ankitmart/web exec vite build --mode development`.
