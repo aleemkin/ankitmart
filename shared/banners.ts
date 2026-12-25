@@ -2,6 +2,9 @@ import { z } from "zod";
 import { Id, IsoDateTime, ListPosition } from "./common.ts";
 import { ImageId, ImageRef } from "./images.ts";
 
+/** How many banners can be on at once. One that has ended takes no place. */
+export const MAX_BANNERS = 8;
+
 /** A picture in the home page carousel: one 2:1 image for every screen, not a link. */
 export const Banner = z
   .object({

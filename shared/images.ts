@@ -3,6 +3,9 @@ import { z } from "zod";
 export const UploadKind = z.enum(["product", "category", "banner"]).meta({ id: "UploadKind" });
 export type UploadKind = z.infer<typeof UploadKind>;
 
+/** Banners are saved in exactly this size. A smaller picture is refused: enlarged, it'd be blurry. */
+export const BANNER_SIZE = { width: 1656, height: 828 } as const;
+
 /** The id of an uploaded image, such as "product/0b6c…". Returned by `POST /admin/uploads`. */
 export const ImageId = z
   .string("Choose a picture")

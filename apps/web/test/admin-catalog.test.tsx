@@ -20,6 +20,35 @@ vi.mock("@/features/shop/account/AddressMap.tsx", () => ({
   ),
 }));
 
+// jsdom can't read pictures. A file named "3000x2000.png" stands for one of that size.
+vi.mock("@/features/admin/catalog/picture.ts", () => ({
+  openPicture: async (file: File) => {
+    const [width, height] = file.name.split(/[x.]/).map(Number);
+    if (!width || !height) throw new Error("Not a picture");
+    return { file, url: "blob:picture", image: new Image(), width, height };
+  },
+  closePicture: () => {},
+  cropPicture: async (_: unknown, area: object) =>
+    new File([JSON.stringify(area)], "cropped", { type: "image/webp" }),
+}));
+// The real one measures the page. Its button stands for dragging the picture.
+vi.mock("react-easy-crop", () => ({
+  default: ({
+    maxZoom,
+    onCropAreaChange,
+  }: {
+    maxZoom: number;
+    onCropAreaChange: (percent: object, pixels: object) => void;
+  }) => (
+    <button
+      type="button"
+      onClick={() => onCropAreaChange({}, { x: 0, y: 250, width: 3000, height: 1500 })}
+    >
+      Drag, up to {maxZoom.toFixed(2)}×
+    </button>
+  ),
+}));
+
 const id = (n: number) => `6b2a29014ea82c0bfb3e31b${n}`;
 const imageId = (kind: string, n: number) => `${kind}/00000000-0000-0000-0000-00000000000${n}`;
 const picture = (n: number) => ({
@@ -35,6 +64,12 @@ function holdUploads() {
   return finish;
 }
 afterEach(() => vi.restoreAllMocks());
+const readText = (file: File) =>
+  new Promise((done) => {
+    const reader = new FileReader();
+    reader.onload = () => done(reader.result);
+    reader.readAsText(file);
+  });
 const png = (name: string) => new File(["x"], name, { type: "image/png" });
 
 // Saved before positions were kept apart: the last two share one.
@@ -132,11 +167,127 @@ test("a form can't be saved with the old picture while the new one uploads", asy
   const { user } = openBanners();
   await user.click(await screen.findByRole("button", { name: /Position 1/ }));
   const dialog = within(await screen.findByRole("dialog"));
-  await user.upload(dialog.getByLabelText("Picture"), png("new.png"));
+  await user.upload(dialog.getByLabelText("Picture"), png("1656x828.png"));
   const save = await dialog.findByRole<HTMLButtonElement>("button", { name: "Uploading…" });
   expect(save.disabled).toBe(true);
   finish[0]?.(picture(9));
   expect(await dialog.findByRole("button", { name: "Save" })).toBeTruthy();
+});
+
+test("a picture too small for a banner is refused, and a bigger one is cropped", async () => {
+  const finish = holdUploads();
+  const { user, sent } = openBanners({ "POST /admin/banners": banners[0] });
+  await user.click(await screen.findByRole("button", { name: "Add banner" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  const choose = (name: string) => user.upload(dialog.getByLabelText("Picture"), png(name));
+
+  await choose("1655x2000.png");
+  expect(
+    await dialog.findByText("This picture is 1655 × 2000 pixels. It needs at least 1656 × 828."),
+  ).toBeTruthy();
+  await choose("notes.png");
+  expect(await dialog.findByText(/couldn't be read/)).toBeTruthy();
+  expect(adminApi.upload).not.toHaveBeenCalled();
+
+  // Closing the crop keeps things as they were.
+  await choose("3000x2000.png");
+  await user.click(await screen.findByRole("button", { name: "Cancel" }));
+  expect(screen.queryByText("Crop picture")).toBeNull();
+  expect(adminApi.upload).not.toHaveBeenCalled();
+
+  await choose("3000x2000.png");
+  // Zoomed in further, less than 1656 pixels would be left.
+  await user.click(await screen.findByRole("button", { name: "Drag, up to 1.81×" }));
+  await user.click(screen.getByRole("button", { name: "Use picture" }));
+  await waitFor(() => expect(finish).toHaveLength(1));
+  const sentFile = vi.mocked(adminApi.upload).mock.calls[0]?.[1].get("file");
+  expect(sentFile instanceof File && (await readText(sentFile))).toContain('"y":250');
+  finish[0]?.(picture(9));
+  await user.click(await dialog.findByRole("button", { name: "Save" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(JSON.parse(sent[0]?.body ?? "")).toMatchObject({ imageId: imageId("banner", 9) });
+});
+
+test("with 8 banners on, another one can only be saved switched off", async () => {
+  const many = Array.from({ length: 10 }, (_, n) => ({
+    id: `6b2a29014ea82c0bfb3e310${n}`,
+    image: picture(1),
+    sortOrder: n,
+    isActive: n > 0, // the first is off
+    ...(n === 1 && { endsAt: "2026-01-01T18:29:59.000Z" }), // and the second has ended
+  }));
+  const { user } = openBanners({
+    "GET /admin/banners": { items: many },
+    [`PUT /admin/banners/${many[1]?.id}`]: () =>
+      Response.json(
+        {
+          error: {
+            code: "VALIDATION_FAILED",
+            message: "No place",
+            issues: [{ path: "isActive", message: "No place" }],
+          },
+        },
+        { status: 400 },
+      ),
+  });
+  expect(await screen.findByText(/8 of 8 are on/)).toBeTruthy();
+  const open = async (name: string | RegExp) => {
+    await user.click(screen.getByRole("button", { name }));
+    const dialog = within(await screen.findByRole("dialog"));
+    return { dialog, on: dialog.getByRole<HTMLButtonElement>("switch") };
+  };
+
+  const added = await open("Add banner");
+  expect(added.on.getAttribute("aria-checked")).toBe("false");
+  expect(added.on.disabled).toBe(true);
+  expect(added.dialog.getByText(/8 banners are already on/)).toBeTruthy();
+  await user.click(added.dialog.getByRole("button", { name: "Close" }));
+
+  // One that is on can be switched off, and back on again.
+  const third = await open(/^Position 3\D/);
+  expect(third.dialog.queryByText(/already on/)).toBeNull();
+  await user.click(third.on);
+  expect(third.on.disabled).toBe(false);
+  await user.click(third.dialog.getByRole("button", { name: "Close" }));
+
+  // The API has the last word, next to the switch.
+  const ended = await open(/^Position 2\s*Ended/);
+  await user.click(ended.dialog.getByRole("button", { name: "Save" }));
+  expect(await ended.dialog.findByText("No place")).toBeTruthy();
+});
+
+test("a banner's days are whole days in India, and the last one can't have passed", async () => {
+  const saved: Banner = {
+    ...(banners[0] as Banner),
+    startsAt: "2026-01-01T18:30:00.000Z",
+    endsAt: "2026-01-03T18:29:59.000Z",
+  };
+  const { user, sent } = openBanners({
+    "GET /admin/banners": { items: [saved] },
+    [`PUT /admin/banners/${saved.id}`]: saved,
+  });
+  await user.click(await screen.findByRole("button", { name: /Position 1\s*Ended/ }));
+  const dialog = within(await screen.findByRole("dialog"));
+  const from = dialog.getByLabelText<HTMLInputElement>(/Show from/);
+  const until = dialog.getByLabelText<HTMLInputElement>(/Show until/);
+  expect([from.value, until.value]).toEqual(["2026-01-02", "2026-01-03"]);
+  // A year with more digits would break the page.
+  expect([from.max, until.max]).toEqual(["2099-12-31", "2099-12-31"]);
+  expect(until.min).toBe(istToday());
+
+  fireEvent.change(until, { target: { value: "2026-01-04" } });
+  await user.click(dialog.getByRole("button", { name: "Save" }));
+  expect(await dialog.findByText("This day has already passed")).toBeTruthy();
+
+  const today = istToday();
+  fireEvent.change(from, { target: { value: today } });
+  fireEvent.change(until, { target: { value: today } });
+  await user.click(dialog.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(JSON.parse(sent[0]?.body ?? "")).toMatchObject({
+    startsAt: new Date(`${today}T00:00:00+05:30`).toISOString(),
+    endsAt: new Date(`${today}T23:59:59+05:30`).toISOString(),
+  });
 });
 
 test("a product can be saved after fixing what was wrong with its pincodes", async () => {

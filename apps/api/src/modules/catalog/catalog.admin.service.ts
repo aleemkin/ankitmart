@@ -1,16 +1,17 @@
 import { type ClientSession, type Model, type QueryFilter, Types } from "mongoose";
 import type { z } from "zod";
-import type {
-  AdminProductQuery,
-  BannerInput,
-  CategoryInput,
-  CreatePincodeBody,
-  ProductInput,
-  SlotInput,
-  StockAdjustBody,
-  UpdatePincodeBody,
+import {
+  type AdminProductQuery,
+  type BannerInput,
+  type CategoryInput,
+  type CreatePincodeBody,
+  MAX_BANNERS,
+  type ProductInput,
+  type SlotInput,
+  type StockAdjustBody,
+  type UpdatePincodeBody,
 } from "#shared";
-import { badRequest, conflict, notFound, refused } from "../../lib/errors.ts";
+import { badRequest, conflict, invalidField, notFound, refused } from "../../lib/errors.ts";
 import {
   escapeRegex,
   inTransaction,
@@ -289,10 +290,24 @@ export async function listAllBanners(): Promise<BannerDoc[]> {
   return Banner.find().sort(BANNER_ORDER).lean();
 }
 
+/** Refuses to switch on (or bring back an ended) banner when the others take every place. */
+function assertBannerPlace(input: BannerInput, others: BannerDoc[]): void {
+  const now = new Date();
+  const takesPlace = (b: { isActive?: boolean | undefined; endsAt?: Date | string | undefined }) =>
+    b.isActive !== false && (!b.endsAt || new Date(b.endsAt) > now);
+  if (takesPlace(input) && others.filter(takesPlace).length >= MAX_BANNERS) {
+    throw invalidField(
+      "isActive",
+      `${MAX_BANNERS} banners are already on. Switch one off to show this one.`,
+    );
+  }
+}
+
 export async function createBanner(input: BannerInput): Promise<BannerDoc> {
   await assertImages([input.imageId], "banner");
   return inTransaction(async (session) => {
     const list = await Banner.find().sort(BANNER_ORDER).session(session).lean();
+    assertBannerPlace(input, list);
     const [created] = await Banner.create([input], { session });
     if (!created) throw new Error("Banner wasn't created");
     const sortOrder = await place(Banner, list, created._id, input.sortOrder, session);
@@ -304,6 +319,10 @@ export async function updateBanner(id: Types.ObjectId, input: BannerInput): Prom
   await assertImages([input.imageId], "banner");
   return inTransaction(async (session) => {
     const list = await Banner.find().sort(BANNER_ORDER).session(session).lean();
+    assertBannerPlace(
+      input,
+      list.filter((b) => !b._id.equals(id)),
+    );
     // The whole banner is replaced, so a date cleared in the form is removed.
     const banner = await Banner.findOneAndReplace({ _id: id }, input, {
       returnDocument: "after",

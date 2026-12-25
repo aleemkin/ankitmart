@@ -1,6 +1,7 @@
 import sharp from "sharp";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { Banner } from "../src/modules/catalog/catalog.models.ts";
+import { listBanners } from "../src/modules/catalog/catalog.service.ts";
 import { SettingsModel } from "../src/modules/settings/settings.model.ts";
 import { api, bearer, customer, loginAdmin, loginUser, orderBody, seedShop } from "./helpers.ts";
 
@@ -16,7 +17,7 @@ async function asAdmin() {
     patch: (path: string, body: object) => send("patch", path, body),
     async upload(kind: string) {
       const photo = await sharp({
-        create: { width: 60, height: 30, channels: 3, background: "#22aa55" },
+        create: { width: 1656, height: 828, channels: 3, background: "#22aa55" },
       })
         .png()
         .toBuffer();
@@ -129,6 +130,60 @@ describe("banners", () => {
     expect(await order()).toEqual([d, b, c, a]);
     const items = (await admin.get("/admin/banners")).body.items;
     expect(items.map((x: { sortOrder: number }) => x.sortOrder)).toEqual([0, 1, 2, 3]);
+  });
+
+  test("8 can be on at once; switched-off and ended ones take no place", async () => {
+    const admin = await asAdmin();
+    const imageId = await admin.upload("banner");
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString();
+    const add = (more: object = {}) => admin.post("/admin/banners", { imageId, ...more });
+
+    const off = await add({ isActive: false });
+    const ended = await add({ startsAt: day(-3), endsAt: day(-1) });
+    const first = await add();
+    for (let i = 0; i < 6; i++) expect((await add()).status).toBe(201);
+    expect((await add({ startsAt: day(5) })).status).toBe(201); // waits for its day, as the 8th
+
+    const ninth = await add();
+    expect(ninth.status).toBe(400);
+    expect(ninth.body.error.issues).toEqual([
+      { path: "isActive", message: "8 banners are already on. Switch one off to show this one." },
+    ]);
+    // Neither can come on by being edited, and nothing was changed by trying.
+    const save = (id: string, more: object = {}) =>
+      admin.put(`/admin/banners/${id}`, { imageId, ...more });
+    expect((await save(off.body.id)).status).toBe(400);
+    expect((await save(ended.body.id, { endsAt: day(1) })).status).toBe(400);
+    const items = (await admin.get("/admin/banners")).body.items as { id: string }[];
+    expect(items).toHaveLength(10);
+    expect(items.find((b) => b.id === off.body.id)).toMatchObject({ isActive: false });
+
+    // One that is on can still be edited, and switching it off makes room.
+    expect((await save(first.body.id, { sortOrder: 0 })).status).toBe(200);
+    expect((await add({ isActive: false })).status).toBe(201);
+    expect((await save(first.body.id, { isActive: false })).status).toBe(200);
+    expect((await save(off.body.id)).status).toBe(200);
+  });
+
+  test("a banner's whole first and last day count, in India time", async () => {
+    const admin = await asAdmin();
+    const imageId = await admin.upload("banner");
+    // What the website sends for "26 December until 27 December".
+    const startsAt = "2026-12-25T18:30:00.000Z";
+    const endsAt = "2026-12-27T18:29:59.000Z";
+    await admin.post("/admin/banners", { imageId, startsAt, endsAt });
+    const shownAt = async (time: string) => {
+      vi.useFakeTimers({ now: new Date(time), toFake: ["Date"] });
+      try {
+        return (await listBanners()).length;
+      } finally {
+        vi.useRealTimers();
+      }
+    };
+    expect(await shownAt("2026-12-25T23:59:59+05:30")).toBe(0);
+    expect(await shownAt("2026-12-26T00:00:00+05:30")).toBe(1);
+    expect(await shownAt("2026-12-27T23:59:58+05:30")).toBe(1);
+    expect(await shownAt("2026-12-28T00:00:00+05:30")).toBe(0);
   });
 
   test("an image of another kind, or one never uploaded, is refused", async () => {

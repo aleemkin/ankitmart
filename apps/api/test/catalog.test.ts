@@ -283,6 +283,33 @@ describe("admin catalog", () => {
     expect((await sharp(large.body).metadata()).width).toBe(960);
   });
 
+  test("a banner picture that would have to be enlarged is refused", async () => {
+    const admin = await loginAdmin();
+    const upload = async (width: number, height: number, orientation = 1) => {
+      const picture = await sharp({ create: { width, height, channels: 3, background: "#ff8800" } })
+        .withMetadata({ orientation })
+        .jpeg()
+        .toBuffer();
+      return api()
+        .post("/admin/uploads?kind=banner")
+        .set(bearer(admin.token))
+        .attach("file", picture, { filename: "a.jpg", contentType: "image/jpeg" });
+    };
+
+    const small = await upload(1655, 828);
+    expect(small.status).toBe(400);
+    expect(small.body.error.message).toBe(
+      "This picture is 1655 × 828 pixels. A banner needs at least 1656 × 828.",
+    );
+    // A photo saved lying down, with a note to turn it: 1700 × 900 is seen as 900 × 1700.
+    expect((await upload(1700, 900, 6)).status).toBe(400);
+
+    const big = await upload(3000, 3000);
+    expect(big.status).toBe(201);
+    const saved = await api().get(new URL(big.body.url).pathname);
+    expect(await sharp(saved.body).metadata()).toMatchObject({ width: 1656, height: 828 });
+  });
+
   test("an image that doesn't exist is a 404 that isn't cached", async () => {
     for (const file of ["product/nope-sm.webp", "product/..%2Fsecret.webp", "product", ""]) {
       const res = await api().get(`/media/${file}`);

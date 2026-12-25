@@ -115,11 +115,15 @@ export function FormDialog({
 export function SwitchRow({
   label,
   hint,
+  error,
+  disabled,
   checked,
   onChange,
 }: {
   label: string;
-  hint?: string;
+  hint?: string | undefined;
+  error?: string | undefined;
+  disabled?: boolean;
   checked: boolean;
   onChange: (on: boolean) => void;
 }) {
@@ -128,9 +132,13 @@ export function SwitchRow({
     <div className="flex items-center justify-between gap-4">
       <Label htmlFor={id} className="grid gap-0.5">
         <span className="text-base font-semibold">{label}</span>
-        {hint && <span className="text-sm font-normal text-muted-foreground">{hint}</span>}
+        {error ? (
+          <span className="text-sm font-medium text-destructive">{error}</span>
+        ) : (
+          hint && <span className="text-sm font-normal text-muted-foreground">{hint}</span>
+        )}
       </Label>
-      <Switch id={id} checked={checked} onCheckedChange={onChange} />
+      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
     </div>
   );
 }

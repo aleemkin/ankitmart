@@ -1,7 +1,7 @@
 import { Image, Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { type Banner, BannerInput } from "#shared";
+import { BANNER_SIZE, type Banner, BannerInput, MAX_BANNERS } from "#shared";
 import { Field } from "@/components/field.tsx";
 import { EmptyState, QueryState } from "@/components/states.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -15,6 +15,11 @@ import { SingleImageField, type UploadedImage } from "./ImageField.tsx";
 import { PositionField } from "./PositionField.tsx";
 import { useAdminBanners, useSaveBanner, useUploading } from "./queries.ts";
 
+const hasEnded = (b: Banner) => Boolean(b.endsAt && Date.parse(b.endsAt) <= Date.now());
+
+/** How many of the places are taken: a banner that waits for its first day has one already. */
+const placesTaken = (banners: Banner[]) => banners.filter((b) => b.isActive && !hasEnded(b)).length;
+
 export function BannersPage() {
   const query = useAdminBanners();
   const [editing, setEditing] = useState<Banner | "new" | null>(null);
@@ -23,7 +28,11 @@ export function BannersPage() {
   return (
     <AdminPage
       title="Banners"
-      subtitle="The pictures at the top of the home page, in this order."
+      subtitle={
+        query.data
+          ? `The pictures at the top of the home page, in this order. ${placesTaken(items)} of ${MAX_BANNERS} are on.`
+          : "The pictures at the top of the home page, in this order."
+      }
       actions={
         <Button onClick={() => setEditing("new")}>
           <Plus className="size-5" aria-hidden />
@@ -70,12 +79,11 @@ function BannerCard({
   position: number;
   onClick: () => void;
 }) {
-  const now = new Date().toISOString();
   const status = !b.isActive
     ? "Switched off"
-    : b.endsAt && b.endsAt <= now
+    : hasEnded(b)
       ? "Ended"
-      : b.startsAt && b.startsAt > now
+      : b.startsAt && Date.parse(b.startsAt) > Date.now()
         ? "Not started"
         : "Showing";
   const dates = [
@@ -109,11 +117,13 @@ const endOfDay = (date: string) =>
   date ? new Date(`${date}T23:59:59+05:30`).toISOString() : undefined;
 const dayOf = (iso: string | undefined) => (iso ? istToday(new Date(iso)) : "");
 
-/** A week after the banner starts, or after today if it has started already. */
-const weekAfter = (from: string) => {
-  const start = from > istToday() ? from : istToday();
-  return istToday(new Date(Date.parse(`${start}T00:00:00+05:30`) + 7 * 86_400_000));
+/** The first day a banner starting on `from` can still be seen. */
+const firstDayLeft = (from: string) => {
+  const today = istToday();
+  return from > today ? from : today;
 };
+const weekAfter = (date: string) =>
+  istToday(new Date(Date.parse(`${date}T00:00:00+05:30`) + 7 * 86_400_000));
 
 function BannerDialog({
   banner,
@@ -129,7 +139,9 @@ function BannerDialog({
   const [image, setImage] = useState<UploadedImage | null>(banner?.image ?? null);
   // A new banner goes last.
   const [sortOrder, setSortOrder] = useState(banner ? banners.indexOf(banner) : banners.length);
-  const [isActive, setIsActive] = useState(banner?.isActive ?? true);
+  // With every place taken, a new banner can still be saved for later, switched off.
+  const full = placesTaken(banners.filter((b) => b.id !== banner?.id)) >= MAX_BANNERS;
+  const [isActive, setIsActive] = useState(banner?.isActive ?? !full);
   const [from, setFrom] = useState(banner ? dayOf(banner.startsAt) : istToday());
   const [until, setUntil] = useState(dayOf(banner?.endsAt));
   const [errors, setErrors] = useState<Errors>({});
@@ -143,6 +155,8 @@ function BannerDialog({
       ...(until && { endsAt: endOfDay(until) }),
     });
     if (!parsed.success) return setErrors(issuesOf(parsed.error));
+    if (until && until < istToday() && until !== dayOf(banner?.endsAt))
+      return setErrors({ endsAt: "This day has already passed" });
     save.mutate(
       { id: banner?.id, input: parsed.data },
       {
@@ -168,8 +182,9 @@ function BannerDialog({
       <SingleImageField
         kind="banner"
         label="Picture"
-        hint="Use a wide picture, twice as wide as it is high (1656 × 828 is best). The edges of any other shape are cut off."
+        hint={`At least ${BANNER_SIZE.width} × ${BANNER_SIZE.height} pixels`}
         aspect="aspect-[2/1]"
+        size={BANNER_SIZE}
         value={image}
         onChange={setImage}
         error={errors.imageId}
@@ -183,7 +198,8 @@ function BannerDialog({
             value={until}
             onChange={setUntil}
             empty="No end date"
-            suggest={weekAfter(from)}
+            suggest={weekAfter(firstDayLeft(from))}
+            min={firstDayLeft(from)}
           />
         </Field>
       </div>
@@ -193,7 +209,18 @@ function BannerDialog({
         onChange={setSortOrder}
         error={errors.sortOrder}
       />
-      <SwitchRow label="Show on the home page" checked={isActive} onChange={setIsActive} />
+      <SwitchRow
+        label="Show on the home page"
+        hint={
+          full
+            ? `${MAX_BANNERS} banners are already on. Switch one off to show this one.`
+            : undefined
+        }
+        error={errors.isActive}
+        disabled={full && !isActive}
+        checked={isActive}
+        onChange={setIsActive}
+      />
     </FormDialog>
   );
 }

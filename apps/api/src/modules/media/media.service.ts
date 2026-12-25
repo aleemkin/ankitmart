@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
-import type { ImageRef, ProductImage, UploadKind } from "#shared";
+import { BANNER_SIZE, type ImageRef, type ProductImage, type UploadKind } from "#shared";
 import { config } from "../../config.ts";
 import { badRequest, invalidField } from "../../lib/errors.ts";
 import { fileExists, putFile } from "../../lib/storage.ts";
@@ -22,13 +22,30 @@ const SIZES: Record<UploadKind, Size[]> = {
   category: [{ name: "md", width: 256, height: 256, fit: "contain" }],
   // One 2:1 banner picture for every screen. It shows up to 828px wide on desktop, so it's kept
   // at twice that for sharp high-resolution screens.
-  banner: [{ name: "md", width: 1656, height: 828, fit: "cover" }],
+  banner: [{ name: "md", ...BANNER_SIZE, fit: "cover" }],
 };
 
 const TRANSPARENT = { r: 255, g: 255, b: 255, alpha: 0 };
 
+const unreadable = () => {
+  throw invalidField("image", "This image couldn't be read. Please try another one.");
+};
+
+/** Refuses a banner that would have to be enlarged. The website checks it too, before cropping. */
+async function assertBannerSize(buffer: Buffer): Promise<void> {
+  // As it's seen: a phone saves an upright photo lying down, with a note to turn it.
+  const { width, height } = (await sharp(buffer).metadata().catch(unreadable)).autoOrient;
+  if (width < BANNER_SIZE.width || height < BANNER_SIZE.height) {
+    throw invalidField(
+      "image",
+      `This picture is ${width} × ${height} pixels. A banner needs at least ${BANNER_SIZE.width} × ${BANNER_SIZE.height}.`,
+    );
+  }
+}
+
 /** Resizes and saves an uploaded image. Returns its id, such as "product/0b6c…". */
 export async function saveImage(kind: UploadKind, buffer: Buffer): Promise<string> {
+  if (kind === "banner") await assertBannerSize(buffer);
   const id = `${kind}/${randomUUID()}`;
   for (const size of SIZES[kind]) {
     const webp = await sharp(buffer)
@@ -36,9 +53,7 @@ export async function saveImage(kind: UploadKind, buffer: Buffer): Promise<strin
       .resize(size.width, size.height, { fit: size.fit, background: TRANSPARENT })
       .webp({ quality: 82 })
       .toBuffer()
-      .catch(() => {
-        throw invalidField("image", "This image couldn't be read. Please try another one.");
-      });
+      .catch(unreadable);
     await putFile(fileKey(id, size.name), webp, "image/webp");
   }
   return id;

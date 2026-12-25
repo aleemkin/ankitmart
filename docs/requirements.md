@@ -64,7 +64,10 @@ The tech stack is in [tech-stack.md](tech-stack.md).
 
 - Banners are managed by the admin. Each is **one 2:1 picture** shown on every screen size (1656 × 828), and it's **not a link**: tapping it does nothing. It has no title.
 - **Position:** the admin picks a banner's or category's place in its list, and the others move to make room. A new one goes last.
-- Upload: `multer` → `sharp` (fixed 2:1 aspect ratio, WebP) → saved in MinIO.
+- **At most 8 can be on at once.** One that is switched off or has ended takes no place; one waiting for its first day does. With all 8 taken, a new banner can only be saved switched off.
+- **Dates:** the first and last day are whole days in India time, and both are optional.
+- **Picture size:** at least 1656 × 828 pixels. A smaller picture is refused, because it would be blurry. For a bigger one, the admin chooses the part to use (drag and zoom) before it's uploaded, so the original can be of any shape.
+- Upload: `multer` → `sharp` (fixed 2:1 aspect ratio, WebP) → saved in MinIO. The API checks the size too.
 - Images are served from `GET /media/*` with long-lived cache headers, so browsers and the app keep them after the first load.
 - Website: shadcn/ui Carousel (built on Embla). App: `PageView` with a timer and dot indicators, no extra package.
 
