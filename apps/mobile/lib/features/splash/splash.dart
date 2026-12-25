@@ -27,11 +27,12 @@ class Splash extends StatefulWidget {
 }
 
 class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
-  late final _time = AnimationController(vsync: this, duration: const Duration(milliseconds: 1700));
+  late final _time = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
   bool _done = false;
 
-  /// The page behind it can be seen from here on.
-  static const _reveal = 0.82;
+  /// The page behind it can be seen from here on. Every start waits this long, so it's kept to about
+  /// what the phone needs to get the app ready.
+  static const _reveal = 0.65;
   bool _revealed = false;
 
   /// Stays the same when the admin's new choice arrives meanwhile: that one shows on the page behind.
@@ -159,7 +160,7 @@ class _RingPainter extends CustomPainter {
     final radius = Splash.circle / 2 + 16 * open;
     canvas.drawCircle(Offset.zero, radius, line(color, 1, 0.3 * open.clamp(0, 1)));
     for (var i = 0; i < _count; i++) {
-      final at = Offset.fromDirection(2 * pi * i / _count - pi / 2 + time.value * 0.5, radius);
+      final at = Offset.fromDirection(2 * pi * i / _count - pi / 2 + time.value * 0.2, radius);
       placed(canvas, at, (i.isEven ? 1.15 : 0.8) * max(0, open), () => art.drawMotif(canvas, i));
     }
   }

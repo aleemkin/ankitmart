@@ -23,10 +23,11 @@ void main() {
         ),
       );
       final page = tester.state(find.byType(TextField));
-      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Ankitmart'), findsOneWidget);
-      for (var i = 0; i < 4; i++) {
-        await tester.pump(const Duration(milliseconds: 600));
+      // Gone within a second when the app is ready: nobody should wait for the animation.
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.text('Ankitmart'), findsNothing);
       expect(tester.state(find.byType(TextField)), same(page));
