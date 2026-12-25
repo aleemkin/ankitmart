@@ -13,6 +13,7 @@ export const adminKeys = {
   order: (id: string) => ["admin", "order", id] as const,
   refunds: ["admin", "refunds"] as const,
   notifications: ["admin", "notifications"] as const,
+  allProducts: ["admin", "products"] as const,
   products: (filter: object) => ["admin", "products", filter] as const,
   product: (id: string) => ["admin", "product", id] as const,
   categories: ["admin", "categories"] as const,
@@ -28,6 +29,21 @@ export function useRefresh() {
   const client = useQueryClient();
   return (...keys: (readonly unknown[])[]) =>
     Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })));
+}
+
+/** Adds an item, or saves the one with this id. */
+export const saveTo = <T>(path: string, id: string | undefined, input: unknown) =>
+  id ? adminApi.put<T>(`${path}/${id}`, input) : adminApi.post<T>(path, input);
+
+/** `quiet` is for forms, which show the error themselves. */
+export function useSaveItem<Input>(path: string, key: readonly string[], quiet: boolean) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string | undefined; input: Input }) =>
+      saveTo(path, id, input),
+    meta: { quiet },
+    onSuccess: () => refresh(key),
+  });
 }
 
 export function useAdminLogin() {

@@ -23,7 +23,7 @@ import { useMe } from "../queries.ts";
 import { AddressLabel, type FormIn, type FormOut } from "./AddressLabel.tsx";
 import { useAddresses, useSaveAddress } from "./queries.ts";
 
-const AddressMap = lazy(() => import("./AddressMap.tsx"));
+const AddressMap = lazy(() => import("@/components/address-map.tsx"));
 
 export function AddressFormPage() {
   const { id } = useParams();

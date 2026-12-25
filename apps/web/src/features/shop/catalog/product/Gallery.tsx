@@ -1,8 +1,9 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type PointerEvent, type ReactNode, type RefObject, useRef, useState } from "react";
 import type { Product } from "#shared";
+import { ProductImage } from "@/components/product-image.tsx";
 import { cn } from "@/lib/utils.ts";
-import { OfferTag, ProductImage } from "../ProductCard.tsx";
+import { OfferTag } from "../ProductCard.tsx";
 import { PhotoViewer } from "./PhotoViewer.tsx";
 
 /**

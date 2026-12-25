@@ -4,6 +4,7 @@ Free animations from [LottieFiles](https://lottiefiles.com), under the
 [Lottie Simple License](https://lottiefiles.com/page/license) (free for commercial use, no
 attribution needed). Recoloured to the shop's colours, with layer names stripped to save space.
 `components/lottie-art.tsx` plays them.
+The Android app has its own copies of the ones it plays, in `apps/mobile/assets/lottie`.
 
 | File | Used for | Source file |
 |---|---|---|

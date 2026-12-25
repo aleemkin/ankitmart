@@ -109,9 +109,9 @@ ankitmart/
   - the OpenAPI spec, from which the Flutter client and models are generated (`pnpm gen:dart`).
   
   A field is changed once, and a mismatch shows up as a type error in the API, website or app instead of a bug in production.
-- **API layout:** one folder per feature (`auth`, `users`, `catalog`, `orders`, `media`, `settings`, `admin`, …), each with its routes, service and mongoose model. Routes stay thin (validate, call the service, respond); business rules live in services, where they are easy to test. One error handler returns every error in the same JSON shape.
-- **Website layout:** `src/features/<feature>`, split into shop and admin. Admin routes are lazy-loaded, so customers never download admin code.
-- **Flutter layout:** `lib/core` (API client, auth, storage, theme) and `lib/features/shop/…` and `lib/features/admin/…`, each feature with its pages and GetX controllers. A page gets its controller from `Scoped`, so two product pages can be open at once.
+- **API layout:** one folder per topic (`products`, `categories`, `banners`, `pincodes`, `slots`, `orders`, `users`, `auth`, `tracking`, `notifications`, …), each with its routes, service and mongoose model. Where the admin's part is large, it has its own files next to them (`orders.admin.routes.ts`). Routes stay thin (validate, call the service, respond); business rules live in services, where they are easy to test. One error handler returns every error in the same JSON shape.
+- **Website layout:** `src/features/<feature>`, split into shop and admin, which never import from each other: what both use is in `components/` or `lib/`. Admin routes are lazy-loaded, so customers never download admin code.
+- **Flutter layout:** `lib/core` (`api`, `device`, `state`, `text`, `theme`, `widgets`), which never imports from a feature, and `lib/features/shop/…` and `lib/features/admin/…`, each feature with its pages and GetX controllers. A page gets its controller from `Scoped`, so two product pages can be open at once.
 - **Checks:** `pnpm check` runs Biome, the TypeScript compiler and Vitest; the app uses `flutter analyze` and `flutter test`.
 - **Local dev:** `pnpm db:up` starts MongoDB and MinIO, and `pnpm dev` runs the API and website with hot reload. Node and pnpm versions are pinned in the repo.
 

@@ -2,10 +2,10 @@ import { ChevronRight, Package, Zap } from "lucide-react";
 import { Link } from "react-router";
 import { formatPaise, type Order } from "#shared";
 import { Page, PageHeader } from "@/components/page.tsx";
+import { ProductImage } from "@/components/product-image.tsx";
 import { EmptyState, QueryState, ShowMore } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { formatDateTime, formatDay } from "@/lib/format.ts";
-import { ProductImage } from "../catalog/ProductCard.tsx";
 import { useOrders } from "./queries.ts";
 import { StatusBadge } from "./StatusBadge.tsx";
 

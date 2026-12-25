@@ -1,7 +1,7 @@
 import { formatPaise, type Product, type Variant } from "#shared";
+import { ProductImage } from "@/components/product-image.tsx";
 import { cn } from "@/lib/utils.ts";
 import { AddToCart } from "../AddToCart.tsx";
-import { ProductImage } from "../ProductCard.tsx";
 
 /**
  * While the main Add button is out of sight (scrolled past, or below the fold on a phone), a small card with the photo, name, price and the

@@ -1,8 +1,9 @@
-import { ChevronDown, ShoppingBasket } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import type { Product } from "#shared";
 import { formatPaise } from "#shared";
+import { ProductImage } from "@/components/product-image.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { discountPercent } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
@@ -137,38 +138,6 @@ function VariantPicker({
         aria-hidden
       />
     </div>
-  );
-}
-
-/** A product photo on white, or a basket icon when there's no photo yet. */
-export function ProductImage({
-  src,
-  alt,
-  className,
-}: {
-  src: string | undefined;
-  alt: string;
-  className?: string;
-}) {
-  if (!src) {
-    return (
-      <div
-        className={cn("flex items-center justify-center bg-muted text-muted-foreground", className)}
-      >
-        <ShoppingBasket className="size-1/3" aria-hidden />
-      </div>
-    );
-  }
-  return (
-    <img
-      src={src}
-      alt={alt}
-      width={320}
-      height={320}
-      loading="lazy"
-      decoding="async"
-      className={cn("bg-white object-contain", className)}
-    />
   );
 }
 

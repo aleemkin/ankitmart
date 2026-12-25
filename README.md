@@ -57,7 +57,7 @@ The OpenAPI spec of the running API is at http://localhost:4000/openapi.json (no
 ## Code layout
 
 ```
-apps/api/    the API: one folder per module in src/modules (routes, service, model)
+apps/api/    the API: one folder per topic in src/modules (routes, service, model)
 apps/web/    the website and the admin panel
 apps/mobile/ the Android app: the shop and admin mode
 shared/      zod schemas, types and money helpers used by both: import them from "#shared"
@@ -71,14 +71,16 @@ docs/        requirements, tech stack and deployment
 `apps/web/src`:
 
 - `features/shop/…`: the customer pages, one folder per feature (catalog, cart, checkout, orders, account, location…). Each feature keeps its requests in its own `queries.ts`; `features/shop/queries.ts` holds what they share (cache keys, settings, the logged-in customer).
-- `features/admin/…`: the admin panel, a separate download (customers never load it), laid out the same way.
+- `features/admin/…`: the admin panel, a separate download (customers never load it), laid out the same way, with the same topic names as the API. `features/admin/form/` holds what its forms share.
+- `features/shop` and `features/admin` never import from each other. What both use is in `components/` or `lib/`.
 - `components/ui/`: shadcn/ui components. `components/`: the app's own shared pieces (`Field`, `Panel`, `QueryState`, `ConfirmDialog`, …). The admin panel's own are in `features/admin/ui.tsx`.
 - `lib/api.ts`: the HTTP client. It sends the access token, refreshes it once when it expires, and turns every error into an `ApiProblem` whose message can be shown as is.
 
 `apps/mobile/lib`:
 
-- `core/`: what every page shares: the API client (`api.dart`), logins, the cart, push messages, common widgets. `core/theme/` holds the colours and the festival themes. A new theme also needs its name in `shared/settings.ts` and a colour sample in the admin panel's `AppThemePanel.tsx`, a greeting font, a launcher icon and splash screen (`flutter test tool/make_icons.dart`), its activity in `FestivalActivities.kt` and `MainActivity.showSplash`, and both entries in `AndroidManifest.xml`.
-- `features/shop/…` and `features/admin/…`: one folder per feature, each page with its controller.
+- `core/`: what every page shares. It never imports from a feature. `api/` has the API client and logins, `device/` what talks to Android and Firebase (push messages, links), `state/` what the app remembers (cart, delivery location), `text/` prices, dates and labels, and `widgets/` the common widgets. `theme/` holds the colours and the festival themes. A new theme also needs its name in `shared/settings.ts` and a colour sample in the admin panel's `AppThemePanel.tsx`, a greeting font, a launcher icon and splash screen (`flutter test tool/make_icons.dart`), its activity in `FestivalActivities.kt` and `MainActivity.showSplash`, and both entries in `AndroidManifest.xml`.
+- `features/shop/…` and `features/admin/…`: one folder per feature, each page with its controller. A page with many parts has its own folder, such as `catalog/product/`.
+- `test/` has the same folders as `lib/`. The stand-ins for the API and the phone are in `test/fakes/`.
 - `go.dart`: every way to open a page. `packages/ankitmart_api` is generated: don't edit it.
 
 ## Conventions

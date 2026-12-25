@@ -1,18 +1,18 @@
 import { Navigate, Route, Routes } from "react-router";
-import { AdminLayout, RequireAdmin } from "./AdminLayout.tsx";
-import { AdminLoginPage } from "./AdminLoginPage.tsx";
-import { BannersPage } from "./catalog/BannersPage.tsx";
-import { CategoriesPage } from "./catalog/CategoriesPage.tsx";
-import { PincodesPage } from "./catalog/PincodesPage.tsx";
-import { ProductFormPage } from "./catalog/ProductFormPage.tsx";
-import { ProductsPage } from "./catalog/ProductsPage.tsx";
-import { SlotsPage } from "./catalog/SlotsPage.tsx";
+import { AdminLoginPage } from "./auth/AdminLoginPage.tsx";
+import { BannersPage } from "./banners/BannersPage.tsx";
+import { CategoriesPage } from "./categories/CategoriesPage.tsx";
+import { CustomersPage } from "./customers/CustomersPage.tsx";
+import { AdminLayout, RequireAdmin } from "./layout/AdminLayout.tsx";
 import { OrderDetailPage } from "./orders/OrderDetailPage.tsx";
 import { OrdersPage } from "./orders/OrdersPage.tsx";
 import { RefundsPage } from "./orders/RefundsPage.tsx";
 import { TodayPage } from "./orders/TodayPage.tsx";
-import { CustomersPage } from "./pages/CustomersPage.tsx";
-import { SettingsPage } from "./pages/SettingsPage.tsx";
+import { PincodesPage } from "./pincodes/PincodesPage.tsx";
+import { ProductFormPage } from "./products/ProductFormPage.tsx";
+import { ProductsPage } from "./products/ProductsPage.tsx";
+import { SettingsPage } from "./settings/SettingsPage.tsx";
+import { SlotsPage } from "./slots/SlotsPage.tsx";
 
 /** ankitmart.in/admin: the shop's admin panel, downloaded only when opened. */
 export function AdminApp() {
