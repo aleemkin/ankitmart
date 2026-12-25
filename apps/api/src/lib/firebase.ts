@@ -30,6 +30,8 @@ function firebase(): App | undefined {
  * account deletion don't work until it's replaced.
  */
 export async function checkFirebaseKey(): Promise<void> {
+  // Development runs without a key.
+  if (!config.GOOGLE_APPLICATION_CREDENTIALS) return;
   const credential = firebase()?.options.credential;
   try {
     await credential?.getAccessToken();
