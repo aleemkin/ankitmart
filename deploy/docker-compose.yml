@@ -81,11 +81,17 @@ services:
 
   tunnel:
     image: cloudflare/cloudflared:2026.12.2
-    command: tunnel --no-autoupdate run
+    command: tunnel --no-autoupdate --metrics localhost:2000 run
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Set it in .env}
     depends_on:
       api: { condition: service_healthy }
+    healthcheck:
+      # Healthy once it's connected to Cloudflare, so a wrong token shows up at once.
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "localhost:2000", "ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     restart: unless-stopped
     logging: *logging
 
