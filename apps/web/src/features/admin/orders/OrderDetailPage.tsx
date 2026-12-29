@@ -1,30 +1,33 @@
 import { Clock, MessageSquareText, Zap } from "lucide-react";
-import { useState } from "react";
-import { useLocation, useParams } from "react-router";
-import { toast } from "sonner";
-import { type AdminOrder, formatPaise, OPEN_STATUSES, UPI_SENT } from "#shared";
+import { useParams } from "react-router";
+import { formatPaise, OPEN_STATUSES } from "#shared";
 import { Bill } from "@/components/bill.tsx";
-import { ConfirmDialog } from "@/components/confirm-dialog.tsx";
 import { OrderTimeline } from "@/components/order-timeline.tsx";
 import { Panel } from "@/components/page.tsx";
 import { ProductImage } from "@/components/product-image.tsx";
-import { QueryState } from "@/components/states.tsx";
-import { Button } from "@/components/ui/button.tsx";
-import { Textarea } from "@/components/ui/textarea.tsx";
+import { QueryState, StaleNotice } from "@/components/states.tsx";
+import { Badge } from "@/components/ui/badge.tsx";
 import { formatAddress, formatDateTime, formatPhone } from "@/lib/format.ts";
-import { AdminPage, BackLink } from "../ui.tsx";
+import { AdminPage, BackLink, isWrongLink, NotFound } from "../ui.tsx";
+import { CancelOrder } from "./CancelOrder.tsx";
 import { ContactButtons } from "./ContactButtons.tsx";
 import { Fact, StatusFact } from "./Fact.tsx";
 import { NextStepButton } from "./NextStepButton.tsx";
 import { dueText, REFUND_TO, unitCount } from "./order-text.ts";
 import { PaymentPanel } from "./PaymentPanel.tsx";
-import { useAdminOrder, useSetOrderStatus } from "./queries.ts";
+import { useAdminOrder } from "./queries.ts";
 import { RefundButton } from "./RefundButton.tsx";
 
 export function OrderDetailPage() {
   const { id = "" } = useParams();
-  const listSearch = (useLocation().state as { search?: string } | null)?.search ?? "";
   const query = useAdminOrder(id);
+  if (isWrongLink(query.error)) {
+    return (
+      <NotFound title="Order not found" to="/admin/orders" link="Orders">
+        The link may be incomplete. Search for the order number under Orders.
+      </NotFound>
+    );
+  }
   if (!query.data) return <QueryState query={query} />;
   const order = query.data;
   const { address, customer, payment } = order;
@@ -37,8 +40,9 @@ export function OrderDetailPage() {
     <AdminPage
       title={order.orderNo}
       subtitle={`Placed ${formatDateTime(order.createdAt)}`}
-      actions={<BackLink to={`/admin/orders${listSearch}`}>Orders</BackLink>}
+      actions={<BackLink to="/admin/orders">Orders</BackLink>}
     >
+      <StaleNotice query={query} />
       <div className="grid gap-1.5">
         <StatusFact status={order.status} />
         <Fact icon={order.delivery.type === "express" ? Zap : Clock}>{dueText(order)}</Fact>
@@ -87,7 +91,10 @@ export function OrderDetailPage() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <Panel title="Customer">
-          <p className="font-semibold">{customer.name || "No name given"}</p>
+          <p className="flex flex-wrap items-center gap-2 font-semibold">
+            {customer.name || "No name given"}
+            {customer.isBlocked && <Badge variant="secondary">Blocked</Badge>}
+          </p>
           {customer.phone && (
             <p className="tabular text-sm text-muted-foreground">{formatPhone(customer.phone)}</p>
           )}
@@ -139,40 +146,5 @@ export function OrderDetailPage() {
         <Bill amounts={order.amounts} />
       </Panel>
     </AdminPage>
-  );
-}
-
-/** Cancelling needs a reason, which the customer sees. Stock goes back at once. */
-function CancelOrder({ order }: { order: AdminOrder }) {
-  const { method, status: paid } = order.payment;
-  const setStatus = useSetOrderStatus();
-  const [reason, setReason] = useState("");
-  return (
-    <ConfirmDialog
-      trigger={<Button variant="outline">Cancel order</Button>}
-      title={`Cancel ${order.orderNo}?`}
-      description={`The items go back in stock and the customer is told. You can't undo this.${
-        UPI_SENT.includes(paid)
-          ? " The UPI payment will show under Refunds."
-          : method === "upi" && paid === "pending"
-            ? " The customer hasn't sent a UTR. If they may have paid already, call them first: no refund will be listed."
-            : ""
-      }`}
-      keep="Keep order"
-      confirm="Cancel order"
-      disabled={!reason.trim()}
-      onConfirm={async () => {
-        await setStatus.mutateAsync({ id: order.id, status: "cancelled", reason: reason.trim() });
-        toast.success(`${order.orderNo} cancelled`);
-      }}
-    >
-      <Textarea
-        aria-label="Reason, shown to the customer"
-        placeholder="Reason, shown to the customer"
-        maxLength={200}
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-      />
-    </ConfirmDialog>
   );
 }

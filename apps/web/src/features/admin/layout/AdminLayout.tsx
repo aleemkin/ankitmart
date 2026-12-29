@@ -1,6 +1,6 @@
-import { ExternalLink, Menu, Store } from "lucide-react";
-import { type ComponentProps, useEffect, useState } from "react";
-import { Link, Navigate, Outlet, useLocation } from "react-router";
+import { CalendarClock, ExternalLink, type LucideIcon, Menu, Store } from "lucide-react";
+import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
+import { Link, Navigate, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { Brand } from "@/components/brand.tsx";
 import { LoadError, PageSpinner } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -9,11 +9,13 @@ import { OFFLINE } from "@/lib/api.ts";
 import { adminSession } from "@/lib/session.ts";
 import { useSessionStatus } from "@/lib/session-hooks.ts";
 import { useAdminSettings } from "../settings/queries.ts";
+import { useAdminSlots } from "../slots/queries.ts";
 import { LogoutButton, NavList } from "./Nav.tsx";
 import { Notifications } from "./Notifications.tsx";
 
 export function RequireAdmin() {
   const status = useSessionStatus(adminSession);
+  const { pathname, search } = useLocation();
   useEffect(() => {
     void adminSession.restore();
   }, []);
@@ -21,7 +23,10 @@ export function RequireAdmin() {
   if (status === "unreachable") {
     return <LoadError error={new Error(OFFLINE)} onRetry={() => void adminSession.refresh()} />;
   }
-  if (status === "out") return <Navigate to="/admin/login" replace />;
+  if (status === "out") {
+    // The login page comes back here, to the order that was open or the link that was followed.
+    return <Navigate to="/admin/login" replace state={{ next: pathname + search }} />;
+  }
   return <Outlet />;
 }
 
@@ -36,10 +41,39 @@ function ViewShop(props: Pick<ComponentProps<typeof Button>, "variant" | "size" 
   );
 }
 
+/** On every page while nobody can order, with a link to the page where that can be changed. */
+function CantOrderBar({
+  to,
+  icon: Icon,
+  children,
+}: {
+  to: string;
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      to={to}
+      className="flex items-center gap-2 bg-warning px-4 py-2 text-sm font-semibold text-warning-foreground"
+    >
+      <Icon className="size-4 shrink-0" aria-hidden />
+      {children}
+    </Link>
+  );
+}
+
 export function AdminLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const { key } = useLocation();
-  const settings = useAdminSettings();
+  const { key, pathname } = useLocation();
+  const settings = useAdminSettings().data;
+  const slots = useAdminSlots().data;
+  // The Delivery slots page says so itself.
+  const noDeliveryTimes =
+    settings &&
+    slots &&
+    !settings.expressEnabled &&
+    !slots.items.some((slot) => slot.isActive) &&
+    pathname !== "/admin/slots";
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: every link followed gets a new key, even to the page that's already open
   useEffect(() => setMenuOpen(false), [key]);
@@ -81,14 +115,16 @@ export function AdminLayout() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          {settings.data && !settings.data.storeOpen && (
-            <Link
-              to="/admin/settings"
-              className="flex items-center gap-2 bg-warning px-4 py-2 text-sm font-semibold text-warning-foreground"
-            >
-              <Store className="size-4" aria-hidden />
+          {settings && !settings.storeOpen ? (
+            <CantOrderBar to="/admin/settings" icon={Store}>
               The shop is closed. Customers can't place orders. Tap to change.
-            </Link>
+            </CantOrderBar>
+          ) : (
+            noDeliveryTimes && (
+              <CantOrderBar to="/admin/slots" icon={CalendarClock}>
+                Customers can't order: no delivery slot is on, and Express is off. Tap to change.
+              </CantOrderBar>
+            )
           )}
           {/* Room at the end of a page on phones: the app has its Close button in that corner. */}
           <main className="flex-1 bg-muted pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-6">
@@ -115,6 +151,7 @@ export function AdminLayout() {
           </div>
         </SheetContent>
       </Sheet>
+      <ScrollRestoration />
     </div>
   );
 }

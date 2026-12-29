@@ -1,7 +1,7 @@
 import { MapPin, MapPinCheck, Plus } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { CreatePincodeBody, type LatLng, type Pincode, UpdatePincodeBody } from "#shared";
+import { CreatePincodeBody, NEAR_KM, type Pincode, UpdatePincodeBody } from "#shared";
 import { Field } from "@/components/field.tsx";
 import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -9,13 +9,11 @@ import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
-import { env } from "@/lib/env.ts";
-import { apiErrors, type Errors, issuesOf } from "../form/form-errors.ts";
+import { apiErrors, issuesOf, useErrors } from "../form/form-errors.ts";
+import { useChanged } from "../form/unsaved.ts";
 import { AdminPage, FormDialog, LIST } from "../ui.tsx";
+import { PinDialog } from "./PinDialog.tsx";
 import { useAdminPincodes, useCreatePincode, useUpdatePincode } from "./queries.ts";
-
-// The same free OpenStreetMap picker customers use for their address, loaded only when opened.
-const AddressMap = lazy(() => import("@/components/address-map.tsx"));
 
 export function PincodesPage() {
   const query = useAdminPincodes();
@@ -28,7 +26,7 @@ export function PincodesPage() {
   return (
     <AdminPage
       title="Pincodes"
-      subtitle="The areas you deliver to. Pin each one on the map so customers can find it with Detect my location. Switch one off to stop taking orders there; it's never deleted."
+      subtitle={`The areas you deliver to. Pin the middle of each one on the map: Detect my location uses it, and addresses more than ${NEAR_KM} km from it are refused. Switch one off to stop taking orders there; it's never deleted.`}
       actions={
         <Button onClick={() => setAdding(true)}>
           <Plus className="size-5" aria-hidden />
@@ -80,7 +78,7 @@ export function PincodesPage() {
                           toast.success(
                             on
                               ? `Delivering to ${p.code}`
-                              : `No new orders from ${p.code}. Orders already placed still need delivering.`,
+                              : `No new orders with pincode ${p.code}. Orders already placed still need delivering.`,
                           ),
                       },
                     )
@@ -93,7 +91,7 @@ export function PincodesPage() {
       </QueryState>
       {adding && <AddPincodeDialog onClose={() => setAdding(false)} />}
       {renaming && <RenameDialog pincode={renaming} onClose={() => setRenaming(null)} />}
-      {pinning && <PinDialog pincode={pinning} onClose={() => setPinning(null)} />}
+      {pinning && <PinDialog pincode={pinning} pincodes={items} onClose={() => setPinning(null)} />}
     </AdminPage>
   );
 }
@@ -103,7 +101,8 @@ function AddPincodeDialog({ onClose }: { onClose: () => void }) {
   const [code, setCode] = useState("");
   const [area, setArea] = useState("");
   const [toAll, setToAll] = useState("all");
-  const [errors, setErrors] = useState<Errors>({});
+  const { errors, setErrors, clear } = useErrors();
+  const dirty = useChanged([code, area, toAll]);
 
   const submit = () => {
     const parsed = CreatePincodeBody.safeParse({ code, area, addToAllProducts: toAll === "all" });
@@ -122,6 +121,7 @@ function AddPincodeDialog({ onClose }: { onClose: () => void }) {
       title="Add pincode"
       error={errors.form}
       saving={create.isPending}
+      dirty={dirty}
       save="Add pincode"
       onSubmit={submit}
       onClose={onClose}
@@ -135,7 +135,10 @@ function AddPincodeDialog({ onClose }: { onClose: () => void }) {
           inputMode="numeric"
           maxLength={6}
           value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+          onChange={(e) => {
+            setCode(e.target.value.replace(/\D/g, ""));
+            clear("code");
+          }}
           autoFocus
         />
       </Field>
@@ -144,7 +147,10 @@ function AddPincodeDialog({ onClose }: { onClose: () => void }) {
           maxLength={60}
           placeholder="Such as Fort"
           value={area}
-          onChange={(e) => setArea(e.target.value)}
+          onChange={(e) => {
+            setArea(e.target.value);
+            clear("area");
+          }}
         />
       </Field>
       <fieldset className="grid gap-2">
@@ -172,6 +178,7 @@ function RenameDialog({ pincode, onClose }: { pincode: Pincode; onClose: () => v
   const update = useUpdatePincode();
   const [area, setArea] = useState(pincode.area);
   const [error, setError] = useState<string>();
+  const dirty = useChanged([area]);
   const submit = () => {
     const parsed = UpdatePincodeBody.safeParse({ area });
     if (!parsed.success) return setError(issuesOf(parsed.error).area);
@@ -182,49 +189,22 @@ function RenameDialog({ pincode, onClose }: { pincode: Pincode; onClose: () => v
       title={`Rename ${pincode.code}`}
       description='Customers see this name, such as "Delivering to Fort".'
       saving={update.isPending}
+      dirty={dirty}
       onSubmit={submit}
       onClose={onClose}
       className="max-w-sm"
     >
       <Field label="Area name" error={error}>
-        <Input maxLength={60} value={area} onChange={(e) => setArea(e.target.value)} autoFocus />
+        <Input
+          maxLength={60}
+          value={area}
+          onChange={(e) => {
+            setArea(e.target.value);
+            setError(undefined);
+          }}
+          autoFocus
+        />
       </Field>
-    </FormDialog>
-  );
-}
-
-/**
- * Pins an area on the map: roughly its middle. Customers' "Detect my location" picks the
- * nearest pinned area the shop delivers to.
- */
-function PinDialog({ pincode, onClose }: { pincode: Pincode; onClose: () => void }) {
-  const update = useUpdatePincode();
-  // Empty until the admin moves the map, so its starting point is never saved as the area's pin.
-  const [pin, setPin] = useState<LatLng | undefined>(pincode.pin ?? undefined);
-  const submit = () =>
-    update.mutate(
-      { code: pincode.code, pin },
-      {
-        onSuccess: () => {
-          toast.success(`${pincode.area} pinned on the map`);
-          onClose();
-        },
-      },
-    );
-  return (
-    <FormDialog
-      title={`Pin ${pincode.area} (${pincode.code})`}
-      description="Move the map until the pin is roughly in the middle of the area, then save."
-      saving={update.isPending}
-      disabled={!pin}
-      save="Save pin"
-      onSubmit={submit}
-      onClose={onClose}
-      className="max-w-lg"
-    >
-      <Suspense fallback={<div className="h-72 animate-pulse rounded-xl bg-muted" />}>
-        <AddressMap value={pin ?? env.mapCenter} onChange={setPin} />
-      </Suspense>
     </FormDialog>
   );
 }

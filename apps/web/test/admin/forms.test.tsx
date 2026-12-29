@@ -74,22 +74,30 @@ test("leaving a changed product asks first; an unchanged one just closes", async
   await user.click(screen.getByRole("link", { name: "Elsewhere" }));
   expect(confirm).toHaveBeenCalledWith("Leave without saving? Your changes will be lost.");
   expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("Salt fine");
+  // The app reads this before its own button closes the website.
+  expect(document.documentElement.dataset.unsaved).toBe("true");
 
   confirm.mockClear();
   await user.type(screen.getByLabelText("Name"), "{Backspace>5/}");
   await user.click(screen.getByRole("link", { name: "Elsewhere" }));
   expect(await screen.findByText("Another page")).toBeTruthy();
   expect(confirm).not.toHaveBeenCalled();
+  expect(document.documentElement.dataset.unsaved).toBeUndefined();
 });
 
 test("a new product opens after it's saved, without asking about unsaved changes", async () => {
   const confirm = answerLeaving(false);
-  const { user } = openPage("/admin/products/new", routes, api);
+  const { user, sent } = openPage("/admin/products/new", routes, api);
   await user.type(await screen.findByLabelText("Name"), "Salt");
   await user.selectOptions(screen.getByLabelText("Category"), "Staples");
   await user.type(screen.getByLabelText("Size"), "1 kg");
   await user.type(screen.getByLabelText("MRP (₹)"), "30");
   await user.type(screen.getByLabelText("Price (₹)"), "28");
+  // A product nobody can buy isn't added by overlooking one box.
+  await user.click(screen.getByRole("button", { name: "Add product" }));
+  expect(await screen.findByText("Enter how many you have, or 0")).toBeTruthy();
+  expect(sent).toEqual([]);
+  await user.type(screen.getByLabelText("Starting stock"), "0");
   await user.click(screen.getByRole("button", { name: "Add product" }));
   expect(await screen.findByRole("button", { name: "Save changes" })).toBeTruthy();
   expect(confirm).not.toHaveBeenCalled();
@@ -114,6 +122,8 @@ test("rupees can be typed the way the shop writes them", () => {
   expect(parseRupees("1,20,000.50")).toBe(12000050);
   expect(parseRupees("₹ 1 200")).toBe(120000);
   expect(parseRupees("49.5")).toBe(4950);
+  // A long barcode stays a whole number, for the message about the highest price.
+  expect(parseRupees("8901234567890123456")).toBe(Number.MAX_SAFE_INTEGER);
   for (const wrong of ["", "₹", "49,50", "49 50", "1,2345", "abc", "-5"])
     expect(parseRupees(wrong)).toBeNull();
 });

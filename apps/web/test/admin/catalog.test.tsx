@@ -231,7 +231,7 @@ test("with 8 banners on, another one can only be saved switched off", async () =
         { status: 400 },
       ),
   });
-  expect(await screen.findByText(/8 of 8 are on/)).toBeTruthy();
+  expect(await screen.findByText(/8 of 8 places are taken/)).toBeTruthy();
   const open = async (name: string | RegExp) => {
     await user.click(screen.getByRole("button", { name }));
     const dialog = within(await screen.findByRole("dialog"));
@@ -241,7 +241,7 @@ test("with 8 banners on, another one can only be saved switched off", async () =
   const added = await open("Add banner");
   expect(added.on.getAttribute("aria-checked")).toBe("false");
   expect(added.on.disabled).toBe(true);
-  expect(added.dialog.getByText(/8 banners are already on/)).toBeTruthy();
+  expect(added.dialog.getByText(/All 8 places are taken/)).toBeTruthy();
   await user.click(added.dialog.getByRole("button", { name: "Close" }));
 
   // One that is on can be switched off, and back on again.
@@ -249,7 +249,9 @@ test("with 8 banners on, another one can only be saved switched off", async () =
   expect(third.dialog.queryByText(/already on/)).toBeNull();
   await user.click(third.on);
   expect(third.on.disabled).toBe(false);
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
   await user.click(third.dialog.getByRole("button", { name: "Close" }));
+  expect(confirm).toHaveBeenCalledTimes(1);
 
   // The API has the last word, next to the switch.
   const ended = await open(/^Position 2\s*Ended/);

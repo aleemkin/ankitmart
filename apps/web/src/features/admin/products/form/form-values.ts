@@ -21,6 +21,8 @@ export interface Values {
   pincodes: string[];
   images: UploadedImage[];
   variants: VariantRow[];
+  /** Which state of the product the form was filled from. */
+  revision?: number;
 }
 
 export const emptyVariant: VariantRow = {
@@ -28,7 +30,7 @@ export const emptyVariant: VariantRow = {
   mrp: "",
   price: "",
   isActive: true,
-  stock: "0",
+  stock: "",
 };
 
 export function toValues(product: AdminProduct | undefined, pincodes: Pincode[]): Values {
@@ -62,6 +64,7 @@ export function toValues(product: AdminProduct | undefined, pincodes: Pincode[])
       isActive: v.isActive,
       stock: "",
     })),
+    revision: product.revision,
   };
 }
 
@@ -71,11 +74,16 @@ export function checkValues(values: Values): { input: ProductInput; errors: [str
   const variants = values.variants.map((row, i) => {
     const mrp = parseRupees(row.mrp);
     const price = parseRupees(row.price);
-    const stock = Number(row.stock || "0");
-    const badStock = !row.id && (!Number.isInteger(stock) || stock < 0);
+    const stock = Number(row.stock);
+    const noStock = row.stock.trim() === "";
+    const badStock = !row.id && (noStock || !Number.isInteger(stock) || stock < 0);
     if (mrp === null) unreadable.set(`variants.${i}.mrp`, "Enter the MRP in ₹");
     if (price === null) unreadable.set(`variants.${i}.price`, "Enter the price in ₹");
-    if (badStock) unreadable.set(`variants.${i}.stock`, "Enter a whole number");
+    if (badStock)
+      unreadable.set(
+        `variants.${i}.stock`,
+        noStock ? "Enter how many you have, or 0" : "Enter a whole number",
+      );
     return {
       ...(row.id && { id: row.id }),
       label: row.label,
@@ -95,6 +103,7 @@ export function checkValues(values: Values): { input: ProductInput; errors: [str
     pincodes: values.pincodes,
     isActive: values.isActive,
     variants,
+    ...(values.revision !== undefined && { revision: values.revision }),
   };
   const errors = [...unreadable];
   for (const issue of ProductInput.safeParse(input).error?.issues ?? []) {
@@ -104,4 +113,26 @@ export function checkValues(values: Values): { input: ProductInput; errors: [str
     errors.push([path === "imageIds" ? "images" : path, message]);
   }
   return { input, errors };
+}
+
+/** Whether the product is the way the form has it. */
+export function isSaved(input: ProductInput, product: AdminProduct): boolean {
+  const form = ProductInput.parse(input);
+  const inForm = [
+    [form.name, form.slug ?? product.slug, form.description, form.categoryId, form.isActive],
+    form.imageIds,
+    form.pincodes.toSorted(),
+    // The form has no stock for a size that was there already.
+    form.variants.map((v, i) => [
+      [v.label, v.mrp, v.price, v.isActive],
+      v.stock ?? product.variants[i]?.stock,
+    ]),
+  ];
+  const inShop = [
+    [product.name, product.slug, product.description, product.categoryId, product.isActive],
+    product.images.map((image) => image.id),
+    product.pincodes.toSorted(),
+    product.variants.map((v) => [[v.label, v.mrp, v.price, v.isActive], v.stock]),
+  ];
+  return JSON.stringify(inForm) === JSON.stringify(inShop);
 }

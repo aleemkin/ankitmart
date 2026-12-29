@@ -12,6 +12,7 @@ export const adminKeys = {
   orders: (filter: object) => ["admin", "orders", filter] as const,
   order: (id: string) => ["admin", "order", id] as const,
   refunds: ["admin", "refunds"] as const,
+  unsettled: ["admin", "unsettled"] as const,
   notifications: ["admin", "notifications"] as const,
   allProducts: ["admin", "products"] as const,
   products: (filter: object) => ["admin", "products", filter] as const,
@@ -42,7 +43,8 @@ export function useSaveItem<Input>(path: string, key: readonly string[], quiet: 
     mutationFn: ({ id, input }: { id: string | undefined; input: Input }) =>
       saveTo(path, id, input),
     meta: { quiet },
-    onSuccess: () => refresh(key),
+    // After an error too: it may be saved although the answer got lost.
+    onSettled: () => refresh(key),
   });
 }
 
@@ -78,8 +80,16 @@ export const useAdminNotifications = () =>
 export function useDismissNotification() {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: (id: string | "all") =>
-      adminApi.delete(id === "all" ? "/admin/notifications" : `/admin/notifications/${id}`),
+    mutationFn: (id: string) => adminApi.delete(`/admin/notifications/${id}`),
+    onSuccess: () => refresh(adminKeys.notifications),
+  });
+}
+
+/** Removes the newest notice on screen and all older ones: a later one hasn't been seen yet. */
+export function useRemoveNotifications() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (newestId: string) => adminApi.delete(`/admin/notifications?upTo=${newestId}`),
     onSuccess: () => refresh(adminKeys.notifications),
   });
 }

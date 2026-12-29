@@ -32,12 +32,20 @@ export function VariantFields({
   const mrp = parseRupees(watch(`variants.${index}.mrp`));
   const price = parseRupees(watch(`variants.${index}.price`));
   const off = mrp && price !== null ? discountPercent(price, mrp) : 0;
+  const renamed = variant && watch(`variants.${index}.label`).trim() !== variant.label;
 
   return (
     <fieldset className="grid gap-3 rounded-lg border p-3">
       <legend className="sr-only">Size {index + 1}</legend>
       <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-[1fr_8rem_8rem]">
-        <Field label="Size" className="col-span-2 sm:col-span-1" error={errors?.label?.message}>
+        <Field
+          label="Size"
+          className="col-span-2 sm:col-span-1"
+          error={errors?.label?.message}
+          {...(renamed && {
+            hint: "This also changes it in customers' carts. For a different size, add a new one and switch this one off.",
+          })}
+        >
           <Input placeholder="500 g" maxLength={30} {...register(`variants.${index}.label`)} />
         </Field>
         <Field label="MRP (₹)" error={errors?.mrp?.message}>

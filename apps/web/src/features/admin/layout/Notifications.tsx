@@ -6,15 +6,21 @@ import { QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet.tsx";
 import { formatDateTime } from "@/lib/format.ts";
-import { useAdminNotifications, useDismissNotification } from "../queries.ts";
+import {
+  useAdminNotifications,
+  useDismissNotification,
+  useRemoveNotifications,
+} from "../queries.ts";
 
 /** The bell: notices about new orders, UPI payments and cancellations, checked every 30 s. */
 export function Notifications() {
   const notices = useAdminNotifications();
   const dismiss = useDismissNotification();
+  const removeAll = useRemoveNotifications();
   const [open, setOpen] = useState(false);
   const seen = useRef<Set<string> | null>(null);
   const items = notices.data?.items ?? [];
+  const newest = items[0];
 
   // A toast for each notice that arrives while the panel is open.
   useEffect(() => {
@@ -48,7 +54,7 @@ export function Notifications() {
             <SheetTitle>Notices</SheetTitle>
           </SheetHeader>
           <QueryState query={notices}>
-            {items.length === 0 ? (
+            {!newest ? (
               <p className="p-6 text-center text-muted-foreground">No new notices.</p>
             ) : (
               <>
@@ -80,7 +86,7 @@ export function Notifications() {
                   <Button
                     variant="outline"
                     className="w-full"
-                    onClick={() => dismiss.mutate("all")}
+                    onClick={() => removeAll.mutate(newest.id)}
                   >
                     Remove all
                   </Button>

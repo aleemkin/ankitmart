@@ -110,9 +110,9 @@ function DeliverDialog({ order, onClose }: { order: AdminOrder; onClose: () => v
           <DialogTitle>Deliver {order.orderNo}</DialogTitle>
           <DialogDescription>
             {verified
-              ? "Paid by UPI. Confirm the order was handed over."
+              ? "Paid by UPI. Confirm the order was handed over. You can't undo this."
               : unchecked
-                ? `You haven't checked the UPI payment of ${total} yet (UTR ${utr}). You can still check it after delivering, under Orders, Delivered.`
+                ? `You haven't checked the UPI payment of ${total} yet (UTR ${utr}). You can still check it after delivering: it stays on Today until you do. You can't undo this.`
                 : `How was ${total} collected? Tapping one marks the order delivered. You can't undo this.`}
           </DialogDescription>
         </DialogHeader>

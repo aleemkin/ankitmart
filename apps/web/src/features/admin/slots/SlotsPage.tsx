@@ -7,15 +7,22 @@ import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
-import { apiErrors, type Errors, issuesOf } from "../form/form-errors.ts";
+import { apiErrors, issuesOf, useErrors } from "../form/form-errors.ts";
+import { useChanged } from "../form/unsaved.ts";
 import { useAdminSettings } from "../settings/queries.ts";
 import { AdminPage, FormDialog, LIST } from "../ui.tsx";
-import { useAdminSlots, useSaveSlot } from "./queries.ts";
+import { useAdminSlots, useSaveSlot, useSwitchSlot } from "./queries.ts";
+
+/** "17:00" → "5:00 PM", the way slots are named. "5–7 PM" at 05:00 is easy to miss otherwise. */
+function clockTime(time: string) {
+  const [hours = "", minutes] = time.split(":");
+  return `${Number(hours) % 12 || 12}:${minutes} ${Number(hours) < 12 ? "AM" : "PM"}`;
+}
 
 export function SlotsPage() {
   const query = useAdminSlots();
   const settings = useAdminSettings();
-  const save = useSaveSlot();
+  const toggle = useSwitchSlot();
   const [editing, setEditing] = useState<Slot | "new" | null>(null);
   const items = query.data?.items ?? [];
 
@@ -44,31 +51,31 @@ export function SlotsPage() {
           </EmptyState>
         ) : (
           <ul className={LIST}>
-            {items.map(({ id, ...slot }) => (
-              <li key={id} className="flex items-center gap-3 p-3">
+            {items.map((slot) => (
+              <li key={slot.id} className="flex items-center gap-3 p-3">
                 <button
                   type="button"
-                  onClick={() => setEditing({ id, ...slot })}
+                  onClick={() => setEditing(slot)}
                   className="min-w-0 flex-1 rounded-md text-left hover:underline"
                 >
                   <span className="block font-semibold">{slot.label}</span>
                   <span className="tabular block text-sm text-muted-foreground">
-                    Starts at {slot.startTime}
+                    Starts at {clockTime(slot.startTime)}
                   </span>
                 </button>
                 <Switch
                   aria-label={`Offer ${slot.label}`}
                   checked={slot.isActive}
-                  disabled={save.isPending}
+                  disabled={toggle.isPending}
                   onCheckedChange={(isActive) =>
-                    save.mutate(
-                      { id, input: { ...slot, isActive } },
+                    toggle.mutate(
+                      { id: slot.id, isActive },
                       {
-                        onSuccess: () =>
+                        onSuccess: ({ label }) =>
                           toast.success(
                             isActive
-                              ? `Customers can pick ${slot.label}`
-                              : `${slot.label} is off for new orders. Orders already placed still need delivering.`,
+                              ? `Customers can pick ${label}`
+                              : `${label} is off for new orders. Orders already placed still need delivering.`,
                           ),
                       },
                     )
@@ -90,10 +97,11 @@ export function SlotsPage() {
 }
 
 function SlotDialog({ slot, onClose }: { slot: Slot | undefined; onClose: () => void }) {
-  const save = useSaveSlot({ quiet: true });
+  const save = useSaveSlot();
   const [label, setLabel] = useState(slot?.label ?? "");
   const [startTime, setStartTime] = useState(slot?.startTime ?? "");
-  const [errors, setErrors] = useState<Errors>({});
+  const { errors, setErrors, clear } = useErrors();
+  const dirty = useChanged([label, startTime]);
 
   const submit = () => {
     const parsed = SlotInput.safeParse({ label, startTime, isActive: slot?.isActive ?? true });
@@ -113,9 +121,14 @@ function SlotDialog({ slot, onClose }: { slot: Slot | undefined; onClose: () => 
   return (
     <FormDialog
       title={slot ? "Edit slot" : "Add slot"}
-      description="Today's slot can't be picked once its start time has passed."
+      description={`Today's slot can't be picked once its start time has passed.${
+        slot
+          ? " Orders already placed keep the old time. Call those customers if you'll come later."
+          : ""
+      }`}
       error={errors.form}
       saving={save.isPending}
+      dirty={dirty}
       onSubmit={submit}
       onClose={onClose}
       className="max-w-sm"
@@ -125,16 +138,26 @@ function SlotDialog({ slot, onClose }: { slot: Slot | undefined; onClose: () => 
           maxLength={30}
           placeholder="5–7 PM"
           value={label}
-          onChange={(e) => setLabel(e.target.value)}
+          onChange={(e) => {
+            setLabel(e.target.value);
+            clear("label");
+          }}
           autoFocus
         />
       </Field>
-      <Field label="Starts at" error={errors.startTime}>
+      <Field
+        label="Starts at"
+        error={errors.startTime}
+        {...(startTime && { hint: `Starts at ${clockTime(startTime)}` })}
+      >
         <Input
           type="time"
           className="w-36"
           value={startTime}
-          onChange={(e) => setStartTime(e.target.value)}
+          onChange={(e) => {
+            setStartTime(e.target.value);
+            clear("startTime");
+          }}
         />
       </Field>
     </FormDialog>

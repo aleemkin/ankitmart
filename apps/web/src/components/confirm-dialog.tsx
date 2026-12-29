@@ -29,6 +29,7 @@ export function ConfirmDialog({
   /** The button that opens it. */
   trigger: ReactNode;
   title: string;
+  /** A line break starts a new paragraph. */
   description: string;
   /** Anything to fill in first, such as a reason. */
   children?: ReactNode;
@@ -60,10 +61,14 @@ export function ConfirmDialog({
     // Once it's being sent it can't be stopped, so the dialog can't be closed as if it were.
     <AlertDialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent className="max-h-[90dvh] overflow-y-auto">
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          <AlertDialogDescription className="grid gap-2">
+            {description.split("\n").map((paragraph) => (
+              <span key={paragraph}>{paragraph}</span>
+            ))}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         {children}
         <AlertDialogFooter>

@@ -7,9 +7,10 @@ import { EmptyState, QueryState } from "@/components/states.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { apiErrors, type Errors, issuesOf } from "../form/form-errors.ts";
+import { apiErrors, issuesOf, useErrors } from "../form/form-errors.ts";
 import { SingleImageField, type UploadedImage } from "../form/ImageField.tsx";
 import { PositionField } from "../form/PositionField.tsx";
+import { useChanged } from "../form/unsaved.ts";
 import { useUploading } from "../form/upload.ts";
 import { AdminPage, FormDialog, LIST, SwitchRow } from "../ui.tsx";
 import { useAdminCategories, useSaveCategory } from "./queries.ts";
@@ -99,7 +100,8 @@ function CategoryDialog({
     category ? categories.indexOf(category) : categories.length,
   );
   const [isActive, setIsActive] = useState(category?.isActive ?? true);
-  const [errors, setErrors] = useState<Errors>({});
+  const { errors, setErrors, clear } = useErrors();
+  const dirty = useChanged([name, image?.id, sortOrder, isActive]);
 
   const submit = () => {
     const parsed = CategoryInput.safeParse({
@@ -128,18 +130,30 @@ function CategoryDialog({
       error={errors.form}
       saving={save.isPending}
       uploading={uploading}
+      dirty={dirty}
       onSubmit={submit}
       onClose={onClose}
     >
       <Field label="Name" error={errors.name}>
-        <Input maxLength={40} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+        <Input
+          maxLength={40}
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            clear("name");
+          }}
+          autoFocus
+        />
       </Field>
       <div className="w-32">
         <SingleImageField
           kind="category"
           label="Picture"
           value={image}
-          onChange={setImage}
+          onChange={(chosen) => {
+            setImage(chosen);
+            clear("imageId");
+          }}
           error={errors.imageId}
         />
       </div>

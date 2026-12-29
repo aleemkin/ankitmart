@@ -1,5 +1,6 @@
 import {
   CalendarClock,
+  CreditCard,
   Image,
   LayoutGrid,
   ListOrdered,
@@ -22,6 +23,7 @@ const NAV = [
     items: [
       { to: "/admin", label: "Today", icon: Truck, end: true },
       { to: "/admin/orders", label: "Orders", icon: ListOrdered },
+      { to: "/admin/unsettled", label: "UPI payments", icon: CreditCard },
       { to: "/admin/refunds", label: "Refunds", icon: RotateCcw },
     ],
   },

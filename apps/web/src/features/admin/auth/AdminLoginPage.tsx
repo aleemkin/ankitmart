@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { Navigate, useLocation } from "react-router";
 import { Brand } from "@/components/brand.tsx";
 import { Field } from "@/components/field.tsx";
 import { PasswordInput } from "@/components/password-input.tsx";
@@ -14,7 +14,7 @@ import { useAdminLogin } from "../queries.ts";
 export function AdminLoginPage() {
   const status = useSessionStatus(adminSession);
   const login = useAdminLogin();
-  const navigate = useNavigate();
+  const next = (useLocation().state as { next?: string } | null)?.next ?? "/admin";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
@@ -28,7 +28,8 @@ export function AdminLoginPage() {
   if (status === "unreachable") {
     return <LoadError error={new Error(OFFLINE)} onRetry={() => void adminSession.refresh()} />;
   }
-  if (status === "in") return <Navigate to="/admin" replace />;
+  // After logging in too.
+  if (status === "in") return <Navigate to={next} replace />;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -38,10 +39,7 @@ export function AdminLoginPage() {
     }
     login.mutate(
       { username: username.trim(), password },
-      {
-        onSuccess: () => navigate("/admin", { replace: true }),
-        onError: (e) => setError(problemOf(e).message),
-      },
+      { onError: (e) => setError(problemOf(e).message) },
     );
   };
 

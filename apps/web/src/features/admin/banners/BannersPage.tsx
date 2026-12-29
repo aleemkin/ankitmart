@@ -9,9 +9,10 @@ import { Button } from "@/components/ui/button.tsx";
 import { formatDate } from "@/lib/format.ts";
 import { istToday } from "@/lib/time.ts";
 import { DateInput } from "../form/DateInput.tsx";
-import { apiErrors, type Errors, issuesOf } from "../form/form-errors.ts";
+import { apiErrors, issuesOf, useErrors } from "../form/form-errors.ts";
 import { SingleImageField, type UploadedImage } from "../form/ImageField.tsx";
 import { PositionField } from "../form/PositionField.tsx";
+import { useChanged } from "../form/unsaved.ts";
 import { useUploading } from "../form/upload.ts";
 import { AdminPage, FormDialog, SwitchRow } from "../ui.tsx";
 import { useAdminBanners, useSaveBanner } from "./queries.ts";
@@ -31,7 +32,7 @@ export function BannersPage() {
       title="Banners"
       subtitle={
         query.data
-          ? `The pictures at the top of the home page, in this order. ${placesTaken(items)} of ${MAX_BANNERS} are on.`
+          ? `The pictures at the top of the home page, in this order. ${placesTaken(items)} of ${MAX_BANNERS} places are taken.`
           : "The pictures at the top of the home page, in this order."
       }
       actions={
@@ -145,7 +146,8 @@ function BannerDialog({
   const [isActive, setIsActive] = useState(banner?.isActive ?? !full);
   const [from, setFrom] = useState(banner ? dayOf(banner.startsAt) : istToday());
   const [until, setUntil] = useState(dayOf(banner?.endsAt));
-  const [errors, setErrors] = useState<Errors>({});
+  const { errors, setErrors, clear } = useErrors();
+  const dirty = useChanged([image?.id, sortOrder, isActive, from, until]);
 
   const submit = () => {
     const parsed = BannerInput.safeParse({
@@ -176,6 +178,7 @@ function BannerDialog({
       error={errors.form}
       saving={save.isPending}
       uploading={uploading}
+      dirty={dirty}
       onSubmit={submit}
       onClose={onClose}
       className="max-w-lg"
@@ -187,17 +190,31 @@ function BannerDialog({
         aspect="aspect-[2/1]"
         size={BANNER_SIZE}
         value={image}
-        onChange={setImage}
+        onChange={(chosen) => {
+          setImage(chosen);
+          clear("imageId");
+        }}
         error={errors.imageId}
       />
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Show from" optional error={errors.startsAt}>
-          <DateInput value={from} onChange={setFrom} empty="Right away" suggest={istToday()} />
+          <DateInput
+            value={from}
+            onChange={(date) => {
+              setFrom(date);
+              clear("startsAt", "endsAt");
+            }}
+            empty="Right away"
+            suggest={istToday()}
+          />
         </Field>
         <Field label="Show until" optional error={errors.endsAt}>
           <DateInput
             value={until}
-            onChange={setUntil}
+            onChange={(date) => {
+              setUntil(date);
+              clear("endsAt", "isActive");
+            }}
             empty="No end date"
             suggest={weekAfter(firstDayLeft(from))}
             min={firstDayLeft(from)}
@@ -214,13 +231,16 @@ function BannerDialog({
         label="Show on the home page"
         hint={
           full
-            ? `${MAX_BANNERS} banners are already on. Switch one off to show this one.`
+            ? `All ${MAX_BANNERS} places are taken. Switch a banner off to show this one.`
             : undefined
         }
         error={errors.isActive}
         disabled={full && !isActive}
         checked={isActive}
-        onChange={setIsActive}
+        onChange={(on) => {
+          setIsActive(on);
+          clear("isActive");
+        }}
       />
     </FormDialog>
   );

@@ -1,9 +1,9 @@
 import { CheckCircle2 } from "lucide-react";
 import { Link } from "react-router";
 import { formatPaise } from "#shared";
-import { EmptyState, QueryState } from "@/components/states.tsx";
+import { EmptyState, QueryState, StaleNotice } from "@/components/states.tsx";
 import { formatPhone } from "@/lib/format.ts";
-import { AdminPage } from "../ui.tsx";
+import { AdminPage, useOpenedFrom } from "../ui.tsx";
 import { REFUND_TO } from "./order-text.ts";
 import { useRefunds } from "./queries.ts";
 import { RefundButton } from "./RefundButton.tsx";
@@ -11,11 +11,13 @@ import { RefundButton } from "./RefundButton.tsx";
 /** Cancelled orders whose UPI payment the admin has to send back by hand. */
 export function RefundsPage() {
   const query = useRefunds();
+  const openedFrom = useOpenedFrom("Refunds");
   return (
     <AdminPage
       title="Refunds"
       subtitle="Cancelled orders with a UPI payment. Send the money back, then tap Mark refund sent."
     >
+      <StaleNotice query={query} />
       <QueryState query={query}>
         {query.data?.items.length ? (
           <div className="grid gap-3">
@@ -26,6 +28,7 @@ export function RefundsPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link
                       to={`/admin/orders/${order.id}`}
+                      state={openedFrom}
                       className="font-semibold hover:underline"
                     >
                       {order.orderNo}

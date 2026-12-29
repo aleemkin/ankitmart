@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import type { Variant } from "#shared";
+import { MAX_STOCK, type Variant } from "#shared";
 import { Field } from "@/components/field.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -18,9 +18,17 @@ export function StockControl({ productId, variant }: { productId: string; varian
   const adjust = useAdjustStock(productId);
   const [open, setOpen] = useState(false);
   const [units, setUnits] = useState("");
+  // The stock on screen when the units were typed. It's sent along, so that a second tap after a
+  // lost answer is refused instead of adding the units twice, also once the new stock is shown.
+  const [seen, setSeen] = useState(variant.stock);
+  const type = (text: string) => {
+    if (!units) setSeen(variant.stock);
+    setUnits(text.replace(/\D/g, ""));
+  };
   const amount = Number(units);
   const valid = Number.isInteger(amount) && amount > 0;
-  const run = (body: { change: number } | { setToZero: true }) =>
+  const tooMany = amount > MAX_STOCK;
+  const run = (body: { change: number; expectedStock: number } | { setToZero: true }) =>
     adjust.mutate(
       { variantId: variant.id, ...body },
       {
@@ -29,6 +37,8 @@ export function StockControl({ productId, variant }: { productId: string; varian
           setUnits("");
           setOpen(false);
         },
+        // The stock is another one by now, so the units have to be thought over.
+        onError: (problem) => problem.code === "CONFLICT" && setUnits(""),
       },
     );
 
@@ -49,19 +59,22 @@ export function StockControl({ productId, variant }: { productId: string; varian
               be removed here.
             </DialogDescription>
           </DialogHeader>
-          <Field label="Units">
+          <Field
+            label="Units"
+            error={tooMany ? "You can add at most 10,000 units at a time" : undefined}
+          >
             <Input
               inputMode="numeric"
               autoFocus
               value={units}
-              onChange={(e) => setUnits(e.target.value.replace(/\D/g, ""))}
+              onChange={(e) => type(e.target.value)}
             />
           </Field>
           <div className="grid grid-cols-2 gap-2">
             <Button
               type="button"
-              disabled={!valid || adjust.isPending}
-              onClick={() => run({ change: amount })}
+              disabled={!valid || tooMany || adjust.isPending}
+              onClick={() => run({ change: amount, expectedStock: seen })}
             >
               Add {valid ? amount : ""}
             </Button>
@@ -69,7 +82,7 @@ export function StockControl({ productId, variant }: { productId: string; varian
               type="button"
               variant="outline"
               disabled={!valid || adjust.isPending}
-              onClick={() => run({ change: -amount })}
+              onClick={() => run({ change: -amount, expectedStock: seen })}
             >
               Remove {valid ? amount : ""}
             </Button>

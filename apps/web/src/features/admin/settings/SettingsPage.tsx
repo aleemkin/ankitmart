@@ -1,64 +1,58 @@
-import { Store } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { type Settings, UpdateSettingsBody } from "#shared";
 import { Field } from "@/components/field.tsx";
 import { Panel } from "@/components/page.tsx";
 import { PhoneInput } from "@/components/phone-input.tsx";
-import { QueryState } from "@/components/states.tsx";
+import { Notice, QueryState, StaleNotice } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { Label } from "@/components/ui/label.tsx";
-import { Switch } from "@/components/ui/switch.tsx";
-import { cn } from "@/lib/utils.ts";
-import { apiErrors, type Errors, issuesOf, useShowErrors } from "../form/form-errors.ts";
+import { apiErrors, type Errors, issuesOf, useErrors, useShowErrors } from "../form/form-errors.ts";
 import { useUnsavedWarning } from "../form/unsaved.ts";
 import { AdminPage, parseRupees, SwitchRow, toRupees } from "../ui.tsx";
 import { AppThemePanel } from "./AppThemePanel.tsx";
 import { useAdminSettings, useSaveSettings } from "./queries.ts";
+import { ShopOpenPanel } from "./ShopOpenPanel.tsx";
 
 export function SettingsPage() {
-  const query = useAdminSettings();
+  const query = useAdminSettings({ fresh: true });
   if (!query.data) return <QueryState query={query} />;
-  return <SettingsForm settings={query.data} />;
+  return <SettingsForm settings={query.data} notice={<StaleNotice query={query} />} />;
 }
 
 /** The settings typed in rupees and saved in paise. */
 const MONEY = ["minOrderValue", "deliveryFee", "expressFee"] as const;
 
-function SettingsForm({ settings }: { settings: Settings }) {
-  const save = useSaveSettings({ quiet: true });
-  const toggle = useSaveSettings();
-  const [values, setValues] = useState({
-    shopName: settings.shopName,
-    shopPhone: settings.shopPhone,
-    upiVpa: settings.upiVpa,
-    codEnabled: settings.codEnabled,
-    upiEnabled: settings.upiEnabled,
-    expressEnabled: settings.expressEnabled,
-    minOrderValue: toRupees(settings.minOrderValue),
-    deliveryFee: toRupees(settings.deliveryFee),
-    expressFee: toRupees(settings.expressFee),
-  });
-  // What is saved, as far as this form knows.
-  const [saved, setSaved] = useState(values);
-  const changed = (Object.keys(values) as (keyof typeof values)[]).filter(
+/** The settings the way the form shows them. */
+const toValues = (settings: Settings) => ({
+  shopName: settings.shopName,
+  shopPhone: settings.shopPhone,
+  upiVpa: settings.upiVpa,
+  codEnabled: settings.codEnabled,
+  upiEnabled: settings.upiEnabled,
+  expressEnabled: settings.expressEnabled,
+  minOrderValue: toRupees(settings.minOrderValue),
+  deliveryFee: toRupees(settings.deliveryFee),
+  expressFee: toRupees(settings.expressFee),
+});
+type Values = ReturnType<typeof toValues>;
+
+function SettingsForm({ settings, notice }: { settings: Settings; notice: ReactNode }) {
+  const save = useSaveSettings();
+  // Only what was typed is kept here, so the other boxes follow when the settings load again.
+  const [edits, setEdits] = useState<Partial<Values>>({});
+  const saved = toValues(settings);
+  const values = { ...saved, ...edits };
+  const changed = (Object.keys(edits) as (keyof Values)[]).filter(
     (key) => values[key] !== saved[key],
   );
   useUnsavedWarning(changed.length > 0, save.isPending);
-  const [errors, setErrors] = useState<Errors>({});
+  const { errors, setErrors, clear } = useErrors();
   const showErrors = useShowErrors();
-  const set = <K extends keyof typeof values>(key: K, value: (typeof values)[K]) => {
-    setValues((v) => ({ ...v, [key]: value }));
-    setErrors((e) => ({ ...e, [key]: "" }));
+  const set = <K extends keyof Values>(key: K, value: Values[K]) => {
+    setEdits((now) => ({ ...now, [key]: value }));
+    clear(key);
   };
-
-  // The shop switch saves at once: it's what the admin needs in a hurry.
-  const toggleShop = (open: boolean) =>
-    toggle.mutate(
-      { storeOpen: open },
-      { onSuccess: () => toast.success(open ? "The shop is open" : "The shop is closed") },
-    );
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -81,7 +75,12 @@ function SettingsForm({ settings }: { settings: Settings }) {
     setErrors({});
     save.mutate(parsed.data, {
       onSuccess: () => {
-        setSaved(values);
+        // They're in the settings now. What was typed during the saving stays.
+        setEdits((now) =>
+          Object.fromEntries(
+            Object.entries(now).filter(([key, value]) => value !== values[key as keyof Values]),
+          ),
+        );
         toast.success("Settings saved");
       },
       onError: (e) => {
@@ -101,30 +100,8 @@ function SettingsForm({ settings }: { settings: Settings }) {
 
   return (
     <AdminPage title="Settings">
-      <Panel className={cn(!settings.storeOpen && "border-warning-foreground/30 bg-warning")}>
-        <div className="flex items-center justify-between gap-4">
-          <Label htmlFor="store-open" className="flex items-start gap-3">
-            <Store className="mt-0.5 size-6 shrink-0" aria-hidden />
-            <span className="grid gap-0.5">
-              <span className="text-lg font-semibold">
-                {settings.storeOpen ? "The shop is open" : "The shop is closed"}
-              </span>
-              <span className="text-sm font-normal text-muted-foreground">
-                {settings.storeOpen
-                  ? "Customers can place orders."
-                  : "Customers can browse and fill their cart, but can't order."}
-              </span>
-            </span>
-          </Label>
-          <Switch
-            id="store-open"
-            checked={settings.storeOpen}
-            disabled={toggle.isPending}
-            onCheckedChange={toggleShop}
-            className="scale-125"
-          />
-        </div>
-      </Panel>
+      {notice}
+      <ShopOpenPanel settings={settings} />
 
       <AppThemePanel theme={settings.appTheme} />
 
@@ -133,23 +110,29 @@ function SettingsForm({ settings }: { settings: Settings }) {
       </p>
       <form onSubmit={submit} className="grid gap-4" noValidate>
         <Panel title="Shop">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Shop name" error={errors.shopName}>
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            <Field
+              label="Shop name"
+              hint={
+                'Customers see it as "Sold by" and in their UPI app when they pay. The logo stays the same.'
+              }
+              error={errors.shopName}
+            >
               <Input
                 maxLength={60}
                 value={values.shopName}
                 onChange={(e) => set("shopName", e.target.value)}
               />
             </Field>
-            <Field
-              label="Phone number for customers"
-              {...(!values.shopPhone && {
-                hint: "Add a number so customers can call you for help.",
-              })}
-              error={errors.shopPhone}
-            >
+            <Field label="Phone number for customers" error={errors.shopPhone}>
               <PhoneInput value={values.shopPhone} onChange={(phone) => set("shopPhone", phone)} />
             </Field>
+            {!values.shopPhone && (
+              <Notice tone="warning" className="sm:col-span-2">
+                Customers are told to call the shop, but there is no number yet. Add one so they can
+                reach you.
+              </Notice>
+            )}
           </div>
         </Panel>
 
@@ -157,12 +140,19 @@ function SettingsForm({ settings }: { settings: Settings }) {
           <div className="grid gap-4">
             <SwitchRow
               label="UPI payment (pay now)"
+              hint={
+                values.upiEnabled ? undefined : "Orders already placed with UPI can still be paid."
+              }
               checked={values.upiEnabled}
               onChange={(on) => set("upiEnabled", on)}
             />
             <Field
               label="Shop's UPI ID"
-              hint="Customers' money goes to this ID, so check every letter. Such as ankitmart@okaxis"
+              hint={
+                saved.upiVpa && changed.includes("upiVpa")
+                  ? "Check every letter. Unpaid orders will use the new ID. Look for payments made before this in the old account."
+                  : "Customers' money goes to this ID, so check every letter. Such as ankitmart@okaxis"
+              }
               error={errors.upiVpa}
             >
               <Input
@@ -191,7 +181,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
             <div className="sm:col-span-2">
               <SwitchRow
                 label="Express delivery"
-                hint="Switch it off when you can't deliver right away."
+                hint="Customers can choose Express at any hour, also at night. Switch it off when you can't deliver any more today."
                 checked={values.expressEnabled}
                 onChange={(on) => set("expressEnabled", on)}
               />

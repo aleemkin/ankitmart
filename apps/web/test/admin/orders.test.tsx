@@ -239,3 +239,15 @@ test("the Orders link on an order goes back to the same search", async () => {
   expect((box as HTMLInputElement).value).toBe("asha");
   expect(screen.getByRole("button", { name: "Placed" }).getAttribute("aria-pressed")).toBe("true");
 });
+
+test("delivered orders are listed by the day they were delivered", async () => {
+  openPage("/admin/orders?status=delivered", [{ path: "/admin/orders", Component: OrdersPage }], {
+    "GET /admin/orders": () => Response.json({ items: [], page: 1, total: 0, hasMore: false }),
+  });
+  expect(await screen.findByLabelText("Delivered on")).toBeTruthy();
+  expect(await screen.findByText("No orders delivered today")).toBeTruthy();
+  const [request] = vi.mocked(fetch).mock.calls.map(([input]) => input as Request);
+  const asked = new globalThis.URL(request?.url ?? "");
+  expect(asked.searchParams.get("deliveredOn")).toBe(istToday());
+  expect(asked.searchParams.get("date")).toBeNull();
+});

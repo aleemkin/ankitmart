@@ -1,7 +1,8 @@
 import { ChevronRight, Clock, CreditCard, MapPin, ShoppingBag, Zap } from "lucide-react";
-import { Link, useLocation } from "react-router";
+import { Link } from "react-router";
 import { type AdminOrder, formatPaise, OPEN_STATUSES } from "#shared";
 import { plural } from "@/lib/format.ts";
+import { useOpenedFrom } from "../ui.tsx";
 import { ContactButtons } from "./ContactButtons.tsx";
 import { Fact, StatusFact } from "./Fact.tsx";
 import { NextStepButton } from "./NextStepButton.tsx";
@@ -10,18 +11,20 @@ import { dueText, paymentSummary, unitCount } from "./order-text.ts";
 /** An order in a list: who, where, when, how it's paid, and what to do next. */
 export function AdminOrderCard({
   order,
+  from,
   actions = true,
 }: {
   order: AdminOrder;
+  /** The list it's in, for the back link on the order's page. */
+  from: string;
   actions?: boolean;
 }) {
-  // The order's "Orders" link goes back to the same search and filters.
-  const { pathname, search } = useLocation();
+  const openedFrom = useOpenedFrom(from);
   const open = OPEN_STATUSES.includes(order.status);
   return (
     <article className="rounded-xl border bg-card">
       <Link
-        state={pathname === "/admin/orders" ? { search } : undefined}
+        state={openedFrom}
         to={`/admin/orders/${order.id}`}
         className="flex items-start gap-3 p-4 pb-3 hover:bg-accent/40 focus-visible:bg-accent focus-visible:outline-none"
       >

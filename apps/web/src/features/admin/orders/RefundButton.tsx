@@ -5,6 +5,7 @@ import { Field } from "@/components/field.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { FormDialog } from "../ui.tsx";
+import { NOTE_HINT } from "./order-text.ts";
 import { useMarkRefunded } from "./queries.ts";
 
 /** "Mark refund sent": after the admin has sent the money back from their own UPI app. */
@@ -24,10 +25,11 @@ export function RefundButton({ order }: { order: AdminOrder }) {
             order.payment.status === "submitted"
               ? "You haven't checked that this payment reached you. "
               : ""
-          }The customer sees this note, such as the refund's UTR.`}
+          }The customer sees this note, such as the refund's UTR. You can't undo this.`}
           className="max-w-sm"
           save="Yes, refund sent"
           saving={markRefunded.isPending}
+          dirty={note.trim() !== ""}
           onClose={() => setOpen(false)}
           onSubmit={() =>
             markRefunded.mutate(
@@ -41,7 +43,7 @@ export function RefundButton({ order }: { order: AdminOrder }) {
             )
           }
         >
-          <Field label="Note" optional>
+          <Field label="Note" optional hint={NOTE_HINT}>
             <Input
               maxLength={200}
               placeholder="Refund UTR 123456789012"

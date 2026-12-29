@@ -14,6 +14,7 @@ export function useBlockCustomer() {
   return useMutation({
     mutationFn: ({ id, isBlocked }: { id: string; isBlocked: boolean }) =>
       adminApi.patch<Customer>(`/admin/customers/${id}`, { isBlocked }),
-    onSuccess: () => refresh(["admin", "customers"]),
+    // An order says whether its customer is blocked.
+    onSuccess: () => refresh(["admin", "customers"], ["admin", "order"]),
   });
 }

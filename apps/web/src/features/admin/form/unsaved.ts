@@ -1,5 +1,12 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBlocker } from "react-router";
+
+/** Whether any of these is different from when the form opened. */
+export function useChanged(values: unknown[]): boolean {
+  const now = JSON.stringify(values);
+  const [opened] = useState(now);
+  return now !== opened;
+}
 
 /**
  * Asks before leaving a form with unsaved changes, by a link, the back button or closing the tab.
@@ -22,7 +29,12 @@ export function useUnsavedWarning(dirty: boolean, saving: boolean) {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    // For the Android app, which shows this website: it asks before its own button closes it.
+    document.documentElement.dataset.unsaved = "true";
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      delete document.documentElement.dataset.unsaved;
+    };
   }, [dirty]);
   return () => {
     saved.current = true;

@@ -23,7 +23,8 @@ export function paymentSummary(order: AdminOrder): string {
     case "submitted":
       return `UTR to check: ${payment.utr ?? ""}`;
     case "rejected":
-      return `UPI not found. Collect ${total}`;
+      // Nobody is left to collect it from once the customer has deleted their account.
+      return order.customer.id ? `UPI not found. Collect ${total}` : `UPI not found (${total})`;
     case "pending":
       return payment.method === "cod" ? `Collect ${total}` : `No UTR sent yet (${total})`;
     default:
@@ -44,6 +45,19 @@ export function dueText({ delivery: { slot }, status, createdAt }: AdminOrder): 
 /** How many things to pack: 3 packs of rice count as 3, as in the customer's cart. */
 export const unitCount = ({ items }: AdminOrder) => items.reduce((sum, item) => sum + item.qty, 0);
 
+/**
+ * How the customer learns of a change. Only the app gets push messages; on the website they have
+ * to open the order, which a blocked customer can't. Empty once the account is deleted.
+ */
+export function customerSees({ customer }: AdminOrder, what: string): string {
+  if (!customer.id) return "";
+  if (customer.isBlocked) return "This customer is blocked, so they can't see their order.";
+  return `The customer sees on their order that ${what}, but only the app sends them a message.`;
+}
+
 /** The shop never has the customer's UPI ID, so this is how to find where a refund goes. */
 export const REFUND_TO =
   "Find the payment by its UTR in your bank or UPI app to see who paid, or call the customer for their UPI ID.";
+
+/** Under what the admin types about an order: it isn't removed with the customer's account. */
+export const NOTE_HINT = "Stays with the order. Don't write the customer's name or phone number.";

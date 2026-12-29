@@ -19,10 +19,13 @@ async function reload(path: string, refresh: () => Response) {
       {
         path: "/admin",
         Component: RequireAdmin,
-        children: [{ index: true, element: <h1>Today</h1> }],
+        children: [
+          { index: true, element: <h1>Today</h1> },
+          { path: "orders", element: <h1>Orders</h1> },
+        ],
       },
     ],
-    { "POST /admin/auth/refresh": refresh },
+    { "POST /admin/auth/refresh": refresh, "POST /admin/auth/login": loggedIn },
   );
 }
 
@@ -44,4 +47,14 @@ test("no signal doesn't look like being logged out", async () => {
 test("a saved login is picked up on the login page too", async () => {
   await reload("/admin/login", loggedIn);
   expect(await screen.findByRole("heading", { name: "Today" })).toBeTruthy();
+});
+
+test("logging in leads to the page that was asked for", async () => {
+  const { user } = await reload("/admin/orders?status=placed", () =>
+    Response.json({ error: { code: "UNAUTHENTICATED", message: "Log in" } }, { status: 401 }),
+  );
+  await user.type(await screen.findByLabelText("Username"), "ankit");
+  await user.type(screen.getByLabelText("Password"), "secret-password");
+  await user.click(screen.getByRole("button", { name: "Log in" }));
+  expect(await screen.findByRole("heading", { name: "Orders" })).toBeTruthy();
 });

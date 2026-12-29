@@ -1,4 +1,4 @@
-import { AlertCircle, Loader2, type LucideIcon } from "lucide-react";
+import { AlertCircle, Loader2, type LucideIcon, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -109,7 +109,8 @@ export function PageSpinner() {
 
 /**
  * A spinner until the query has data, or what went wrong; then `children`. Once there is data it
- * stays on screen, even if a later refresh fails (such as when the signal drops for a moment).
+ * stays on screen, even if a later refresh fails (such as when the signal drops for a moment):
+ * put a `<StaleNotice>` above it where acting on old data would do harm.
  */
 export function QueryState({
   query,
@@ -121,6 +122,16 @@ export function QueryState({
   if (query.data !== undefined) return children;
   if (query.error) return <LoadError error={query.error} onRetry={() => void query.refetch()} />;
   return <PageSpinner />;
+}
+
+/** Over data that is still shown although its last refresh failed. Goes away after a good one. */
+export function StaleNotice({ query }: { query: { isRefetchError: boolean } }) {
+  if (!query.isRefetchError) return null;
+  return (
+    <Notice tone="warning" icon={WifiOff}>
+      Couldn't refresh. This may be out of date.
+    </Notice>
+  );
 }
 
 /** The button under a list that has more pages. */

@@ -6,9 +6,10 @@ import type {
   StockAdjustBody,
   StockResult,
 } from "#shared";
-import { adminApi } from "@/lib/api.ts";
+import { adminApi, problemOf } from "@/lib/api.ts";
 import { usePagedQuery } from "@/lib/query.ts";
 import { adminKeys, saveTo, useRefresh } from "../queries.ts";
+import { isSaved } from "./form/form-values.ts";
 
 export const useAdminProducts = (filter: { q?: string; categoryId?: string }) =>
   usePagedQuery(adminKeys.products(filter), (page) =>
@@ -26,12 +27,20 @@ export function useSaveProduct(id: string | undefined) {
   const client = useQueryClient();
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: (input: ProductInput) => saveTo<AdminProduct>("/admin/products", id, input),
-    meta: { quiet: true },
-    onSuccess: (product) => {
-      client.setQueryData(adminKeys.product(product.id), product);
-      void refresh(adminKeys.allProducts);
+    mutationFn: async (input: ProductInput) => {
+      try {
+        return await saveTo<AdminProduct>("/admin/products", id, input);
+      } catch (error) {
+        if (!id || problemOf(error).code !== "CONFLICT") throw error;
+        // "It has changed": perhaps by this form, on a try whose answer got lost.
+        const now = await adminApi.get<AdminProduct>(`/admin/products/${id}`);
+        if (isSaved(input, now)) return now;
+        throw error;
+      }
     },
+    meta: { quiet: true },
+    onSuccess: (product) => client.setQueryData(adminKeys.product(product.id), product),
+    onSettled: () => void refresh(adminKeys.allProducts),
   });
 }
 
@@ -40,6 +49,7 @@ export function useAdjustStock(productId: string) {
   return useMutation({
     mutationFn: ({ variantId, ...body }: StockAdjustBody & { variantId: string }) =>
       adminApi.post<StockResult>(`/admin/products/${productId}/variants/${variantId}/stock`, body),
-    onSuccess: () => void refresh(adminKeys.product(productId), adminKeys.allProducts),
+    // After an error too: it may have worked although the answer got lost.
+    onSettled: () => void refresh(adminKeys.product(productId), adminKeys.allProducts),
   });
 }

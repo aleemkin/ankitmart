@@ -1,5 +1,6 @@
 import { Users } from "lucide-react";
 import { useDeferredValue, useState } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import type { Customer } from "#shared";
 import { ConfirmDialog } from "@/components/confirm-dialog.tsx";
@@ -44,7 +45,18 @@ export function CustomersPage() {
                     <a href={`tel:${c.phone}`} className="underline-offset-2 hover:underline">
                       {formatPhone(c.phone)}
                     </a>
-                    {` · ${plural(c.orderCount, "order")} · since ${formatDate(c.createdAt)}`}
+                    {" · "}
+                    {c.orderCount > 0 ? (
+                      <Link
+                        to={`/admin/orders?q=${c.phone.replace("+91", "")}`}
+                        className="underline underline-offset-2"
+                      >
+                        {plural(c.orderCount, "order")}
+                      </Link>
+                    ) : (
+                      plural(0, "order")
+                    )}
+                    {` · since ${formatDate(c.createdAt)}`}
                   </p>
                 </div>
                 <BlockButton customer={c} />
@@ -85,7 +97,7 @@ function BlockButton({ customer: { id, name, phone, isBlocked } }: { customer: C
         </Button>
       }
       title={`Block ${name || formatPhone(phone)}?`}
-      description="They're logged out at once and can't log in or order until you unblock them. Open orders stay, but they can't see, pay or cancel them. Deliver or cancel those yourself."
+      description="They're logged out at once and can't log in or order until you unblock them. Open orders stay, but they can't see, pay or cancel them. Deliver or cancel those yourself: tap their number of orders to see them."
       confirm="Block"
       onConfirm={async () => {
         await block.mutateAsync({ id, isBlocked: true });

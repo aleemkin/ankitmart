@@ -3,10 +3,12 @@ import type { Settings, UpdateSettingsBody } from "#shared";
 import { adminApi } from "@/lib/api.ts";
 import { adminKeys } from "../queries.ts";
 
-export const useAdminSettings = () =>
+/** `fresh` loads them again whenever the page opens, for the page where they're changed. */
+export const useAdminSettings = ({ fresh = false } = {}) =>
   useQuery({
     queryKey: adminKeys.settings,
     queryFn: () => adminApi.get<Settings>("/admin/settings"),
+    refetchOnMount: fresh ? "always" : true,
   });
 
 /** `quiet` is for the form, which shows errors next to its fields. */

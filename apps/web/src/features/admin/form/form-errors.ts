@@ -24,6 +24,14 @@ export function apiErrors(error: unknown): Errors {
   return errors;
 }
 
+/** The errors of a small form. `clear` takes a field's message away once that field is changed. */
+export function useErrors() {
+  const [errors, setErrors] = useState<Errors>({});
+  const clear = (...fields: string[]) =>
+    setErrors((now) => ({ ...now, ...Object.fromEntries(fields.map((field) => [field, ""])) }));
+  return { errors, setErrors, clear };
+}
+
 /**
  * For long forms, where the Save button is far below the fields: says that nothing was saved, and
  * brings the first marked field into view. Call it together with setting the errors. An error that

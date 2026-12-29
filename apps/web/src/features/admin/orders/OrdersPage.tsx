@@ -2,7 +2,7 @@ import { Inbox } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { useSearchParams } from "react-router";
 import { ORDER_STATUSES } from "#shared";
-import { EmptyState, QueryState, ShowMore } from "@/components/states.tsx";
+import { EmptyState, QueryState, ShowMore, StaleNotice } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { plural } from "@/lib/format.ts";
@@ -25,7 +25,9 @@ export function OrdersPage() {
   // Today's orders, unless another day was picked. A search looks through all days.
   const picked = params.get("date") ?? (search ? ALL_DAYS : istToday());
   const date = picked === ALL_DAYS ? undefined : picked;
-  const query = useAdminOrders({ status, date, q: search });
+  // Delivered orders go by the day they were delivered, which can be later than the day due.
+  const delivered = status === "delivered";
+  const query = useAdminOrders({ status, [delivered ? "deliveredOn" : "date"]: date, q: search });
 
   const set = (key: string, value: string | undefined) => {
     const next = new URLSearchParams(params);
@@ -40,7 +42,7 @@ export function OrdersPage() {
       <div className="grid gap-3">
         <SearchInput
           label="Search orders"
-          placeholder="Order number, name or phone"
+          placeholder="Order number, name, phone or UTR"
           maxLength={60}
           value={q}
           onChange={(text) => {
@@ -71,7 +73,7 @@ export function OrdersPage() {
           {date ? (
             <>
               <label htmlFor="order-date" className="font-semibold">
-                Delivery date
+                {delivered ? "Delivered on" : "Delivery date"}
               </label>
               <Input
                 id="order-date"
@@ -95,6 +97,7 @@ export function OrdersPage() {
         </div>
       </div>
 
+      <StaleNotice query={query} />
       <QueryState query={query}>
         {orders.length === 0 ? (
           <EmptyState
@@ -104,7 +107,9 @@ export function OrdersPage() {
               search
                 ? "No orders match"
                 : date === istToday()
-                  ? "No orders for today"
+                  ? delivered
+                    ? "No orders delivered today"
+                    : "No orders for today"
                   : "No orders here"
             }
           >
@@ -116,7 +121,7 @@ export function OrdersPage() {
           <ul className={cn("grid gap-3", query.isPlaceholderData && "opacity-50")}>
             {orders.map((order) => (
               <li key={order.id}>
-                <AdminOrderCard order={order} actions={false} />
+                <AdminOrderCard order={order} from="Orders" actions={false} />
               </li>
             ))}
           </ul>

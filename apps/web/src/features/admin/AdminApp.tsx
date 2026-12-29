@@ -8,6 +8,7 @@ import { OrderDetailPage } from "./orders/OrderDetailPage.tsx";
 import { OrdersPage } from "./orders/OrdersPage.tsx";
 import { RefundsPage } from "./orders/RefundsPage.tsx";
 import { TodayPage } from "./orders/TodayPage.tsx";
+import { UnsettledPage } from "./orders/UnsettledPage.tsx";
 import { PincodesPage } from "./pincodes/PincodesPage.tsx";
 import { ProductFormPage } from "./products/ProductFormPage.tsx";
 import { ProductsPage } from "./products/ProductsPage.tsx";
@@ -24,6 +25,7 @@ export function AdminApp() {
           <Route index element={<TodayPage />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="orders/:id" element={<OrderDetailPage />} />
+          <Route path="unsettled" element={<UnsettledPage />} />
           <Route path="refunds" element={<RefundsPage />} />
           <Route path="products" element={<ProductsPage />} />
           <Route path="products/new" element={<ProductFormPage />} />

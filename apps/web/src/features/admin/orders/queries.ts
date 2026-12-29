@@ -7,6 +7,7 @@ import type {
   CollectedVia,
   CollectPaymentBody,
   OrderStatus,
+  TodaysDeliveries,
 } from "#shared";
 import { adminApi } from "@/lib/api.ts";
 import { usePagedQuery } from "@/lib/query.ts";
@@ -15,13 +16,14 @@ import { adminKeys, useRefresh } from "../queries.ts";
 export const useTodaysDeliveries = () =>
   useQuery({
     queryKey: adminKeys.today,
-    queryFn: () => adminApi.get<AdminOrderList>("/admin/deliveries/today"),
+    queryFn: () => adminApi.get<TodaysDeliveries>("/admin/deliveries/today"),
     refetchInterval: 30_000,
   });
 
 export const useAdminOrders = (filter: {
   status?: OrderStatus | undefined;
   date?: string | undefined;
+  deliveredOn?: string | undefined;
   q?: string | undefined;
 }) =>
   usePagedQuery(
@@ -41,14 +43,29 @@ export const useRefunds = () =>
   useQuery({
     queryKey: adminKeys.refunds,
     queryFn: () => adminApi.get<AdminOrderList>("/admin/refunds"),
-    refetchInterval: 60_000,
+    refetchInterval: 30_000,
+  });
+
+/** Delivered orders whose UPI payment is still to check, or wasn't found and isn't paid yet. */
+export const useUnsettledPayments = () =>
+  useQuery({
+    queryKey: adminKeys.unsettled,
+    queryFn: () => adminApi.get<AdminOrderList>("/admin/payments/unsettled"),
+    refetchInterval: 30_000,
   });
 
 /** Every order action returns the updated order; the lists refresh around it. */
 function useOrderAction<T>(run: (vars: T) => Promise<AdminOrder>) {
   const client = useQueryClient();
   const refresh = useRefresh();
-  const lists = [["admin", "orders"], adminKeys.today, adminKeys.refunds];
+  const lists = [
+    ["admin", "orders"],
+    adminKeys.today,
+    adminKeys.refunds,
+    adminKeys.unsettled,
+    // A notice goes once its work is done.
+    adminKeys.notifications,
+  ];
   return useMutation({
     mutationFn: run,
     onSuccess: (order) => {

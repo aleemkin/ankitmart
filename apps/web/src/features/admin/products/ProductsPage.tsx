@@ -1,6 +1,6 @@
 import { PackagePlus } from "lucide-react";
 import { useDeferredValue, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { formatPaise } from "#shared";
 import { ProductImage } from "@/components/product-image.tsx";
 import { EmptyState, QueryState, ShowMore } from "@/components/states.tsx";
@@ -10,12 +10,16 @@ import { plural } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import { useAdminCategories } from "../categories/queries.ts";
 import { useAdminPincodes } from "../pincodes/queries.ts";
-import { AdminPage, LIST, SearchInput } from "../ui.tsx";
+import { AdminPage, LIST, SearchInput, useOpenedFrom } from "../ui.tsx";
 import { useAdminProducts } from "./queries.ts";
 
 export function ProductsPage() {
-  const [q, setQ] = useState("");
-  const [categoryId, setCategoryId] = useState("");
+  // The search and category live in the address, so Back returns to the same list.
+  const [params, setParams] = useSearchParams();
+  const openedFrom = useOpenedFrom("Products");
+  const categoryId = params.get("category") ?? "";
+  // The box keeps its own text: the address changes a moment later, which would lose fast typing.
+  const [q, setQ] = useState(params.get("q") ?? "");
   const search = useDeferredValue(q.trim());
   const query = useAdminProducts({
     ...(search && { q: search }),
@@ -31,13 +35,20 @@ export function ProductsPage() {
   const products = query.data?.items ?? [];
   const filtered = Boolean(search || categoryId);
 
+  const set = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  };
+
   return (
     <AdminPage
       title="Products"
       subtitle={query.data && plural(query.data.total, "product")}
       actions={
         <Button asChild>
-          <Link to="/admin/products/new">
+          <Link to="/admin/products/new" state={openedFrom}>
             <PackagePlus className="size-5" aria-hidden />
             Add product
           </Link>
@@ -48,13 +59,17 @@ export function ProductsPage() {
         <SearchInput
           label="Search products"
           placeholder="Search by name"
+          maxLength={60}
           value={q}
-          onChange={setQ}
+          onChange={(text) => {
+            setQ(text);
+            set("q", text);
+          }}
         />
         <select
           aria-label="Category"
           value={categoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
+          onChange={(e) => set("category", e.target.value)}
           className="h-11 rounded-lg border border-input bg-card px-3 focus-ring"
         >
           <option value="">All categories</option>
@@ -80,11 +95,14 @@ export function ProductsPage() {
         ) : (
           <ul className={LIST}>
             {products.map((product) => {
-              const lowStock = product.variants.some((v) => v.isActive && v.stock <= 3);
+              const lowStock = product.variants.some(
+                (v) => v.isActive && v.stock > 0 && v.stock <= 3,
+              );
               return (
                 <li key={product.id}>
                   <Link
                     to={`/admin/products/${product.id}`}
+                    state={openedFrom}
                     className="flex items-center gap-3 p-3 hover:bg-accent/50 focus-visible:bg-accent focus-visible:outline-none"
                   >
                     <ProductImage
@@ -119,7 +137,12 @@ export function ProductsPage() {
                           .filter((v) => v.isActive)
                           .map((v) => (
                             <span key={v.id} className="mr-3 inline-block">
-                              {v.label} {formatPaise(v.price)} · {v.stock} left
+                              {v.label} {formatPaise(v.price)} ·{" "}
+                              {product.isActive && v.stock === 0 ? (
+                                <span className="font-semibold text-destructive">Out of stock</span>
+                              ) : (
+                                `${v.stock} left`
+                              )}
                             </span>
                           ))}
                       </p>

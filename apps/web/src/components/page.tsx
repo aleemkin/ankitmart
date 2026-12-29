@@ -27,6 +27,9 @@ export function Page({
   );
 }
 
+/** The page's name in the browser's tabs and history. Pages without one are called "AnkitMart". */
+export const TabTitle = ({ name }: { name: string }) => <title>{`${name} – AnkitMart`}</title>;
+
 /** A page title, with a back button where it helps on phones. */
 export function PageHeader({
   title,
