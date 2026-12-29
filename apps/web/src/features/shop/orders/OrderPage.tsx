@@ -5,7 +5,7 @@ import { Bill, BillRow } from "@/components/bill.tsx";
 import { OrderTimeline } from "@/components/order-timeline.tsx";
 import { Page, PageHeader, Panel } from "@/components/page.tsx";
 import { ProductImage } from "@/components/product-image.tsx";
-import { EmptyState, Notice, QueryState } from "@/components/states.tsx";
+import { EmptyState, Notice, QueryState, StaleNotice } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { formatAddress, formatDateTime, formatDay, formatPhone } from "@/lib/format.ts";
 import { PAYMENT_METHOD_LABEL, paymentStatusText } from "@/lib/labels.ts";
@@ -13,9 +13,15 @@ import { istToday } from "@/lib/time.ts";
 import { CallShop } from "../CallShop.tsx";
 import { CancelOrder } from "./CancelOrder.tsx";
 import { PaymentNotice } from "./PaymentNotice.tsx";
-import { useOrder } from "./queries.ts";
+import { canSendUtr, useOrder } from "./queries.ts";
 import { StatusBadge } from "./StatusBadge.tsx";
 import { UpiPayment } from "./UpiPayment.tsx";
+
+/** Slots have no end time; this long after the start, most are over. */
+const SLOT_HOURS = 3;
+
+const isOverdue = ({ date, startTime }: { date: string; startTime: string }, now: Date) =>
+  now.getTime() - Date.parse(`${date}T${startTime}:00+05:30`) >= SLOT_HOURS * 60 * 60_000;
 
 export function OrderPage() {
   const { id = "" } = useParams();
@@ -43,12 +49,14 @@ export function OrderPage() {
   const order = query.data;
   const { address, delivery, payment } = order;
   const open = OPEN_STATUSES.includes(order.status);
-  const late = open && (delivery.slot?.date ?? istToday(new Date(order.createdAt))) < istToday();
+  // As of the last refresh, so that a page left open goes on counting.
+  const now = new Date(query.dataUpdatedAt);
+  const late = open && (delivery.slot?.date ?? istToday(new Date(order.createdAt))) < istToday(now);
+  const overdue = open && !late && delivery.slot && isOverdue(delivery.slot, now);
   const cancelledBy = order.statusHistory.find((change) => change.status === "cancelled")?.by;
   // These payment notices have their own call button, right where they ask to call.
   const callInNotice =
-    payment.status === "rejected" ||
-    (payment.method === "upi" && payment.status === "pending" && order.status === "cancelled");
+    payment.status === "rejected" || (payment.status === "collected" && payment.utr);
 
   return (
     <Page>
@@ -65,12 +73,11 @@ export function OrderPage() {
       />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="grid min-w-0 gap-4">
+          <StaleNotice query={query} />
           {justPlaced && order.status === "placed" && (
             <Notice tone="success" icon={PartyPopper}>
               <strong>Your order is placed.</strong>{" "}
-              {order.upiLink
-                ? "Please pay below, or the shop may cancel it."
-                : "We'll keep you posted here."}
+              {order.upiLink ? "Please pay below." : "We'll keep you posted here."}
             </Notice>
           )}
           {order.status === "cancelled" && (
@@ -79,7 +86,7 @@ export function OrderPage() {
               {order.cancelReason ? `: ${order.cancelReason}` : "."}
             </Notice>
           )}
-          {order.upiLink && <UpiPayment order={order} link={order.upiLink} />}
+          {canSendUtr(order) && <UpiPayment order={order} />}
           <PaymentNotice order={order} />
 
           <Panel title="Status">
@@ -129,6 +136,11 @@ export function OrderPage() {
                 This order is late. Please call the shop if you need to know when it's coming.
               </p>
             )}
+            {overdue && (
+              <p className="mt-1 text-sm">
+                Not here yet? Please call the shop to ask when it's coming.
+              </p>
+            )}
             <p className="mt-2 text-sm text-muted-foreground">
               {address.name} · {formatPhone(address.phone)}
               <br />
@@ -146,14 +158,7 @@ export function OrderPage() {
           </Panel>
 
           {!callInNotice && <CallShop />}
-          {order.canCancel && (
-            <div className="grid gap-2">
-              <CancelOrder order={order} />
-              <p className="text-center text-sm text-muted-foreground">
-                You can cancel until your order is packed.
-              </p>
-            </div>
-          )}
+          <CancelOrder order={order} />
           {open && !order.canCancel && (
             <p className="text-sm text-muted-foreground">
               Your order is packed, so it can't be cancelled here. Please call the shop if there's a

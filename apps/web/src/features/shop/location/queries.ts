@@ -22,7 +22,8 @@ export const useServedAreas = () =>
 
 /**
  * The shop may stop delivering to the area chosen earlier. While the customer is shopping, that
- * area is then forgotten, so the location picker opens again.
+ * area is then forgotten, so the location picker opens again. If the admin only renamed the area,
+ * the new name is saved.
  */
 export function useForgetClosedArea(shopping: boolean): void {
   const pincode = deliveryLocation.use()?.pincode;
@@ -36,7 +37,14 @@ export function useForgetClosedArea(shopping: boolean): void {
     gcTime: 0,
   });
   useEffect(() => {
-    if (!shopping || !pincode || area?.serviceable !== false) return;
+    if (!shopping || !pincode || !area) return;
+    if (area.serviceable) {
+      const saved = deliveryLocation.get();
+      if (saved?.pincode === pincode && area.area && area.area !== saved.area) {
+        deliveryLocation.set({ ...saved, area: area.area });
+      }
+      return;
+    }
     deliveryLocation.set(null);
     toast.info(`We're not delivering to ${pincode} right now. Please choose another location.`);
   }, [shopping, pincode, area]);

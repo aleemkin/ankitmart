@@ -1,13 +1,15 @@
-import { screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import { Link, Outlet } from "react-router";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import type { Product } from "#shared";
 import { cart } from "@/features/shop/cart/cart.ts";
 import { AddToCart } from "@/features/shop/catalog/AddToCart.tsx";
 import { CategoryPage } from "@/features/shop/catalog/CategoryPage.tsx";
 import { ProductPage } from "@/features/shop/catalog/ProductPage.tsx";
+import { SearchPage } from "@/features/shop/catalog/SearchPage.tsx";
 import { HomePage } from "@/features/shop/home/HomePage.tsx";
 import { deliveryLocation } from "@/features/shop/location/location.ts";
+import { queryClient } from "@/lib/query.ts";
 import { openPage, refusal, settings } from "../render.tsx";
 
 const category = (n: number, name: string, slug: string) => ({
@@ -63,6 +65,7 @@ test("another category never shows the last one's products under its own name", 
   await screen.findByText("Apples");
   await user.click(screen.getByText("Go to dairy"));
   expect(await screen.findByRole("heading", { name: "Dairy" })).toBeTruthy();
+  expect(document.title).toBe("Dairy – AnkitMart");
   expect(screen.queryByText("Apples")).toBeNull();
   expect(screen.queryByText("1 item")).toBeNull();
 });
@@ -111,4 +114,40 @@ test("+ stops at the stock and says why", async () => {
   await user.click(more);
   expect(await screen.findByText("Only 2 available")).toBeTruthy();
   await waitFor(() => expect(cart.items()[0]?.qty).toBe(2));
+});
+
+test("an area without any product yet says so on the home page", async () => {
+  let total = 0;
+  const api = {
+    "GET /categories": categories,
+    "GET /products": () => Response.json({ items: [], page: 1, hasMore: false, total }),
+    "GET /banners": { items: [] },
+    "GET /settings/public": settings,
+  };
+  openPage("/", [{ path: "/", Component: HomePage }], api);
+  expect(await screen.findByText("Nothing is sold in Fort yet")).toBeTruthy();
+  expect(screen.getByText(/adding products for pincode 400001/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Change location" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Call the shop/ })).toBeTruthy();
+
+  cleanup();
+  queryClient.clear();
+  total = 3;
+  openPage("/", [{ path: "/", Component: HomePage }], api);
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  expect(screen.queryByText("Nothing is sold in Fort yet")).toBeNull();
+});
+
+test("a link with a very long search is cut to what the API takes", async () => {
+  openPage(`/search?q=${"a".repeat(70)}`, [{ path: "/search", Component: SearchPage }], {
+    "GET /categories": categories,
+    "GET /products": { items: [], page: 1, hasMore: false, total: 0 },
+  });
+  await screen.findByText(/No products match/);
+  const asked = vi
+    .mocked(fetch)
+    .mock.calls.map(([request]) => new URL((request as Request).url).searchParams.get("q"))
+    .filter(Boolean);
+  expect(new Set(asked)).toEqual(new Set(["a".repeat(60)]));
+  expect(document.title).toBe(`Search: ${"a".repeat(60)} – AnkitMart`);
 });

@@ -1,6 +1,7 @@
 import { LayoutGrid, ShoppingBasket } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Link, useMatch } from "react-router";
+import { Picture } from "@/components/product-image.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { cn } from "@/lib/utils.ts";
 import { useCategories } from "../catalog/queries.ts";
@@ -63,17 +64,14 @@ function Bar({ slug }: { slug: string | undefined }) {
                 label={category.name}
                 current={category.slug === slug}
               >
-                {category.image ? (
-                  <img
-                    src={category.image.url}
-                    alt=""
-                    width={32}
-                    height={32}
-                    className="size-full object-contain"
-                  />
-                ) : (
-                  <ShoppingBasket className="size-5" aria-hidden />
-                )}
+                <Picture
+                  src={category.image?.url}
+                  alt=""
+                  width={32}
+                  height={32}
+                  className="size-full object-contain"
+                  fallback={<ShoppingBasket className="size-5" aria-hidden />}
+                />
               </BarItem>
             ))}
           </>

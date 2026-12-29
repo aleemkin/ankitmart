@@ -1,6 +1,7 @@
-import { Banknote, Smartphone } from "lucide-react";
+import { Banknote, Smartphone, TriangleAlert } from "lucide-react";
 import type { PaymentMethod, Settings } from "#shared";
 import { formatPaise } from "#shared";
+import { Notice } from "@/components/states.tsx";
 import { methodOffered } from "../../payment-methods.ts";
 import { Choice } from "./Step.tsx";
 
@@ -14,14 +15,23 @@ export const placeLabel = (method: PaymentMethod | undefined, total: number | un
 export function PaymentPicker({
   settings,
   value,
+  gone,
   onChange,
 }: {
   settings: Settings;
   value: PaymentMethod | undefined;
+  /** The one the customer picked, if it was switched off since: they have to choose again. */
+  gone: PaymentMethod | undefined;
   onChange: (method: PaymentMethod) => void;
 }) {
   return (
     <div className="grid gap-2" role="radiogroup" aria-label="Payment">
+      {gone && (
+        <Notice tone="warning" icon={TriangleAlert}>
+          {gone === "cod" ? "Pay on delivery" : "UPI payment"} isn't available any more. Please
+          choose how to pay.
+        </Notice>
+      )}
       {methodOffered("upi", settings) && (
         <Choice
           name="payment"

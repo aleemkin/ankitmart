@@ -2,6 +2,8 @@ import { fireEvent, screen } from "@testing-library/react";
 import type { ConfirmationResult } from "firebase/auth";
 import { expect, test, vi } from "vitest";
 import { LoginPage } from "@/features/shop/auth/LoginPage.tsx";
+import { RequireLogin } from "@/features/shop/auth/RequireLogin.tsx";
+import { useMe } from "@/features/shop/queries.ts";
 import { confirmOtp, sendOtp } from "@/lib/firebase.ts";
 import { customerSession } from "@/lib/session.ts";
 import { openPage, refusal, settings } from "../render.tsx";
@@ -96,4 +98,48 @@ test.each([
   const input = screen.getByLabelText<HTMLInputElement>("Mobile number");
   fireEvent.change(input, { target: { value: pasted } });
   expect(input.value).toBe(kept);
+});
+
+test("after a wrong code the next one can be typed at once", async () => {
+  const { user } = openPage("/login", [{ path: "/login", Component: LoginPage }], {});
+  await user.type(screen.getByLabelText("Mobile number"), "9876543210");
+  await user.click(screen.getByRole("button", { name: "Send code" }));
+  const code = await screen.findByLabelText<HTMLInputElement>("6-digit code");
+  await user.type(code, "123456");
+  expect(await screen.findByText(WRONG)).toBeTruthy();
+  expect(document.activeElement).toBe(code);
+  await user.keyboard("65");
+  expect(code.value).toBe("65");
+});
+
+const ENDED = "You've been logged out. Please log in again.";
+const askToLogIn = () => {
+  customerSession.signIn({ accessToken: "old", expiresAt: "2030-01-01T00:00:00.000Z" });
+  openPage(
+    "/account",
+    [
+      { path: "/login", Component: LoginPage },
+      { Component: RequireLogin, children: [{ path: "/account", element: <AskMe /> }] },
+    ],
+    {
+      "GET /me": () => refusal(401, "UNAUTHORIZED", "Please log in again"),
+      "POST /auth/refresh": () => refusal(401, "UNAUTHORIZED", "Please log in again"),
+    },
+  );
+};
+const AskMe = () => {
+  useMe();
+  return null;
+};
+
+test("someone whose login ended by itself is told why they're asked to log in", async () => {
+  askToLogIn();
+  expect(await screen.findByText(ENDED)).toBeTruthy();
+});
+
+test("a visitor, or someone who logged out, isn't told that", async () => {
+  customerSession.clear();
+  openPage("/login", [{ path: "/login", Component: LoginPage }], {});
+  expect(await screen.findByLabelText("Mobile number")).toBeTruthy();
+  expect(screen.queryByText(ENDED)).toBeNull();
 });

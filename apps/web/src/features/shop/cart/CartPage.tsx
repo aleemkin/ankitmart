@@ -1,4 +1,5 @@
 import { MapPin, ShoppingCart, TriangleAlert } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { formatPaise } from "#shared";
 import { Page, PageHeader } from "@/components/page.tsx";
@@ -6,13 +7,14 @@ import { EmptyState, LoadError, Notice } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { plural } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
+import { UnansweredOrder } from "../checkout/UnansweredOrder.tsx";
 import { CategoryGrid } from "../home/CategoryGrid.tsx";
 import { deliveryLocation, locationPrompt } from "../location/location.ts";
 import { useLoggedIn } from "../queries.ts";
 import { BillCard } from "./BillCard.tsx";
 import { CartRow } from "./CartRow.tsx";
 import { useCartTotals } from "./cart.ts";
-import { blockerText, useCartQuote } from "./cart-quote.ts";
+import { blockerText, lineProblem, nothingToOrder, useCartQuote } from "./cart-quote.ts";
 
 export function CartPage() {
   const location = deliveryLocation.use();
@@ -23,6 +25,7 @@ export function CartPage() {
   if (items.length === 0) {
     return (
       <Page>
+        <UnansweredOrder />
         <EmptyState
           pageTitle
           icon={ShoppingCart}
@@ -47,11 +50,44 @@ export function CartPage() {
   }
 
   const data = quote.data;
-  const canOrder = Boolean(data?.canOrder) && !quote.isPlaceholderData;
+  // The prices shown are for the cart before the last change.
+  const updating = quote.isPlaceholderData;
+  const canOrder = Boolean(data?.canOrder) && !updating;
+  const lineOf = (variantId: string) => data?.lines.find((line) => line.variantId === variantId);
+  const problems = items.filter((item) => {
+    const line = lineOf(item.variantId);
+    return line && lineProblem(line, item.qty);
+  });
+  const blockers = (location && data ? data.blockers : []).filter(
+    (blocker) => blocker !== "items_need_attention" || problems.length > 0,
+  );
+
+  // Why Checkout is off, for the button: the notices are at the top of what may be a long cart.
+  const [first] = blockers;
+  let reason: ReactNode = null;
+  if (first === "items_need_attention") {
+    const show = () =>
+      document.getElementById(rowId(problems[0]?.variantId))?.scrollIntoView({ block: "center" });
+    reason = (
+      <>
+        {plural(problems.length, "item")} can't be ordered.{" "}
+        <button
+          type="button"
+          onClick={show}
+          className="-my-3 rounded px-2 py-3 font-bold text-add underline focus-ring"
+        >
+          Show
+        </button>
+      </>
+    );
+  } else if (first && data && location) reason = blockerText(first, data, location.pincode);
+  else if (!canOrder && quote.isError) reason = quote.error.message;
+  const why = reason && <p className="mb-2 text-sm font-medium">{reason}</p>;
 
   return (
     <Page className="pb-28 md:pb-6">
       <PageHeader title="Cart" back="/" subtitle={plural(count, "item")} />
+      <UnansweredOrder className="mb-4" />
       <div className="grid gap-6 md:grid-cols-[1fr_22rem] md:items-start">
         <div className="grid gap-3">
           {!location && (
@@ -66,7 +102,7 @@ export function CartPage() {
           )}
           {data &&
             location &&
-            data.blockers.map((blocker) => (
+            blockers.map((blocker) => (
               <Notice key={blocker} tone="warning" icon={TriangleAlert}>
                 {blockerText(blocker, data, location.pincode)}
               </Notice>
@@ -75,10 +111,10 @@ export function CartPage() {
 
           <ul className="divide-y overflow-hidden rounded-xl border bg-card">
             {items.map((item) => (
-              <li key={item.variantId}>
+              <li key={item.variantId} id={rowId(item.variantId)}>
                 <CartRow
                   item={item}
-                  line={data?.lines.find((line) => line.variantId === item.variantId)}
+                  line={lineOf(item.variantId)}
                   pincode={location?.pincode ?? ""}
                 />
               </li>
@@ -87,8 +123,9 @@ export function CartPage() {
         </div>
 
         <aside className="grid gap-3 md:sticky md:top-20">
-          <BillCard quote={data} />
+          <BillCard quote={data} updating={updating} />
           <div className="hidden md:block">
+            {why}
             <CheckoutButton canOrder={canOrder} loggedIn={loggedIn} />
           </div>
         </aside>
@@ -96,10 +133,13 @@ export function CartPage() {
 
       {/* Phones: the total and Checkout stay in reach at the bottom of the screen. */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
+        <div role="status">{why}</div>
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-xs text-muted-foreground">Total</p>
-            <p className="tabular text-lg font-bold">{data ? formatPaise(data.total) : "…"}</p>
+            <p className="tabular text-lg font-bold">
+              {!data || updating ? "…" : nothingToOrder(data) ? "–" : formatPaise(data.total)}
+            </p>
           </div>
           <CheckoutButton canOrder={canOrder} loggedIn={loggedIn} className="flex-1" />
         </div>
@@ -107,6 +147,8 @@ export function CartPage() {
     </Page>
   );
 }
+
+const rowId = (variantId: string | undefined) => `cart-${variantId}`;
 
 function CheckoutButton({
   canOrder,

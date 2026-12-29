@@ -20,7 +20,8 @@ import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { formatAddress, formatPhone } from "@/lib/format.ts";
-import { useLogout, useMe } from "../queries.ts";
+import { useLogout } from "../auth/queries.ts";
+import { useMe } from "../queries.ts";
 import { useAddresses, useDeleteAddress, useUpdateName } from "./queries.ts";
 
 export function AccountPage() {
@@ -165,6 +166,20 @@ function NameRow({ name }: { name: string }) {
       <Button type="submit" disabled={update.isPending}>
         Save
       </Button>
+      {name && (
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={update.isPending}
+          onClick={() => {
+            setValue(name);
+            setError(undefined);
+            setEditing(false);
+          }}
+        >
+          Cancel
+        </Button>
+      )}
     </form>
   );
 }

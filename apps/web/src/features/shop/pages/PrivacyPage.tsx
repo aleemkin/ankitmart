@@ -34,9 +34,10 @@ export function PrivacyPage() {
           <p>
             Only to take, deliver and support your orders. We don't sell your data, show ads, or
             share it with anyone except the services that run the shop: Google Firebase sends the
-            login code and app notifications, and collects the app's crash reports. Cloudflare
-            carries the traffic between you and us, and OpenStreetMap provides the map, so it sees
-            which area of the map you open.
+            login code and app notifications, and collects the app's crash reports. On the website,
+            Google also checks that a person, not a bot, is asking for the code. Cloudflare carries
+            the traffic between you and us, and OpenStreetMap provides the map, so it sees which
+            area of the map you open.
           </p>
         </section>
         <section className="grid gap-2">
@@ -50,11 +51,16 @@ export function PrivacyPage() {
         <section className="grid gap-2">
           <h2>Deleting your account</h2>
           <p>
-            You can delete your account in the app or at ankitmart.in/account/delete once every
+            You can delete your account in the app or at {location.host}/account/delete once every
             order is delivered or cancelled, and no payment check or refund is waiting. We then
             delete your name, phone number, addresses and login straight away. Past orders stay for
             the shop's accounts and tax records, without your name, phone number, address or any
-            reason you gave for cancelling. The pincode and any UTR stay with the order.
+            reason you gave for cancelling. The pincode, any UTR and the shop's own notes about the
+            order stay with it.
+          </p>
+          <p>
+            If your account is blocked, contact the shop first. We'll unblock it so that you can
+            delete it.
           </p>
         </section>
         <section className="grid gap-2">

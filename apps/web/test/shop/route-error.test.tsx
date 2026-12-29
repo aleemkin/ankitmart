@@ -20,17 +20,21 @@ function crash(message: string) {
 
 const MISSING = "Failed to fetch dynamically imported module: http://x/Page.js";
 
-test("a page that can't download without internet isn't called an update", async () => {
+test("a page that can't download without internet says so", async () => {
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
   crash(MISSING);
   expect(await screen.findByText("No internet connection")).toBeTruthy();
-  expect(screen.queryByText("AnkitMart was updated")).toBeNull();
 });
 
-test("with internet, the same failure means the site was updated", async () => {
-  crash(MISSING);
-  expect(await screen.findByText("AnkitMart was updated")).toBeTruthy();
-});
+test.each([MISSING, "Unable to preload CSS for /assets/Page.css"])(
+  "with internet, it names no reason that may be untrue: %s",
+  async (message) => {
+    crash(message);
+    expect(await screen.findByText("This page didn't load")).toBeTruthy();
+    expect(screen.getByText("Check your internet, then reload the page.")).toBeTruthy();
+    expect(screen.queryByText(/updated/)).toBeNull();
+  },
+);
 
 test("a page that crashes offers a way back to the shop", async () => {
   crash("x is undefined");

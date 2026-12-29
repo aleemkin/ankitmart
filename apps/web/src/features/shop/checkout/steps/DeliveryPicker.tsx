@@ -70,7 +70,7 @@ export function DeliveryPicker({
                       name="delivery"
                       className="sr-only"
                       checked={checked}
-                      onChange={() => onChange({ type: "slot", slotId: slot.id, date: day.date })}
+                      onChange={() => onChange(slotChoice(slot, day.date))}
                     />
                     {slot.label}
                   </label>
@@ -84,17 +84,27 @@ export function DeliveryPicker({
   );
 }
 
+/** With the label they see: the order is refused if the admin has changed the slot's time since. */
+const slotChoice = (slot: { id: string; label: string }, date: string): DeliveryChoice => ({
+  type: "slot",
+  slotId: slot.id,
+  date,
+  slotLabel: slot.label,
+});
+
 export function isStillOffered(choice: DeliveryChoice, options: DeliveryOptions): boolean {
   if (choice.type === "express") return options.express.enabled;
   return options.days.some(
-    (d) => d.date === choice.date && d.slots.some((s) => s.id === choice.slotId),
+    (d) =>
+      d.date === choice.date &&
+      d.slots.some((s) => s.id === choice.slotId && s.label === choice.slotLabel),
   );
 }
 
 export function firstChoice(options: DeliveryOptions): DeliveryChoice | undefined {
   for (const day of options.days) {
     const slot = day.slots[0];
-    if (slot) return { type: "slot", slotId: slot.id, date: day.date };
+    if (slot) return slotChoice(slot, day.date);
   }
   return options.express.enabled ? { type: "express" } : undefined;
 }

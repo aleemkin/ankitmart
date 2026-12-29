@@ -1,8 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AccountDeletionStatus, Address, AddressInput, AddressList, Me } from "#shared";
-import { api } from "@/lib/api.ts";
+import { api, problemOf } from "@/lib/api.ts";
 import { customerSession } from "@/lib/session.ts";
+import { forgetChoices } from "../checkout/choices.ts";
+import { forgetUnansweredOrder } from "../checkout/submit-order.ts";
 import { keys, useLoggedIn } from "../queries.ts";
+import { forgetAddressDraft } from "./address-draft.ts";
 
 export function useUpdateName() {
   const client = useQueryClient();
@@ -34,7 +37,11 @@ export function useSaveAddress(id?: string) {
 export function useDeleteAddress() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api.delete(`/addresses/${id}`),
+    mutationFn: (id: string) =>
+      api.delete(`/addresses/${id}`).catch((error) => {
+        // Already deleted, such as on another device: that's what the customer wants.
+        if (problemOf(error).status !== 404) throw error;
+      }),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.addresses }),
   });
 }
@@ -54,6 +61,9 @@ export function useDeleteAccount() {
   return useMutation({
     mutationFn: () => api.delete("/me"),
     onSuccess: () => {
+      forgetChoices();
+      forgetUnansweredOrder();
+      forgetAddressDraft();
       customerSession.clear();
       client.clear();
     },

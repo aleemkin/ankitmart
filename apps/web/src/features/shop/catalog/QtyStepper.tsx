@@ -3,11 +3,15 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils.ts";
 import { cart, MAX_QTY } from "../cart/cart.ts";
 
-const SIZE = {
-  /** On product cards. */
+type StepperSize = "sm" | "cart" | "md" | "lg";
+
+const SIZE: Record<StepperSize, Record<"box" | "button" | "icon", string> & { number?: string }> = {
+  /** On product cards. Each button takes half of it, and an unseen strip makes it 44px high. */
   sm: {
-    box: "h-8 w-[66px] rounded-[6px] bg-add text-[0.8125rem] text-white",
-    button: "w-[1.375rem]",
+    box: "relative h-8 w-[66px] rounded-[6px] bg-add text-[0.8125rem] text-white",
+    button:
+      "relative w-1/2 before:absolute before:inset-x-0 before:-inset-y-1.5 first:justify-start first:pl-1 last:justify-end last:pr-1",
+    number: "pointer-events-none absolute inset-x-0 text-center",
     icon: "size-3.5",
   },
   /** On cart lines. */
@@ -28,7 +32,6 @@ const SIZE = {
     icon: "size-4",
   },
 };
-type StepperSize = keyof typeof SIZE;
 
 /** − 2 +, for something in the cart. Going below 1 takes it out. */
 export function QtyStepper({
@@ -46,7 +49,7 @@ export function QtyStepper({
   size: StepperSize;
   className?: string | undefined;
 }) {
-  const { box, button, icon } = SIZE[size];
+  const { box, button, icon, number } = SIZE[size];
   const step = cn(
     "flex h-full shrink-0 items-center justify-center transition-colors hover:bg-black/10 focus-visible:ring-[3px] focus-visible:ring-white/60 focus-visible:outline-none aria-disabled:opacity-40",
     button,
@@ -70,7 +73,7 @@ export function QtyStepper({
       >
         <Minus className={icon} aria-hidden />
       </button>
-      <span className="tabular font-bold" aria-live="polite">
+      <span className={cn("tabular font-bold", number)} aria-live="polite">
         {qty}
         <span className="sr-only"> {name} in cart</span>
       </span>

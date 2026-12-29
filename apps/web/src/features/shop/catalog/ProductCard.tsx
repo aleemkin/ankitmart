@@ -1,13 +1,14 @@
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import type { Product } from "#shared";
+import type { Product, Variant } from "#shared";
 import { formatPaise } from "#shared";
 import { ProductImage } from "@/components/product-image.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { discountPercent } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import { AddToCart } from "./AddToCart.tsx";
+import { firstSize } from "./first-size.ts";
 
 /**
  * One product, laid out like Blinkit's cards: the photo on white, the name in two lines, the
@@ -16,10 +17,10 @@ import { AddToCart } from "./AddToCart.tsx";
  * together because the percent comes from those two prices.
  */
 export function ProductCard({ product }: { product: Product }) {
-  const [variantId, setVariantId] = useState(
-    () => (product.variants.find((v) => v.stock > 0) ?? product.variants[0])?.id,
-  );
-  const variant = product.variants.find((v) => v.id === variantId) ?? product.variants[0];
+  const [variantId, setVariantId] = useState(() => firstSize(product.variants)?.id);
+  const variant = product.variants.find((v) => v.id === variantId) ?? firstSize(product.variants);
+  // The product page then starts with the size shown here.
+  const link = { to: `/p/${product.slug}`, state: { variantId: variant?.id } };
   const image = product.images[0];
   const off = variant ? discountPercent(variant.price, variant.mrp) : 0;
 
@@ -27,7 +28,7 @@ export function ProductCard({ product }: { product: Product }) {
     <article className="relative flex h-full w-full flex-col justify-between gap-0.5 rounded-[8px] border-[0.5px] border-hairline bg-white pb-2 shadow-[0_2px_12px_rgba(0,0,0,0.12)]">
       {off > 0 && <OfferTag percent={off} />}
       <Link
-        to={`/p/${product.slug}`}
+        {...link}
         className="block overflow-hidden rounded-t-[8px] p-1.5"
         tabIndex={-1}
         aria-hidden
@@ -42,7 +43,7 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="mb-1 flex min-h-14 flex-col">
           <h3 className="mb-1 line-clamp-2 font-sans text-[0.8125rem] leading-4 font-bold tracking-normal text-ink">
             <Link
-              to={`/p/${product.slug}`}
+              {...link}
               className="rounded-sm hover:underline focus-visible:underline focus-ring"
             >
               {product.name}
@@ -62,7 +63,10 @@ export function ProductCard({ product }: { product: Product }) {
               )}
             </p>
           )}
-          <AddToCart product={product} variant={variant} size="sm" />
+          {/* Above the size picker, whose tall unseen part may reach this row. */}
+          <div className="relative z-[1] shrink-0">
+            <AddToCart product={product} variant={variant} size="sm" />
+          </div>
         </div>
       </div>
     </article>
@@ -115,24 +119,29 @@ function VariantPicker({
       <p className="line-clamp-1 text-xs font-medium text-ink-3">{product.variants[0]?.label}</p>
     );
   }
+  const text = (v: Variant) => `${v.label}${v.stock === 0 ? " (out of stock)" : ""}`;
+  const shown = product.variants.find((v) => v.id === value);
   return (
     <div className="relative w-fit max-w-full min-w-0">
+      {/* Unseen, and 44px high so that a finger finds it. The small box below is what shows. */}
       <select
         aria-label={`Size of ${product.name}`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={cn(
-          "h-5 max-w-full cursor-pointer appearance-none truncate rounded-[4px] border border-hairline bg-white py-0 pr-5 pl-1.5 text-xs font-medium text-ink-3 transition-colors hover:border-add",
-          "focus-visible:border-ring focus-ring",
-        )}
+        className="peer absolute inset-x-0 -top-1 h-11 w-full cursor-pointer text-base opacity-0"
       >
         {product.variants.map((v) => (
           <option key={v.id} value={v.id}>
-            {v.label}
-            {v.stock === 0 ? " (out of stock)" : ""}
+            {text(v)}
           </option>
         ))}
       </select>
+      <span
+        aria-hidden
+        className="block h-5 truncate rounded-[4px] border border-hairline bg-white pr-5 pl-1.5 text-xs leading-[1.125rem] font-medium text-ink-3 transition-colors peer-hover:border-add peer-focus-visible:border-ring peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50"
+      >
+        {shown && text(shown)}
+      </span>
       <ChevronDown
         className="pointer-events-none absolute top-1/2 right-1 size-3 -translate-y-1/2 text-ink-3"
         aria-hidden

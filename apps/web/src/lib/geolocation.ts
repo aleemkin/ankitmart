@@ -1,11 +1,15 @@
 import type { LatLng } from "#shared";
 
+/** `accuracy`: how far off it can be, in metres. */
+export type Position = LatLng & { accuracy: number };
+
 /** Where the phone is now. Fails with a message that can be shown as is. */
-export function currentPosition(options: PositionOptions): Promise<LatLng> {
+export function currentPosition(options: PositionOptions): Promise<Position> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) return reject(new Error("This browser can't share your location."));
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude }),
+      ({ coords }) =>
+        resolve({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy }),
       (error) =>
         reject(
           new Error(

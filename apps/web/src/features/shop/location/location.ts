@@ -5,6 +5,8 @@ import { storedValue } from "@/lib/stored.ts";
 interface DeliveryLocation {
   pincode: string;
   area: string;
+  /** The saved address the customer tapped to choose it. Checkout then starts with that one. */
+  addressId?: string;
 }
 
 const isLocation = (value: unknown): value is DeliveryLocation | null =>
@@ -12,13 +14,21 @@ const isLocation = (value: unknown): value is DeliveryLocation | null =>
   (typeof value === "object" &&
     typeof (value as DeliveryLocation).pincode === "string" &&
     /^[1-9]\d{5}$/.test((value as DeliveryLocation).pincode) &&
-    typeof (value as DeliveryLocation).area === "string");
+    typeof (value as DeliveryLocation).area === "string" &&
+    ["string", "undefined"].includes(typeof (value as DeliveryLocation).addressId));
 
 export const deliveryLocation = storedValue<DeliveryLocation | null>(
   "am_location",
   null,
   isLocation,
 );
+
+/** Keeps the area, but no longer the address it was chosen with. */
+export const forgetTappedAddress = () => {
+  const location = deliveryLocation.get();
+  if (!location?.addressId) return;
+  deliveryLocation.set({ pincode: location.pincode, area: location.area });
+};
 
 // ── The "Set your location" dialog, which any button can open ───────────────────────────────
 

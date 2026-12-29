@@ -7,6 +7,7 @@ import { ProductCard, ProductCardSkeleton } from "../catalog/ProductCard.tsx";
 import { useCategories, useProducts } from "../catalog/queries.ts";
 import { HeroCarousel } from "./BannerCarousel.tsx";
 import { CategoryGrid } from "./CategoryGrid.tsx";
+import { NothingSold } from "./NothingSold.tsx";
 import { ShopTicker } from "./ShopTicker.tsx";
 
 /** Home: the banners, the shop's terms scrolling by, categories, then a row of products per category. */
@@ -23,6 +24,7 @@ export function HomePage() {
         </h2>
         <CategoryGrid />
       </section>
+      <NothingSold />
       {categories.data?.items.map((category) => (
         <CategoryRow key={category.id} category={category} />
       ))}

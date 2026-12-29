@@ -43,3 +43,11 @@ export function useProduct(slug: string) {
     ...refreshOnReturn,
   });
 }
+
+/** The same product in any area, to tell "not sold here" from "gone". */
+export const useProductAnywhere = (slug: string, enabled: boolean) =>
+  useQuery({
+    queryKey: keys.product(slug),
+    queryFn: () => api.get<Product>(`/products/${slug}`),
+    enabled,
+  });

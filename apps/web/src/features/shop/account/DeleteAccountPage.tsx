@@ -1,17 +1,20 @@
 import { Trash2 } from "lucide-react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog.tsx";
 import { Page, PageHeader } from "@/components/page.tsx";
 import { LoadError, Notice, PageSpinner, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { OFFLINE } from "@/lib/api.ts";
+import { OFFLINE, problemOf } from "@/lib/api.ts";
 import { customerSession } from "@/lib/session.ts";
 import { useSessionStatus } from "@/lib/session-hooks.ts";
+import { endLogin } from "../auth/queries.ts";
+import { CallShop } from "../CallShop.tsx";
 import { useDeleteAccount, useDeletionStatus } from "./queries.ts";
 
 /**
- * ankitmart.in/account/delete: deleting an account from the website. It is also the deletion
+ * /account/delete: deleting an account from the website. It is also the deletion
  * link in the Play Store listing, so it works for visitors who aren't logged in yet.
  */
 export function DeleteAccountPage() {
@@ -25,8 +28,8 @@ export function DeleteAccountPage() {
           <li>Your name, phone number, saved addresses and login are deleted straight away.</li>
           <li>
             Your past orders stay in the shop's records for accounts and tax, without your name,
-            phone number, address or any reason you gave for cancelling. The pincode and any UTR
-            stay with the order.
+            phone number, address or any reason you gave for cancelling. The pincode, any UTR and
+            the shop's own notes about the order stay with it.
           </li>
           <li>You can sign up again later with the same number, as a new customer.</li>
         </ul>
@@ -38,6 +41,11 @@ export function DeleteAccountPage() {
           </Link>{" "}
           for details.
         </p>
+        <p>
+          If your account is blocked, contact the shop first. We'll unblock it so that you can
+          delete it.
+        </p>
+        <CallShop className="w-fit" />
       </section>
       {status === "checking" && <PageSpinner />}
       {status === "unreachable" && (
@@ -57,6 +65,23 @@ function DeleteNow() {
   const deletion = useDeletionStatus();
   const remove = useDeleteAccount();
   const navigate = useNavigate();
+  // A try got no answer, so the account may be gone already.
+  const [unsure, setUnsure] = useState(false);
+
+  const deleteAccount = async () => {
+    if (unsure) {
+      await deletion.refetch();
+      // Refused as logged out: the account is gone, and its login with it.
+      if (customerSession.status === "out") return endLogin();
+    }
+    try {
+      await remove.mutateAsync();
+    } catch (error) {
+      const { status } = problemOf(error);
+      if (status === 0 || status >= 500) setUnsure(true);
+      throw error;
+    }
+  };
 
   if (!deletion.data) return <QueryState query={deletion} />;
   if (!deletion.data.allowed) {
@@ -79,11 +104,15 @@ function DeleteNow() {
         </Button>
       }
       title="Delete your account for good?"
-      description="This can't be undone."
+      description={
+        unsure
+          ? "We couldn't confirm it. Your account may already be deleted. Tap Delete account again to check."
+          : "This can't be undone."
+      }
       keep="Keep my account"
       confirm="Delete account"
       onConfirm={async () => {
-        await remove.mutateAsync();
+        await deleteAccount();
         toast.success("Your account was deleted");
         navigate("/", { replace: true });
       }}

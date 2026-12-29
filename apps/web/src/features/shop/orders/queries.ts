@@ -1,24 +1,35 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { OPEN_STATUSES, type Order, type OrderPage, type PlaceOrderBody } from "#shared";
-import { api } from "@/lib/api.ts";
+import { api, problemOf } from "@/lib/api.ts";
 import { usePagedQuery } from "@/lib/query.ts";
 import { keys, refreshOnReturn } from "../queries.ts";
-
-export const useOrders = () =>
-  usePagedQuery(keys.orders, (page) => api.get<OrderPage>("/orders", { page }), refreshOnReturn);
 
 /** The shop still has something to do: deliver it, check the payment, or send the refund. */
 const isWaiting = ({ status, payment }: Order) =>
   OPEN_STATUSES.includes(status) ||
   payment.status === "submitted" ||
   payment.refund?.status === "pending";
+const CHECK_EVERY = 30_000;
+
+export const useOrders = () =>
+  usePagedQuery(keys.orders, (page) => api.get<OrderPage>("/orders", { page }), {
+    ...refreshOnReturn,
+    refetchInterval: (orders) => orders.some(isWaiting) && CHECK_EVERY,
+  });
 
 export function useOrder(id: string) {
   return useQuery({
     queryKey: keys.order(id),
     queryFn: () => api.get<Order>(`/orders/${id}`),
-    refetchInterval: ({ state }) => (state.data && isWaiting(state.data) ? 30_000 : false),
+    refetchInterval: ({ state }) => (state.data && isWaiting(state.data) ? CHECK_EVERY : false),
   });
+}
+
+/** The order as it is after a change. */
+function saveOrder(client: QueryClient, order: Order) {
+  client.setQueryData(keys.order(order.id), order);
+  void client.invalidateQueries({ queryKey: keys.orders, exact: true });
 }
 
 /** Every change to an order returns it as it is now. */
@@ -27,10 +38,7 @@ function useOrderUpdate<T>(run: (vars: T) => Promise<Order>, quiet = false) {
   return useMutation({
     mutationFn: run,
     meta: { quiet },
-    onSuccess: (order) => {
-      client.setQueryData(keys.order(order.id), order);
-      void client.invalidateQueries({ queryKey: keys.orders, exact: true });
-    },
+    onSuccess: (order) => saveOrder(client, order),
     // Refused, often because the order changed meanwhile: show it as it is now.
     onError: () => void client.invalidateQueries({ queryKey: keys.orders }),
   });
@@ -44,5 +52,28 @@ export const useCancelOrder = (id: string) =>
     api.post<Order>(`/orders/${id}/cancel`, reason ? { reason } : {}),
   );
 
-export const useSubmitPayment = (id: string) =>
-  useOrderUpdate((utr: string) => api.post<Order>(`/orders/${id}/payment`, { utr }), true);
+/** The UTR is sent once, also after the order was cancelled: the payment is then sent back. */
+export const canSendUtr = ({ payment }: Order) =>
+  payment.method === "upi" && payment.status === "pending";
+
+/** The form shows why a UTR was refused; if it's gone by then, a message does. */
+export function useSubmitPayment(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (utr: string) => api.post<Order>(`/orders/${id}/payment`, { utr }),
+    meta: { quiet: true },
+    onSuccess: (order) => {
+      saveOrder(client, order);
+      toast.success("Thank you! We'll check your payment shortly.");
+    },
+    onError: async (error) => {
+      const { status, message } = problemOf(error);
+      const reloaded = client.invalidateQueries({ queryKey: keys.orders });
+      if (status === 409) await reloaded; // it may have been paid at the door meanwhile
+      const shown = client.getQueryCache().find<Order>({ queryKey: keys.order(id) });
+      if (!shown?.isActive() || !shown.state.data || !canSendUtr(shown.state.data)) {
+        toast.error(message);
+      }
+    },
+  });
+}

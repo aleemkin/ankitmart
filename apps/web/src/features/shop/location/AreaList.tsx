@@ -6,8 +6,17 @@ import { CallShop } from "../CallShop.tsx";
 import type { useServedAreas } from "./queries.ts";
 import { LIST, ResultRow } from "./ResultRow.tsx";
 
+/** How many areas show before "View more". */
+const FIRST = 6;
+
+/** What's wrong with digits that aren't a pincode. */
+export const pincodeMistake = (digits: string) =>
+  digits.length < 6
+    ? "Type all 6 digits of your pincode."
+    : "Check the pincode: it has 6 digits and doesn't start with 0.";
+
 /**
- * The areas the shop delivers to. Before anything is typed it shows one, and "View more" shows
+ * The areas the shop delivers to. Before anything is typed it shows a few, and "View more" shows
  * the rest; a search shows every match. A pincode that isn't among them gets a button to check it.
  */
 export function AreaList({
@@ -40,19 +49,19 @@ export function AreaList({
           {query && matches.length > 0 && "Matching areas we deliver to"}
           {!query && "Areas we deliver to"}
         </p>
-        {!query && matches.length > 1 && (
+        {!query && matches.length > FIRST && (
           <button
             type="button"
             onClick={() => setAll(!all)}
             aria-expanded={all}
             className="rounded-sm text-xs font-semibold text-add hover:underline focus-ring"
           >
-            {all ? "Show less" : `View ${matches.length - 1} more`}
+            {all ? "Show less" : `View ${matches.length - FIRST} more`}
           </button>
         )}
       </div>
       <ul className={cn(LIST, "max-h-64 overflow-y-auto")}>
-        {(all || query ? matches : matches.slice(0, 1)).map((area) => (
+        {(all || query ? matches : matches.slice(0, FIRST)).map((area) => (
           <li key={area.code}>
             <ResultRow
               icon={MapPin}
@@ -84,11 +93,13 @@ export function AreaList({
         )}
         {unlisted && !canCheck && (
           <li className="px-3 py-3 text-sm text-ink-2">
-            {areas.data
-              ? "No area by that name. Try your 6-digit pincode."
-              : areas.isPending
-                ? "Loading areas…"
-                : "Couldn't load our areas. Type your 6-digit pincode instead."}
+            {/^\d+$/.test(query)
+              ? pincodeMistake(query)
+              : areas.data
+                ? "No area by that name. Try your 6-digit pincode."
+                : areas.isPending
+                  ? "Loading areas…"
+                  : "Couldn't load our areas. Type your 6-digit pincode instead."}
           </li>
         )}
       </ul>

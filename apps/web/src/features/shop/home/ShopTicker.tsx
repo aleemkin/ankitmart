@@ -1,6 +1,7 @@
 import { CalendarClock, MapPinned, ShoppingBag, Truck, Wallet, Zap } from "lucide-react";
 import { formatPaise } from "#shared";
 import { deliveryFeeText } from "@/lib/format.ts";
+import { useSlotsOn } from "../cart/queries.ts";
 import { payBy } from "../payment-methods.ts";
 import { useSettings } from "../queries.ts";
 
@@ -11,6 +12,7 @@ import { useSettings } from "../queries.ts";
  */
 export function ShopTicker() {
   const settings = useSettings();
+  const slotsOn = useSlotsOn();
   const s = settings.data;
   if (!s) return <div className="h-12" />;
   const pay = payBy(s);
@@ -22,7 +24,7 @@ export function ShopTicker() {
         s.expressFee > 0 ? `Express delivery +${formatPaise(s.expressFee)}` : "Express delivery",
     },
     pay && { icon: Wallet, text: `Pay by ${pay}` },
-    { icon: CalendarClock, text: "Pick your delivery slot" },
+    slotsOn && { icon: CalendarClock, text: "Pick your delivery slot" },
     { icon: MapPinned, text: "See each step of your order" },
     s.minOrderValue > 0 && {
       icon: ShoppingBag,

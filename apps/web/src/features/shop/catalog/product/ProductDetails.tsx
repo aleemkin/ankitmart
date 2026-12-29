@@ -1,14 +1,27 @@
-import { CalendarClock, PackageCheck, Wallet } from "lucide-react";
+import { CalendarClock, PackageCheck, Wallet, Zap } from "lucide-react";
 
 /** What every order gets, under the Add button: each an icon in a soft circle over a short line. */
-export function TrustMarkers({ pay }: { pay: string }) {
+export function TrustMarkers({
+  pay,
+  slots,
+  express,
+}: {
+  pay: string;
+  /** Which ways of delivery are on. */
+  slots: boolean;
+  express: boolean;
+}) {
   const items = [
-    { icon: CalendarClock, text: "Choose a delivery time" },
+    ...(slots
+      ? [{ icon: CalendarClock, text: "Choose a delivery time" }]
+      : express
+        ? [{ icon: Zap, text: "Express delivery" }]
+        : []),
     { icon: Wallet, text: pay ? `Pay by ${pay}` : "Pay your way" },
     { icon: PackageCheck, text: "See each step of your order" },
   ];
   return (
-    <ul className="grid grid-cols-3 gap-2 border-y border-hairline py-3">
+    <ul className="grid auto-cols-fr grid-flow-col gap-2 border-y border-hairline py-3">
       {items.map((item) => (
         <li key={item.text} className="flex flex-col items-center gap-1.5 text-center">
           <span className="flex size-10 items-center justify-center rounded-full bg-add-soft text-add">

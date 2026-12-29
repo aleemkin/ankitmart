@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { type ApiProblem, problemOf } from "./api.ts";
+import { customerSession } from "./session.ts";
 
 declare module "@tanstack/react-query" {
   interface Register {
@@ -36,6 +37,15 @@ export const queryClient = new QueryClient({
   }),
 });
 
+/** What only the customer may see, by the first part of its key (features/shop/queries.ts). */
+const PRIVATE = ["me", "addresses", "orders", "order-by-key", "deletion"];
+
+// However a login ends, also in another tab: the next person at this browser must not see it.
+customerSession.subscribe(() => {
+  if (customerSession.status !== "out") return;
+  queryClient.removeQueries({ predicate: (query) => PRIVATE.includes(String(query.queryKey[0])) });
+});
+
 interface PageOf<T> {
   items: T[];
   page: number;
@@ -50,8 +60,14 @@ interface PageOf<T> {
 export function usePagedQuery<T>(
   queryKey: QueryKey,
   load: (page: number) => Promise<PageOf<T>>,
-  options: { enabled?: boolean; refetchInterval?: number; refetchOnWindowFocus?: "always" } = {},
+  options: {
+    enabled?: boolean;
+    /** Or a function of the items loaded so far. */
+    refetchInterval?: number | ((items: T[]) => number | false);
+    refetchOnWindowFocus?: "always";
+  } = {},
 ) {
+  const { refetchInterval: every = false, ...others } = options;
   return useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam }) => load(pageParam),
@@ -62,6 +78,10 @@ export function usePagedQuery<T>(
       total: pages[0]?.total ?? 0,
     }),
     placeholderData: keepPreviousData,
-    ...options,
+    refetchInterval: ({ state }) =>
+      typeof every === "function"
+        ? every(state.data?.pages.flatMap((page) => page.items) ?? [])
+        : every,
+    ...others,
   });
 }

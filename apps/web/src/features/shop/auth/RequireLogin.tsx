@@ -3,6 +3,12 @@ import { LoadError, PageSpinner } from "@/components/states.tsx";
 import { OFFLINE } from "@/lib/api.ts";
 import { customerSession } from "@/lib/session.ts";
 import { useSessionStatus } from "@/lib/session-hooks.ts";
+import { forgetChoices } from "../checkout/choices.ts";
+
+// Also when the login ends in another tab. Here, because checkout is one of these pages.
+customerSession.subscribe(() => {
+  if (customerSession.status === "out") forgetChoices();
+});
 
 /** Pages for logged-in customers. Others are sent to log in, and come back here after. */
 export function RequireLogin() {

@@ -1,10 +1,11 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { AccountPage } from "@/features/shop/account/AccountPage.tsx";
-import { AddressFormPage } from "@/features/shop/account/AddressFormPage.tsx";
+import { DeleteAccountPage } from "@/features/shop/account/DeleteAccountPage.tsx";
 import { RequireLogin } from "@/features/shop/auth/RequireLogin.tsx";
-import { deliveryLocation } from "@/features/shop/location/location.ts";
+import { keys } from "@/features/shop/queries.ts";
 import { OFFLINE } from "@/lib/api.ts";
+import { queryClient } from "@/lib/query.ts";
 import { customerSession } from "@/lib/session.ts";
 import { openPage, order, refusal } from "../render.tsx";
 
@@ -74,112 +75,112 @@ test("offline, saving fails at once and says why, instead of being sent later", 
   }
 });
 
-test("a landmark can be removed from a saved address", async () => {
-  customerSession.signIn({ accessToken: "token", expiresAt: "2030-01-01T00:00:00.000Z" });
-  const id = "6b2a29014ea82c0bfb3e31b4";
-  const address = {
-    ...order.address,
-    id,
-    label: "Home",
-    landmark: "Near the temple",
-    location: { lat: 18.94, lng: 72.82 },
-    isDefault: true,
-  };
-  const { user, sent } = openPage(
-    `/account/addresses/${id}`,
-    [
-      { path: "/account", element: <h1>Account</h1> },
-      { path: "/account/addresses/:id", Component: AddressFormPage },
-    ],
-    {
-      "GET /me": { id: "6b2a29014ea82c0bfb3e31b3", name, phone },
-      "GET /addresses": { items: [address] },
-      "GET /pincodes/check/400001": { code: "400001", serviceable: true },
-      [`PATCH /addresses/${id}`]: address,
-    },
-  );
-  await user.clear(await screen.findByLabelText(/Landmark/));
-  await user.click(screen.getByRole("button", { name: "Save address" }));
-  await waitFor(() => expect(sent).toHaveLength(1));
-  expect(JSON.parse(sent[0]?.body ?? "")).toMatchObject({ landmark: "" });
+test("the name can be left as it is after tapping Edit", async () => {
+  const { user, sent } = openAccount({});
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
+  await user.type(screen.getByLabelText("Your name"), " changed");
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.getByText(name)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  expect(screen.getByLabelText<HTMLInputElement>("Your name").value).toBe(name);
+  expect(sent).toEqual([]);
 });
 
-/** The form for a first address, with the delivery location already chosen. */
-function openNewAddress(
-  saved: unknown = { ...order.address, id: "6b2a29014ea82c0bfb3e31b4", label: "Home" },
-) {
+// ── What one customer leaves behind ──────────────────────────────────────────────────────────
+
+const PRIVATE = [
+  keys.me,
+  keys.addresses,
+  keys.orders,
+  keys.order(order.id),
+  keys.deletion,
+  ["order-by-key", "a key", 1],
+];
+const fillCache = () => {
+  for (const key of PRIVATE) queryClient.setQueryData(key, "Asha's");
+  queryClient.setQueryData(keys.settings, "the shop's");
+};
+const kept = () => PRIVATE.filter((key) => queryClient.getQueryData(key) !== undefined);
+const signIn = () =>
   customerSession.signIn({ accessToken: "token", expiresAt: "2030-01-01T00:00:00.000Z" });
-  deliveryLocation.set({ pincode: "400001", area: "Fort" });
-  return openPage(
-    "/account/addresses/new",
+
+test.each([
+  ["Log out", () => customerSession.clear()],
+  [
+    "a login that expired",
+    async () => {
+      vi.stubGlobal("fetch", async () => refusal(401, "UNAUTHORIZED", "Please log in again"));
+      await customerSession.refresh();
+    },
+  ],
+  [
+    "a logout in another tab",
+    () => window.dispatchEvent(new StorageEvent("storage", { key: "am_logged_in" })),
+  ],
+  ["somebody else's login on top", signIn],
+])("after %s nothing of the customer stays on the page", async (_, end) => {
+  signIn();
+  fillCache();
+  expect(kept()).toEqual(PRIVATE);
+  await end();
+  expect(kept()).toEqual([]);
+  expect(queryClient.getQueryData(keys.settings)).toBe("the shop's");
+});
+
+test("logging out forgets the unanswered order and what was typed in the address form", async () => {
+  const { user } = openAccount({});
+  const left = { key: "a key", userId: "6b2a29014ea82c0bfb3e31b3", sentAt: Date.now() };
+  localStorage.setItem("am_unanswered_order", JSON.stringify(left));
+  window.dispatchEvent(new StorageEvent("storage", { key: "am_unanswered_order" }));
+  sessionStorage.setItem("am_address_draft", JSON.stringify({ userId: left.userId }));
+  await user.click(await screen.findByRole("button", { name: "Log out" }));
+  await screen.findByText("You're logged out");
+  expect(localStorage.getItem("am_unanswered_order")).toBe("null");
+  expect(sessionStorage.getItem("am_address_draft")).toBeNull();
+});
+
+// ── Deleting the account ─────────────────────────────────────────────────────────────────────
+
+/** The API deletes the account at the first request, but its answer gets lost. */
+function openDelete({ deleted }: { deleted: boolean }) {
+  signIn();
+  let tries = 0;
+  const gone = () => refusal(401, "UNAUTHORIZED", "Please log in again");
+  const page = openPage(
+    "/account/delete",
     [
-      { path: "/account", element: <h1>Account</h1> },
-      { path: "/account/addresses/new", Component: AddressFormPage },
+      { path: "/", element: <h1>Home</h1> },
+      { path: "/account/delete", Component: DeleteAccountPage },
     ],
     {
-      "GET /me": { id: "6b2a29014ea82c0bfb3e31b3", name, phone },
-      "GET /addresses": { items: [] },
-      "GET /pincodes": {
-        items: [{ code: "400001", area: "Fort", pin: { lat: 18.9322, lng: 72.8347 } }],
+      "GET /me/deletion": () =>
+        tries > 0 && deleted ? gone() : Response.json({ allowed: true, reason: null }),
+      "POST /auth/refresh": gone,
+      "DELETE /me": () => {
+        if (++tries === 1) throw new TypeError("Failed to fetch");
+        return Response.json({ ok: true });
       },
-      "GET /pincodes/check/400001": { code: "400001", serviceable: true },
-      "GET /pincodes/check/400005": { code: "400005", serviceable: true },
-      "POST /addresses": saved,
     },
   );
+  const tapDelete = () => page.user.click(screen.getByRole("button", { name: "Delete account" }));
+  return { ...page, tapDelete };
 }
 
-test("zooming the map doesn't place the pin; moving it does, from the chosen area", async () => {
-  const { user, sent } = openNewAddress();
-  await user.type(await screen.findByLabelText(/House/), "12 Marine Drive");
-  const zoomIn = await screen.findByRole("button", { name: "Zoom in" });
-  const map = zoomIn.closest(".leaflet-container") as HTMLElement;
-  await user.click(zoomIn);
-  // The map reports where it is once the zoom animation is over.
-  await waitFor(() => expect(map.querySelector(".leaflet-zoom-anim")).toBeTruthy());
-  await waitFor(() => expect(map.querySelector(".leaflet-zoom-anim")).toBeNull());
-  await user.click(screen.getByRole("button", { name: "Save address" }));
-  expect(await screen.findByText(/Move the map so the pin is on your door/)).toBeTruthy();
-  expect(sent).toEqual([]);
-
-  fireEvent.focus(map);
-  fireEvent.keyDown(map, { key: "ArrowRight", keyCode: 39 });
-  await waitFor(() => expect(screen.queryByText(/Move the map so/)).toBeNull());
-  await user.click(screen.getByRole("button", { name: "Save address" }));
-  await waitFor(() => expect(sent).toHaveLength(1));
-  const { location } = JSON.parse(sent[0]?.body ?? "");
-  expect(location.lat).toBeCloseTo(18.9322, 3);
-  expect(location.lng).toBeCloseTo(72.8347, 2);
-});
-
-test("a pin far from the pincode is explained under the map, until the pincode changes", async () => {
-  const message = "The pin is 21 km from Fort (400001). Move the map to your door.";
-  const { user } = openNewAddress(() =>
-    Response.json(
-      {
-        error: { code: "VALIDATION_FAILED", message, issues: [{ path: "location", message }] },
-      },
-      { status: 400 },
-    ),
-  );
-  await user.type(await screen.findByLabelText(/House/), "12 Marine Drive");
-  const zoomIn = await screen.findByRole("button", { name: "Zoom in" });
-  const map = zoomIn.closest(".leaflet-container") as HTMLElement;
-  fireEvent.focus(map);
-  fireEvent.keyDown(map, { key: "ArrowRight", keyCode: 39 });
-  await user.click(screen.getByRole("button", { name: "Save address" }));
-  expect((await screen.findByRole("alert")).textContent).toBe(message);
-  expect(screen.queryByRole("heading", { name: "Account" })).toBeNull();
-
-  await user.type(screen.getByLabelText("Pincode"), "{Backspace}5");
-  await waitFor(() => expect(screen.queryByText(message)).toBeNull());
-});
-
-test("an address can be named 'Home 2'", async () => {
-  const { user } = openNewAddress();
-  await user.click(await screen.findByRole("button", { name: "Other" }));
-  await user.type(screen.getByLabelText("Name for this address"), "Home 2");
-  expect(screen.getByLabelText<HTMLInputElement>("Name for this address").value).toBe("Home 2");
-  expect(screen.getByRole("button", { name: "Other" }).getAttribute("aria-pressed")).toBe("true");
-  expect(screen.getByRole("button", { name: "Home" }).getAttribute("aria-pressed")).toBe("false");
-});
+test.each([
+  ["had worked", true, 1],
+  ["hadn't arrived", false, 2],
+])(
+  "when the answer to a deletion that %s is lost, a second tap finishes it",
+  async (_, deleted, deletions) => {
+    const { user, sent, tapDelete } = openDelete({ deleted });
+    await user.click(await screen.findByRole("button", { name: "Delete my account" }));
+    await tapDelete();
+    expect(await screen.findByText(/Your account may already be deleted/)).toBeTruthy();
+    await tapDelete();
+    expect(await screen.findByText("Your account was deleted")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeTruthy();
+    expect(customerSession.status).toBe("out");
+    expect(customerSession.endedByItself).toBe(false);
+    expect(sent.filter((s) => s.request === "DELETE /me")).toHaveLength(deletions);
+  },
+);

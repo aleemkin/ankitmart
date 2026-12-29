@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MapPinPlus } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Label } from "@/components/ui/label.tsx";
-import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { problemOf } from "@/lib/api.ts";
 import { env } from "@/lib/env.ts";
 import { safeNext } from "../auth/next.ts";
@@ -21,9 +20,9 @@ import { deliveryLocation } from "../location/location.ts";
 import { checkPincode, useServedAreas } from "../location/queries.ts";
 import { useMe } from "../queries.ts";
 import { AddressLabel, type FormIn, type FormOut } from "./AddressLabel.tsx";
+import { addressDraft, forgetAddressDraft, useKeepDraft } from "./address-draft.ts";
+import { DoorMap } from "./DoorMap.tsx";
 import { useAddresses, useSaveAddress } from "./queries.ts";
-
-const AddressMap = lazy(() => import("@/components/address-map.tsx"));
 
 export function AddressFormPage() {
   const { id } = useParams();
@@ -68,16 +67,25 @@ export function AddressFormPage() {
         location: area?.pin ?? env.mapCenter,
         isDefault: addresses.data.items.length === 0,
       };
-  return <AddressForm id={id} defaults={defaults} />;
+  return <AddressForm id={id} userId={me.data?.id} defaults={defaults} />;
 }
 
-function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormIn }) {
+interface FormProps {
+  id: string | undefined;
+  userId: string | undefined;
+  defaults: FormIn;
+}
+
+function AddressForm({ id, userId, defaults }: FormProps) {
   const isNew = !id;
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const save = useSaveAddress(id);
+  const [draft] = useState(() => addressDraft(userId, id));
   // A new address needs the pin placed on purpose, not left where the map opened.
-  const [pinPlaced, setPinPlaced] = useState(!isNew);
+  const [pinPlaced, setPinPlaced] = useState(draft?.pinPlaced ?? !isNew);
+  // A first address is the default anyway. Kept, because `defaults` changes while saving.
+  const [isFirst] = useState(defaults.isDefault);
   const [pinError, setPinError] = useState<string>();
   const mapBlock = useRef<HTMLDivElement>(null);
   // An error about the pin is under the map, which is often off screen from the Save button.
@@ -86,10 +94,17 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
 
   const form = useForm<FormIn, unknown, FormOut>({
     resolver: zodResolver(AddressInput),
-    defaultValues: defaults,
+    defaultValues: draft?.values ?? defaults,
   });
   const { register, handleSubmit, watch, control, setError, clearErrors, formState } = form;
-  const errors = formState.errors;
+  const { errors, isDirty } = formState;
+
+  useKeepDraft(() =>
+    userId && (isDirty || draft)
+      ? { userId, ...(id && { addressId: id }), values: form.getValues(), pinPlaced }
+      : undefined,
+  );
+
   const pinMistake = pinError ?? errors.location?.message;
   const pincode = watch("pincode");
   useEffect(() => {
@@ -101,7 +116,9 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
         (r) =>
           current &&
           !r.serviceable &&
-          setPincodeNote(`We don't deliver to ${pincode} yet. You can still save this address.`),
+          setPincodeNote(
+            `We're not delivering to ${pincode} right now. You can still save this address.`,
+          ),
       )
       .catch(() => {});
     return () => {
@@ -118,6 +135,7 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
     // An empty landmark is sent too: left out, the API would keep the old one.
     save.mutate(values, {
       onSuccess: (address) => {
+        forgetAddressDraft();
         toast.success(isNew ? "Address saved" : "Address updated");
         navigate(safeNext(params.get("next"), "/account"), {
           replace: true,
@@ -139,29 +157,31 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
       <form onSubmit={(e) => void onSubmit(e)} className="grid gap-5" noValidate>
         <div ref={mapBlock} className="grid gap-2">
           <Label className="text-sm font-semibold">Pin your door on the map</Label>
-          <Suspense fallback={<Skeleton className="h-64 rounded-xl md:h-80" />}>
-            <Controller
-              control={control}
-              name="location"
-              render={({ field }) => (
-                <AddressMap
-                  value={field.value as LatLng}
-                  onChange={(position) => {
-                    field.onChange(position);
-                    setPinPlaced(true);
-                    setPinError(undefined);
-                  }}
-                />
-              )}
-            />
-          </Suspense>
+          <Controller
+            control={control}
+            name="location"
+            render={({ field }) => (
+              <DoorMap
+                value={field.value as LatLng}
+                onChange={(position) => {
+                  field.onChange(position);
+                  setPinPlaced(true);
+                  setPinError(undefined);
+                }}
+                door={{
+                  unlock: isNew ? "Set the pin on the map" : "Move the pin",
+                  onRough: () => setPinPlaced(false),
+                }}
+              />
+            )}
+          />
           {pinMistake ? (
             <p role="alert" className="text-sm font-medium text-destructive">
               {pinMistake}
             </p>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Move the map until the pin is on your door, so we find you quickly.
+              Tap the button on the map, then move the map until the pin is on your door.
             </p>
           )}
         </div>
@@ -204,8 +224,7 @@ function AddressForm({ id, defaults }: { id: string | undefined; defaults: FormI
 
         <AddressLabel form={form} />
 
-        {/* A first address is the default anyway. Not `defaults`: that changes while saving. */}
-        {!formState.defaultValues?.isDefault && (
+        {!isFirst && (
           <Controller
             control={control}
             name="isDefault"

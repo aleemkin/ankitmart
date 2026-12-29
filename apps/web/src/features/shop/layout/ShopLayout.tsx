@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Outlet, ScrollRestoration, useLocation } from "react-router";
 import { cn } from "@/lib/utils.ts";
 import { useCartTotals } from "../cart/cart.ts";
+import { useOpeningPriceCheck } from "../cart/cart-quote.ts";
 import { LocationDialog } from "../location/LocationDialog.tsx";
 import { deliveryLocation } from "../location/location.ts";
 import { useForgetClosedArea } from "../location/queries.ts";
@@ -20,9 +21,12 @@ export function ShopLayout() {
   const location = deliveryLocation.use();
   const shopping = needsLocation(pathname);
   useForgetClosedArea(shopping);
+  useOpeningPriceCheck();
+  const onProduct = pathname.startsWith("/p/");
+  const onOrders = pathname === "/orders" || pathname.startsWith("/orders/");
   // Only while shopping: on forms, orders and the account page it would cover what's there.
-  // Product pages have their own floating Add card in that spot instead.
-  const showCartBar = count > 0 && isShoppingPage(pathname) && !pathname.startsWith("/p/");
+  // Product pages show it themselves, in turn with their floating Add card.
+  const showCartBar = count > 0 && isShoppingPage(pathname) && !onProduct;
   const footerOnPhones = !isCheckoutPage(pathname);
 
   // Screen readers: say the new page was opened, and start reading from its content.
@@ -44,8 +48,9 @@ export function ShopLayout() {
         <div className="bg-warning text-warning-foreground">
           <p className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 text-sm font-medium">
             <Store className="size-4 shrink-0" aria-hidden />
-            The shop is closed right now, so we can't take orders, even for tomorrow. You can still
-            browse and fill your cart.
+            {onOrders
+              ? "The shop is closed for new orders right now. Orders you've already placed go on as planned."
+              : "The shop is closed right now, so we can't take orders, even for tomorrow. You can still browse and fill your cart."}
           </p>
         </div>
       )}
@@ -60,7 +65,17 @@ export function ShopLayout() {
         <Outlet />
       </main>
       {/* On phones the cart and checkout bars would cover it; those pages link it elsewhere. */}
-      <Footer hideOnPhones={!footerOnPhones} roomForCartBar={showCartBar} />
+      <Footer
+        hideOnPhones={!footerOnPhones}
+        className={cn(
+          showCartBar && "max-md:pb-[calc(5rem+env(safe-area-inset-bottom))]",
+          // Room for the floating Add card, with or without its line for the cart.
+          onProduct &&
+            (count > 0
+              ? "max-md:pb-[calc(9.5rem+env(safe-area-inset-bottom))]"
+              : "max-md:pb-[calc(6rem+env(safe-area-inset-bottom))]"),
+        )}
+      />
       {showCartBar && <CartBar />}
       <LocationDialog required={!location && shopping} />
       <ScrollRestoration />

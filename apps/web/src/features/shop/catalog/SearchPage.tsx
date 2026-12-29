@@ -1,6 +1,6 @@
 import { Search } from "lucide-react";
 import { useSearchParams } from "react-router";
-import { Page } from "@/components/page.tsx";
+import { Page, TabTitle } from "@/components/page.tsx";
 import { EmptyState } from "@/components/states.tsx";
 import { CategoryGrid } from "../home/CategoryGrid.tsx";
 import { SearchBox } from "../layout/SearchBox.tsx";
@@ -9,13 +9,15 @@ import { useProducts } from "./queries.ts";
 
 export function SearchPage() {
   const [params] = useSearchParams();
-  const q = (params.get("q") ?? "").trim();
+  // The API takes up to 60 letters, like the search box; a link can hold more.
+  const q = (params.get("q") ?? "").trim().slice(0, 60);
   // The same query the results list makes (shared, not repeated); nothing to ask without a word.
   const results = useProducts({ q }, Boolean(q));
   const noResults = Boolean(q) && !results.isPlaceholderData && results.data?.total === 0;
 
   return (
     <Page className="grid grid-cols-1 gap-4">
+      {q && <TabTitle name={`Search: ${q}`} />}
       <SearchBox className="md:hidden" autoFocus={!q} />
       <h1 className="text-xl font-semibold">{q ? `Results for “${q}”` : "Search"}</h1>
       {q ? (

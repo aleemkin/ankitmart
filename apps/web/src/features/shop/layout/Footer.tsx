@@ -17,10 +17,11 @@ import { useSettings } from "../queries.ts";
  */
 export function Footer({
   hideOnPhones,
-  roomForCartBar,
+  className,
 }: {
   hideOnPhones: boolean;
-  roomForCartBar: boolean;
+  /** Room at the bottom for what floats over it on phones. */
+  className?: string;
 }) {
   const categories = useCategories().data?.items ?? [];
   const settings = useSettings().data;
@@ -31,7 +32,7 @@ export function Footer({
       className={cn(
         "mt-8 pb-[env(safe-area-inset-bottom)] md:mt-12 md:border-t md:bg-card",
         hideOnPhones && "max-md:hidden",
-        roomForCartBar && "max-md:pb-[calc(5rem+env(safe-area-inset-bottom))]",
+        className,
       )}
     >
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-4 pt-10 pb-8 max-md:hidden lg:grid-cols-[1.4fr_1.6fr_1fr_1fr] lg:gap-10">

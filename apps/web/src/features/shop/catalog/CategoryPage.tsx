@@ -1,6 +1,6 @@
 import { PackageSearch } from "lucide-react";
 import { Link, useParams } from "react-router";
-import { Page } from "@/components/page.tsx";
+import { Page, TabTitle } from "@/components/page.tsx";
 import { EmptyState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { plural } from "@/lib/format.ts";
@@ -36,6 +36,7 @@ export function CategoryPage() {
 
   return (
     <Page className="grid grid-cols-1 gap-6 pt-4">
+      {category && <TabTitle name={category.name} />}
       <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
         <ol className="flex items-center gap-2">
           <li>

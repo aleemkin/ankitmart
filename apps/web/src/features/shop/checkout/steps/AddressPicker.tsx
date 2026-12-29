@@ -1,7 +1,7 @@
-import { Home, MapPinPlus } from "lucide-react";
+import { Home, MapPinPlus, TriangleAlert } from "lucide-react";
 import { Link } from "react-router";
 import type { Address } from "#shared";
-import { EmptyState } from "@/components/states.tsx";
+import { EmptyState, Notice } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { formatAddress, formatPhone } from "@/lib/format.ts";
 import { useServedAreas } from "../../location/queries.ts";
@@ -10,10 +10,13 @@ import { Choice } from "./Step.tsx";
 export function AddressPicker({
   addresses,
   value,
+  gone,
   onChange,
 }: {
   addresses: Address[];
   value: string | undefined;
+  /** The chosen address was deleted, such as on another device, so they have to choose again. */
+  gone: boolean;
   onChange: (id: string) => void;
 }) {
   // Undefined until the list has loaded. Such an address can still be chosen: the API decides.
@@ -42,6 +45,11 @@ export function AddressPicker({
   }
   return (
     <div className="grid gap-2" role="radiogroup" aria-label="Delivery address">
+      {gone && (
+        <Notice tone="warning" icon={TriangleAlert}>
+          The address you chose was deleted. Please choose another one.
+        </Notice>
+      )}
       {addresses.map((a) => (
         <Choice
           key={a.id}
@@ -57,7 +65,7 @@ export function AddressPicker({
               {formatAddress(a)}
               {served && !served.some((area) => area.code === a.pincode) && (
                 <span className="block font-semibold text-destructive">
-                  We don't deliver here yet
+                  We're not delivering here right now
                 </span>
               )}
             </>

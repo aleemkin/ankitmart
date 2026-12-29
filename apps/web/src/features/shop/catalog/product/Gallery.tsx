@@ -1,24 +1,32 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { type PointerEvent, type ReactNode, type RefObject, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import type { Product } from "#shared";
 import { ProductImage } from "@/components/product-image.tsx";
 import { cn } from "@/lib/utils.ts";
 import { OfferTag } from "../ProductCard.tsx";
 import { PhotoViewer } from "./PhotoViewer.tsx";
+import { type Zoom, ZoomCard, ZoomImage } from "./ZoomImage.tsx";
 
 /**
  * The photos: a strip to swipe on phones, with thumbnails down the side on wide screens and small
  * arrows to step through them. With a mouse on a wide screen, a lens follows the cursor and a zoom
  * card beside the photo shows that spot magnified. On touch screens, tapping a photo opens it full
- * screen to pinch and zoom.
+ * screen to pinch and zoom. That adds a step to the browser's history, so Back closes the photo.
  */
 export function Gallery({ product, off }: { product: Product; off: number }) {
   const scroller = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [zoom, setZoom] = useState<Zoom | null>(null);
-  const [viewing, setViewing] = useState<number | null>(null);
   const images = product.images;
+  const navigate = useNavigate();
+  const location = useLocation();
+  const photo = (location.state as { photo?: number } | null)?.photo;
+  const viewing = photo !== undefined && images[photo] ? photo : null;
+  const view = (i: number) =>
+    // Without preventScrollReset the page behind the photo would jump to its top.
+    navigate(location, { state: { ...location.state, photo: i }, preventScrollReset: true });
   const go = (i: number) => {
     const el = scroller.current;
     if (!el) return;
@@ -43,7 +51,7 @@ export function Gallery({ product, off }: { product: Product; off: number }) {
                 i === index ? "border-2 border-ink" : "border border-hairline",
               )}
             >
-              <img src={img.sm} alt="" className="size-full object-contain" />
+              <ProductImage src={img.sm} alt="" className="size-full" />
             </button>
           ))}
         </div>
@@ -68,7 +76,7 @@ export function Gallery({ product, off }: { product: Product; off: number }) {
                   eager={i === 0}
                   frame={frame}
                   onZoom={setZoom}
-                  onOpen={() => setViewing(i)}
+                  onOpen={() => void view(i)}
                 />
               </div>
             ))
@@ -114,7 +122,7 @@ export function Gallery({ product, off }: { product: Product; off: number }) {
         )}
       </div>
       {zoom && <ZoomCard zoom={zoom} />}
-      <PhotoViewer product={product} start={viewing} onClose={() => setViewing(null)} />
+      <PhotoViewer product={product} start={viewing} onClose={() => void navigate(-1)} />
     </div>
   );
 }
@@ -140,114 +148,5 @@ function GalleryArrow({
     >
       {children}
     </button>
-  );
-}
-
-/** How far the zoom card magnifies: 2.5× of the shown photo is about the photo's own 960px. */
-const ZOOM = 2.5;
-
-/** What the zoom card shows: a photo, the lens centre on it, and the sizes to draw it at. */
-type Zoom = {
-  src: string;
-  /** The lens centre, in pixels on the shown photo. */
-  x: number;
-  y: number;
-  /** The shown photo's size. */
-  w: number;
-  h: number;
-  /** The card's size: the same as the photo frame. */
-  cardW: number;
-  cardH: number;
-};
-
-/**
- * A product photo that, with a mouse on a wide screen, shows a lens over the spot the zoom card
- * magnifies. The lens is the card's size divided by the zoom, and stays inside the photo. On touch
- * screens a tap opens the full-screen viewer instead; swiping the strip still works.
- */
-function ZoomImage({
-  src,
-  alt,
-  eager,
-  frame,
-  onZoom,
-  onOpen,
-}: {
-  src: string;
-  alt: string;
-  eager: boolean;
-  frame: RefObject<HTMLDivElement | null>;
-  onZoom: (zoom: Zoom | null) => void;
-  onOpen: () => void;
-}) {
-  const [lens, setLens] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-
-  const follow = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== "mouse" || !window.matchMedia("(min-width: 1024px)").matches) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    const card = frame.current?.getBoundingClientRect();
-    if (!card) return;
-    const w = Math.min(card.width / ZOOM, box.width);
-    const h = Math.min(card.height / ZOOM, box.height);
-    const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
-    const x = clamp(event.clientX - box.left, w / 2, box.width - w / 2);
-    const y = clamp(event.clientY - box.top, h / 2, box.height - h / 2);
-    setLens({ x, y, w, h });
-    onZoom({ src, x, y, w: box.width, h: box.height, cardW: card.width, cardH: card.height });
-  };
-  const leave = () => {
-    setLens(null);
-    onZoom(null);
-  };
-
-  return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the tap only opens the touch-screen viewer; the photo itself is not a control.
-    // biome-ignore lint/a11y/useKeyWithClickEvents: as above, keyboards have the photo arrows instead.
-    <div
-      onPointerEnter={follow}
-      onPointerMove={follow}
-      onPointerLeave={leave}
-      onClick={() => window.matchMedia("(hover: none)").matches && onOpen()}
-      className="relative lg:cursor-crosshair"
-    >
-      <img
-        src={src}
-        alt={alt}
-        width={960}
-        height={960}
-        loading={eager ? "eager" : "lazy"}
-        className="mx-auto aspect-square w-full object-contain max-md:h-64 max-md:w-auto"
-      />
-      {lens && (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute rounded-md border border-ink/20 bg-white/40"
-          style={{
-            width: lens.w,
-            height: lens.h,
-            left: lens.x - lens.w / 2,
-            top: lens.y - lens.h / 2,
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-/** The magnified view, the same size as the photo frame, just to its right over the details. */
-function ZoomCard({ zoom }: { zoom: Zoom }) {
-  return (
-    <div
-      aria-hidden
-      className="pointer-events-none absolute top-0 left-[calc(100%+1rem)] hidden overflow-hidden rounded-2xl border border-hairline bg-white bg-no-repeat shadow-[0_16px_40px_-12px_rgba(16,20,24,0.35)] lg:block"
-      style={{
-        width: zoom.cardW,
-        height: zoom.cardH,
-        backgroundImage: `url("${zoom.src}")`,
-        backgroundSize: `${zoom.w * ZOOM}px ${zoom.h * ZOOM}px`,
-        // The lens centre lands in the card's middle.
-        backgroundPosition: `${zoom.cardW / 2 - zoom.x * ZOOM}px ${zoom.cardH / 2 - zoom.y * ZOOM}px`,
-      }}
-    />
   );
 }

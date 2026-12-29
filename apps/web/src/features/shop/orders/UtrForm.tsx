@@ -1,26 +1,40 @@
 import { type FormEvent, useState } from "react";
-import { toast } from "sonner";
 import { Utr } from "#shared";
 import { Field } from "@/components/field.tsx";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { problemOf } from "@/lib/api.ts";
 import { useSubmitPayment } from "./queries.ts";
 
 /** The customer sends the UTR number of their UPI payment, for the shop to check. */
-export function UtrForm({ orderId }: { orderId: string }) {
+export function UtrForm({
+  orderId,
+  utr,
+  onChange,
+}: {
+  orderId: string;
+  utr: string;
+  onChange: (utr: string) => void;
+}) {
   const send = useSubmitPayment(orderId);
-  const [utr, setUtr] = useState("");
   const [error, setError] = useState<string>();
+  const [asking, setAsking] = useState(false);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const parsed = Utr.safeParse(utr);
     if (!parsed.success) return setError(parsed.error.issues[0]?.message);
-    send.mutate(utr, {
-      onSuccess: () => toast.success("Thank you! We'll check your payment shortly."),
-      onError: (e) => setError(problemOf(e).message),
-    });
+    setAsking(true);
   };
 
   return (
@@ -43,7 +57,7 @@ export function UtrForm({ orderId }: { orderId: string }) {
           value={utr}
           // Never cut to 12 digits: a longer number is the wrong one, and it can be sent only once.
           onChange={(e) => {
-            setUtr(e.target.value.replace(/\D/g, ""));
+            onChange(e.target.value.replace(/\D/g, ""));
             setError(undefined);
           }}
           className="tabular h-12 text-lg font-semibold tracking-widest placeholder:font-normal"
@@ -57,6 +71,27 @@ export function UtrForm({ orderId }: { orderId: string }) {
           You can send it only once, so please check it first.
         </p>
       </div>
+      <AlertDialog open={asking} onOpenChange={setAsking}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Is this UTR number right?</AlertDialogTitle>
+            <AlertDialogDescription>
+              <strong className="tabular mb-2 block text-xl text-foreground">
+                {utr.replace(/(\d{4})(?=\d)/g, "$1 ")}
+              </strong>
+              You can send it only once, and it can't be changed after that.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Check again</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => send.mutate(utr, { onError: (e) => setError(problemOf(e).message) })}
+            >
+              Yes, send it
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </form>
   );
 }

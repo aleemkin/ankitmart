@@ -59,3 +59,23 @@ test("an Express fee of 0 isn't shown as +₹0", async () => {
   });
   expect(await screen.findAllByText("Express delivery")).toHaveLength(2);
 });
+
+test.each([
+  [{}, "Pay by UPI now, or cash or UPI at your door"],
+  [{ upiEnabled: false }, "Pay by cash or UPI at your door"],
+  [{ codEnabled: false }, "Pay by UPI"],
+])("how to pay, with %o", async (change, text) => {
+  openPage("/", [{ path: "/", Component: ShopTicker }], {
+    "GET /settings/public": { ...settings, ...change },
+  });
+  expect(await screen.findAllByText(text)).toHaveLength(2);
+});
+
+test("the strip leaves out picking a slot while every slot is off", async () => {
+  openPage("/", [{ path: "/", Component: ShopTicker }], {
+    "GET /settings/public": settings,
+    "GET /slots": { days: [{ date: "2030-01-02", label: "Tomorrow", slots: [] }] },
+  });
+  await screen.findAllByText("Express delivery +₹30");
+  await waitFor(() => expect(screen.queryByText("Pick your delivery slot")).toBeNull());
+});

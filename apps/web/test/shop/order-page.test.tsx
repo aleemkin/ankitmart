@@ -1,9 +1,12 @@
-import { cleanup, screen, waitFor } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
+import { expect, test, vi } from "vitest";
 import type { Order } from "#shared";
 import { OrderPage } from "@/features/shop/orders/OrderPage.tsx";
 import { OrdersPage } from "@/features/shop/orders/OrdersPage.tsx";
+import { keys } from "@/features/shop/queries.ts";
 import { queryClient } from "@/lib/query.ts";
+import { istToday } from "@/lib/time.ts";
 import { openPage, order, refusal, settings } from "../render.tsx";
 
 const URL = `/orders/${order.id}`;
@@ -19,6 +22,13 @@ const paid = (status: Order["payment"]["status"], more: Partial<Order> = {}): Pa
   upiLink: undefined,
   ...more,
 });
+
+/** Types a UTR and sends it, past the question whether it's right. */
+async function sendUtr(user: UserEvent, utr = "412345678901") {
+  await user.type(await screen.findByLabelText("UTR / UPI reference number"), utr);
+  await user.click(screen.getByRole("button", { name: "Send UTR number" }));
+  await user.click(await screen.findByRole("button", { name: "Yes, send it" }));
+}
 
 test("an unpaid UPI order shows how to pay, and sends a pasted UTR as 12 digits", async () => {
   const { user, sent } = open({}, { [`POST ${URL}/payment`]: { ...order, ...paid("submitted") } });
@@ -37,7 +47,13 @@ test("an unpaid UPI order shows how to pay, and sends a pasted UTR as 12 digits"
   await user.clear(utr);
   await user.click(utr);
   await user.paste("UTR: 4123 4567 8901");
+  await user.keyboard("{Enter}");
+  const question = await screen.findByRole("alertdialog", { name: "Is this UTR number right?" });
+  expect(question.textContent).toContain("4123 4567 8901");
+  await user.click(screen.getByRole("button", { name: "Check again" }));
+  expect(sent).toEqual([]);
   await user.click(screen.getByRole("button", { name: "Send UTR number" }));
+  await user.click(await screen.findByRole("button", { name: "Yes, send it" }));
   expect(await screen.findByText("We're checking your payment")).toBeTruthy();
   expect(sent).toHaveLength(1);
   expect(sent[0]?.body).toBe(JSON.stringify({ utr: "412345678901" }));
@@ -62,27 +78,31 @@ test("a UTR the API refuses shows why, next to the field", async () => {
         refusal(409, "CONFLICT", "This UTR was already used for another order"),
     },
   );
-  await user.type(await screen.findByLabelText("UTR / UPI reference number"), "412345678901");
-  await user.click(screen.getByRole("button", { name: "Send UTR number" }));
+  await sendUtr(user);
   expect(await screen.findByText("This UTR was already used for another order")).toBeTruthy();
 });
 
-test("a UTR refused because the shop cancelled meanwhile shows the order as it is now", async () => {
+test("a UTR refused because the order was paid at the door says so after the form is gone", async () => {
   let now: Order = order;
   const { user } = open(
     {},
     {
       [`GET ${URL}`]: () => Response.json(now),
       [`POST ${URL}/payment`]: () => {
-        now = { ...order, status: "cancelled", canCancel: false, upiLink: undefined };
-        return refusal(409, "INVALID_STATE", "This order was cancelled.");
+        now = {
+          ...order,
+          status: "delivered",
+          canCancel: false,
+          upiLink: undefined,
+          payment: { method: "upi", status: "collected", collectedVia: "cash" },
+        };
+        return refusal(409, "INVALID_STATE", "This order was already paid when it was delivered");
       },
     },
   );
-  await user.type(await screen.findByLabelText("UTR / UPI reference number"), "412345678901");
-  await user.click(screen.getByRole("button", { name: "Send UTR number" }));
-  expect(await screen.findByText(/If you already paid for this order/)).toBeTruthy();
-  expect(screen.queryByText(/Pay by UPI/)).toBeNull();
+  await sendUtr(user);
+  expect(await screen.findByText("This order was already paid when it was delivered")).toBeTruthy();
+  expect(screen.queryByLabelText("UTR / UPI reference number")).toBeNull();
 });
 
 test("a payment that wasn't found says so, with one button to call the shop", async () => {
@@ -104,11 +124,124 @@ test("cancelling an unpaid UPI order warns that a payment needs its UTR sent fir
   expect(await screen.findByText(/Already paid\? Send us the UTR number first/)).toBeTruthy();
 });
 
-test("a cancelled UPI order without a UTR says who to call if it was paid", async () => {
-  open({ status: "cancelled", canCancel: false, upiLink: undefined });
-  expect(await screen.findByText(/If you already paid for this order/)).toBeTruthy();
+const cancelled = { status: "cancelled", canCancel: false, upiLink: undefined } as const;
+
+test("a cancelled UPI order still takes the UTR of someone who had paid", async () => {
+  const refunding: Order = {
+    ...order,
+    ...cancelled,
+    payment: {
+      method: "upi",
+      status: "submitted",
+      utr: "412345678901",
+      refund: { status: "pending" },
+    },
+  };
+  const { user, sent } = open(cancelled, { [`POST ${URL}/payment`]: refunding });
+  expect(await screen.findByText(/we'll send your money back once we find it/)).toBeTruthy();
+  expect(screen.queryByText(/Pay by UPI/)).toBeNull();
   expect(screen.getByText("Nothing to pay")).toBeTruthy();
   expect(await screen.findAllByRole("link", { name: /Call the shop/ })).toHaveLength(1);
+  await sendUtr(user);
+  expect(await screen.findByText(/Once we find it, we'll send ₹302 back/)).toBeTruthy();
+  expect(sent.map((s) => s.body)).toEqual([JSON.stringify({ utr: "412345678901" })]);
+});
+
+test("a UTR being typed stays when the shop cancels the order", async () => {
+  const { user } = open();
+  await user.type(await screen.findByLabelText("UTR / UPI reference number"), "4123");
+  act(() => void queryClient.setQueryData(keys.order(order.id), { ...order, ...cancelled }));
+  expect(await screen.findByText("Already paid?")).toBeTruthy();
+  const field = screen.getByLabelText<HTMLInputElement>("UTR / UPI reference number");
+  expect(field.value).toBe("4123");
+});
+
+test("someone who sent a UTR and also paid at the door is told how to get the first one back", async () => {
+  open({
+    ...paid("collected", { status: "delivered", canCancel: false }),
+    payment: { method: "upi", status: "collected", collectedVia: "cash", utr: "412345678901" },
+  });
+  expect(await screen.findByText(/You paid when your order was delivered/)).toBeTruthy();
+  expect(await screen.findAllByRole("link", { name: /Call the shop/ })).toHaveLength(1);
+});
+
+test("the UPI ID to type is the one in the QR code", async () => {
+  open({}, { "GET /settings/public": { ...settings, upiVpa: "old@okaxis" } });
+  expect(await screen.findByText("ankitmart@okaxis")).toBeTruthy();
+  expect(screen.queryByText("old@okaxis")).toBeNull();
+});
+
+test("an unpaid UPI order warns that it may be cancelled, until it's on its way", async () => {
+  open();
+  expect(await screen.findByText(/or the shop may cancel the order/)).toBeTruthy();
+  cleanup();
+  queryClient.clear();
+  open({ status: "out_for_delivery", canCancel: false });
+  expect(await screen.findByText(/or pay when your order arrives/)).toBeTruthy();
+  expect(screen.queryByText(/may cancel/)).toBeNull();
+});
+
+test("three hours into today's slot, the order says to call the shop", async () => {
+  const slotStarted = (hoursAgo: number): Partial<Order> => {
+    const start = new Date(Date.now() - hoursAgo * 60 * 60_000);
+    const time = start.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata" }).slice(0, 5);
+    return {
+      delivery: { type: "slot", slot: { date: istToday(start), label: "Slot", startTime: time } },
+    };
+  };
+  // A fixed afternoon, so that the slot is always on the same day.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-21T14:00:00+05:30") });
+  try {
+    open(slotStarted(2.5));
+    await screen.findByText("Order AM-7K3F9Q");
+    expect(screen.queryByText(/Not here yet/)).toBeNull();
+    cleanup();
+    queryClient.clear();
+    open(slotStarted(3.5));
+    expect(await screen.findByText(/Not here yet\? Please call the shop/)).toBeTruthy();
+    cleanup();
+    queryClient.clear();
+    open({ ...slotStarted(3.5), status: "delivered", canCancel: false });
+    await screen.findByText("Order AM-7K3F9Q");
+    expect(screen.queryByText(/Not here yet/)).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("an order that couldn't be refreshed says it may be out of date, until it works again", async () => {
+  let works = true;
+  const answer = () => (works ? Response.json(order) : refusal(429, "RATE_LIMITED", "Too fast"));
+  open({}, { [`GET ${URL}`]: answer });
+  await screen.findByText("Order AM-7K3F9Q");
+  expect(screen.queryByText(/may be out of date/)).toBeNull();
+  works = false;
+  await act(() => queryClient.refetchQueries({ queryKey: keys.order(order.id) }));
+  expect(await screen.findByText("Couldn't refresh. This may be out of date.")).toBeTruthy();
+  expect(screen.getByText("Order AM-7K3F9Q")).toBeTruthy();
+  works = true;
+  await act(() => queryClient.refetchQueries({ queryKey: keys.order(order.id) }));
+  await waitFor(() => expect(screen.queryByText(/may be out of date/)).toBeNull());
+});
+
+test("the list of orders checks again every 30 seconds while something is open", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "setInterval", "clearTimeout", "clearInterval"] });
+  try {
+    let now: Order = order;
+    const list = () =>
+      Response.json({ items: [now], page: 1, limit: 20, total: 1, hasMore: false });
+    openPage("/orders", [{ path: "/orders", Component: OrdersPage }], { "GET /orders": list });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(screen.getByText("Placed")).toBeTruthy();
+    now = { ...order, ...cancelled };
+    await act(() => vi.advanceTimersByTimeAsync(31_000));
+    expect(screen.getByText("Cancelled")).toBeTruthy();
+    now = order; // nothing is open any more, so it isn't asked again
+    await act(() => vi.advanceTimersByTimeAsync(61_000));
+    expect(screen.getByText("Cancelled")).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("a refund is promised only once the shop has found the payment", async () => {
@@ -187,6 +320,28 @@ test("cancelling asks first, and stays open with the reason when it fails", asyn
   expect(await screen.findByText("You cancelled this order: Ordered twice")).toBeTruthy();
   expect(screen.queryByRole("alertdialog")).toBeNull();
   expect(sent.at(-1)?.body).toBe(JSON.stringify({ reason: "Ordered twice" }));
+});
+
+test("a cancel dialog stays open when the order is packed meanwhile, and says why it's refused", async () => {
+  let now: Order = order;
+  const { user } = open(
+    {},
+    {
+      [`GET ${URL}`]: () => Response.json(now),
+      [`POST ${URL}/cancel`]: () => refusal(409, "INVALID_STATE", "It's already packed"),
+    },
+  );
+  await user.click(await screen.findByRole("button", { name: "Cancel order" }));
+  await user.type(await screen.findByLabelText("Reason (optional)"), "Not at home");
+  now = { ...order, status: "packed", canCancel: false };
+  await act(() => queryClient.refetchQueries({ queryKey: keys.order(order.id) }));
+  await screen.findByText(/it can't be cancelled here/);
+  expect(screen.getByDisplayValue("Not at home")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Cancel order" }));
+  expect(await screen.findByText("It's already packed")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Keep order" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
 });
 
 test("a packed order can't be cancelled, and says why", async () => {

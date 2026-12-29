@@ -35,17 +35,17 @@ export function storedValue<T>(key: string, fallback: T, isValid: (value: unknow
     notify();
   };
 
+  // Always listening, also while no component watches the value: `get` must not give an old copy.
+  window.addEventListener("storage", (event) => {
+    if (event.key !== key && event.key !== null) return; // null: everything was cleared
+    cached = undefined;
+    notify();
+  });
+
   const subscribe = (listener: () => void) => {
     listeners.add(listener);
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== key) return;
-      cached = undefined;
-      listener();
-    };
-    window.addEventListener("storage", onStorage);
     return () => {
       listeners.delete(listener);
-      window.removeEventListener("storage", onStorage);
     };
   };
 

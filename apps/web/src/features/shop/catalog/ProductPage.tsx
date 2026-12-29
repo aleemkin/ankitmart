@@ -1,20 +1,23 @@
-import { ChevronRight, PackageX } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useCallback, useState } from "react";
-import { Link, useParams } from "react-router";
-import { Page } from "@/components/page.tsx";
-import { Price } from "@/components/price.tsx";
-import { EmptyState, QueryState } from "@/components/states.tsx";
-import { Button } from "@/components/ui/button.tsx";
+import { Link, useLocation, useParams } from "react-router";
+import { Page, TabTitle } from "@/components/page.tsx";
+import { QueryState } from "@/components/states.tsx";
 import { discountPercent } from "@/lib/format.ts";
-import { cn } from "@/lib/utils.ts";
+import { useCartTotals } from "../cart/cart.ts";
+import { useSlotsOn } from "../cart/queries.ts";
 import { CategoryRow } from "../home/HomePage.tsx";
+import { CartBar } from "../layout/BottomBars.tsx";
 import { payBy } from "../payment-methods.ts";
 import { useSettings } from "../queries.ts";
 import { AddToCart } from "./AddToCart.tsx";
+import { firstSize } from "./first-size.ts";
 import { FloatingAdd } from "./product/FloatingAdd.tsx";
 import { Gallery } from "./product/Gallery.tsx";
 import { PriceBlock } from "./product/PriceBlock.tsx";
 import { DetailsTable, TrustMarkers } from "./product/ProductDetails.tsx";
+import { SizePicker } from "./product/SizePicker.tsx";
+import { Unavailable } from "./product/Unavailable.tsx";
 import { useCategories, useProduct } from "./queries.ts";
 
 export function ProductPage() {
@@ -22,6 +25,10 @@ export function ProductPage() {
   const query = useProduct(slug);
   const categories = useCategories();
   const settings = useSettings();
+  const slotsOn = useSlotsOn();
+  const { count } = useCartTotals();
+  // The size shown on the card or cart line that was tapped.
+  const tapped = (useLocation().state as { variantId?: string } | null)?.variantId;
   const [variantId, setVariantId] = useState<string>();
   // Whether the main Add button is out of sight, above or below (then the floating one shows).
   const [addHidden, setAddHidden] = useState(false);
@@ -39,34 +46,25 @@ export function ProductPage() {
 
   // 400: the link is mistyped, so no product can have it.
   if (query.error?.status === 404 || query.error?.status === 400) {
-    return (
-      <EmptyState
-        icon={PackageX}
-        art="empty-box"
-        title="This product isn't available"
-        action={
-          <Button asChild>
-            <Link to="/">Back to the shop</Link>
-          </Button>
-        }
-      >
-        It may have been removed, or it isn't sold in your area.
-      </EmptyState>
-    );
+    return <Unavailable slug={slug} mistyped={query.error.status === 400} />;
   }
   if (!query.data) return <QueryState query={query} />;
 
   const product = query.data;
   const variant =
     product.variants.find((v) => v.id === variantId) ??
-    product.variants.find((v) => v.stock > 0) ??
-    product.variants[0];
+    product.variants.find((v) => v.id === tapped) ??
+    firstSize(product.variants);
+  // Kept from here on, so that taking it out of the cart doesn't switch to another size.
+  if (variant && variant.id !== variantId) setVariantId(variant.id);
   const category = categories.data?.items.find((c) => c.id === product.categoryId);
   const off = variant ? discountPercent(variant.price, variant.mrp) : 0;
   const pay = settings.data ? payBy(settings.data) : "";
+  const express = settings.data?.expressEnabled ?? false;
 
   return (
-    <Page className="grid gap-5 pt-4 max-md:pb-20">
+    <Page className="grid gap-5 pt-4">
+      <TabTitle name={product.name} />
       <nav aria-label="Breadcrumb" className="text-sm text-ink-2">
         <ol className="flex min-w-0 items-center gap-1.5">
           <li>
@@ -118,35 +116,7 @@ export function ProductPage() {
           {variant && <PriceBlock price={variant.price} mrp={variant.mrp} />}
 
           {product.variants.length > 1 && (
-            <fieldset className="grid gap-2">
-              <legend className="mb-2 text-sm font-semibold">Choose a size</legend>
-              <div className="flex flex-wrap gap-2">
-                {product.variants.map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    aria-pressed={v.id === variant?.id}
-                    onClick={() => setVariantId(v.id)}
-                    className={cn(
-                      "relative min-h-14 min-w-24 rounded-[10px] border px-3.5 py-2 text-left transition-colors focus-ring",
-                      v.id === variant?.id
-                        ? "border-add bg-add-soft"
-                        : "border-hairline bg-card hover:border-add/50",
-                    )}
-                  >
-                    <span className="block text-sm font-semibold">{v.label}</span>
-                    <span className="tabular block text-xs text-muted-foreground">
-                      {v.stock === 0 ? "Out of stock" : <Price price={v.price} size="sm" />}
-                    </span>
-                    {discountPercent(v.price, v.mrp) > 0 && v.stock > 0 && (
-                      <span className="absolute -top-2 right-2 rounded-[4px] bg-tag px-1 text-[10px] leading-4 font-extrabold text-white">
-                        {discountPercent(v.price, v.mrp)}% OFF
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
+            <SizePicker variants={product.variants} value={variant?.id} onChange={setVariantId} />
           )}
 
           <div ref={addRef} className="grid gap-2">
@@ -156,7 +126,7 @@ export function ProductPage() {
             )}
           </div>
 
-          <TrustMarkers pay={pay} />
+          <TrustMarkers pay={pay} slots={slotsOn} express={express} />
 
           {product.description && (
             <section aria-labelledby="about" className="grid gap-2">
@@ -188,9 +158,11 @@ export function ProductPage() {
               ["Sold by", settings.data?.shopName],
               [
                 "Delivery",
-                settings.data?.expressEnabled
-                  ? "In the time slot you pick at checkout, or by Express"
-                  : "In the time slot you pick at checkout",
+                slotsOn
+                  ? `In the time slot you pick at checkout${express ? ", or by Express" : ""}`
+                  : express
+                    ? "By Express"
+                    : undefined,
               ],
               ["Payment", pay],
               ["Price", "Inclusive of all taxes"],
@@ -209,12 +181,15 @@ export function ProductPage() {
         </div>
       )}
 
+      {/* Phones: one bar at the bottom, the cart's or the one to add with. */}
+      {count > 0 && !addHidden && <CartBar />}
       {variant && (
         <FloatingAdd
           show={addHidden}
           product={product}
           variant={variant}
           image={product.images[0]?.sm}
+          inCart={count}
         />
       )}
     </Page>

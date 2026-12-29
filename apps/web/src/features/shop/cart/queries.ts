@@ -12,6 +12,12 @@ export const useDeliveryOptions = () =>
     ...refreshOnReturn,
   });
 
+/** False once we know that every delivery slot is switched off, so only Express may be left. */
+export function useSlotsOn(): boolean {
+  const days = useDeliveryOptions().data?.days;
+  return !days || days.some((day) => day.slots.length > 0);
+}
+
 /** Real prices, stock and problems for the cart. */
 export function useQuote(body: CartQuoteBody | null) {
   return useQuery({

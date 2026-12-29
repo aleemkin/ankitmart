@@ -36,10 +36,13 @@ export function PaymentNotice({ order }: { order: Order }) {
     );
   }
   if (method !== "upi") return null;
-  if (status === "pending" && order.status === "cancelled") {
+  // The shop can't check this UTR any more, so only the customer knows if they paid twice.
+  if (status === "collected" && utr) {
     return (
       <Notice icon={Info}>
-        If you already paid for this order, please call the shop.
+        You paid when your order was delivered. You had also sent us the UTR number{" "}
+        <span className="tabular font-semibold">{utr}</span>. If that payment left your account too,
+        please call the shop to get it back.
         <CallShop className="mt-3 flex w-fit" />
       </Notice>
     );

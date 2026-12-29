@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Banner } from "#shared";
+import { Picture } from "@/components/product-image.tsx";
 import {
   Carousel,
   type CarouselApi,
@@ -140,11 +141,14 @@ export function HeroCarousel() {
   );
 }
 
-/** An admin banner, filling the whole slide edge to edge. Banners are pictures, not links. */
+/**
+ * An admin banner, filling the whole slide edge to edge. Banners are pictures, not links. One that
+ * doesn't load leaves the plain grey frame.
+ */
 function BannerSlide({ banner, first }: { banner: Banner; first: boolean }) {
   return (
     <div className={cn("overflow-hidden rounded-[2rem] bg-muted", FRAME)}>
-      <img
+      <Picture
         src={banner.image.url}
         alt=""
         width={1656}

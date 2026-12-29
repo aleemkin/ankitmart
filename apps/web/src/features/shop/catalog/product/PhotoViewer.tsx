@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { type PointerEvent, useRef, useState } from "react";
 import type { Product } from "#shared";
+import { NoPhoto, Picture } from "@/components/product-image.tsx";
 import { cn } from "@/lib/utils.ts";
 
 /** The most a photo can be pinched up to. */
@@ -202,7 +203,7 @@ export function PhotoViewer({
             className="relative flex flex-1 touch-none items-center justify-center overflow-hidden select-none"
           >
             {image && (
-              <img
+              <Picture
                 key={image.id}
                 src={image.lg}
                 alt={index === 0 ? product.name : `${product.name}, photo ${index + 1}`}
@@ -214,6 +215,7 @@ export function PhotoViewer({
                 style={{
                   transform: `translate(${view.x + swipe}px, ${view.y}px) scale(${view.s})`,
                 }}
+                fallback={<NoPhoto className="aspect-square max-h-full w-full" />}
               />
             )}
           </div>

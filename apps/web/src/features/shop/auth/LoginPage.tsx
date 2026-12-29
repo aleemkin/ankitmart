@@ -1,5 +1,5 @@
 import type { ConfirmationResult } from "firebase/auth";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, LogOut } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { PersonName, Phone, type UserSession } from "#shared";
@@ -17,8 +17,8 @@ import { customerSession } from "@/lib/session.ts";
 import { useSessionStatus } from "@/lib/session-hooks.ts";
 import { useUpdateName } from "../account/queries.ts";
 import { CallShop } from "../CallShop.tsx";
-import { useStartSession } from "../queries.ts";
 import { safeNext } from "./next.ts";
+import { useStartSession } from "./queries.ts";
 
 type Step = "phone" | "otp" | "name";
 const RESEND_AFTER_SECONDS = 30;
@@ -161,6 +161,12 @@ export function LoginPage() {
           </Notice>
         )}
 
+        {step === "phone" && customerSession.endedByItself && (
+          <Notice className="mb-4" icon={LogOut}>
+            You've been logged out. Please log in again.
+          </Notice>
+        )}
+
         {step === "phone" && (
           <form onSubmit={(e) => void send(e)} className="grid gap-4" noValidate>
             <Field label="Mobile number" error={error}>
@@ -194,12 +200,13 @@ export function LoginPage() {
                 maxLength={6}
                 value={code}
                 onChange={(value) => {
+                  // Not disabled instead: that closes the phone's keyboard, also for the next try.
+                  if (busy) return;
                   setCode(value);
                   clearError();
                   if (value.length === 6) void verify(value);
                 }}
                 autoFocus
-                disabled={busy}
                 aria-label="6-digit code"
                 containerClassName="justify-center"
               >

@@ -2,21 +2,39 @@ import { QrCode, Smartphone } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import { formatPaise, type Order } from "#shared";
+import { Panel } from "@/components/page.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
 import { Step } from "../checkout/steps/Step.tsx";
-import { useSettings } from "../queries.ts";
 import { UtrForm } from "./UtrForm.tsx";
 
 /**
  * Paying a UPI order: pay the shop, then send the 12-digit UTR number from the UPI app. The shop
  * checks it against its bank account. A phone can't scan its own screen, so phones get a button
  * that opens the UPI app, with the QR code one tap away for paying from another phone.
+ * On a cancelled order only the UTR can be sent, for someone who had paid already.
  */
-export function UpiPayment({ order, link }: { order: Order; link: string }) {
+export function UpiPayment({ order }: { order: Order }) {
   const [showQr, setShowQr] = useState(false);
-  const upiId = useSettings().data?.upiVpa;
+  // Kept here, so the number stays if the shop cancels the order while it's being typed.
+  const [utr, setUtr] = useState("");
   const total = formatPaise(order.amounts.total);
+  const form = <UtrForm orderId={order.id} utr={utr} onChange={setUtr} />;
+
+  if (order.status === "cancelled") {
+    return (
+      <Panel title="Already paid?">
+        <p className="mb-4 text-sm">
+          Send us the UTR number, and we'll send your money back once we find it.
+        </p>
+        {form}
+      </Panel>
+    );
+  }
+  const link = order.upiLink;
+  if (!link) return null;
+  // The same ID as in the QR code, never another one from the shop's settings.
+  const upiId = new URLSearchParams(link.split("?")[1]).get("pa");
 
   return (
     <section
@@ -31,7 +49,7 @@ export function UpiPayment({ order, link }: { order: Order; link: string }) {
         <p className="mt-1 text-sm">
           {order.status === "out_for_delivery"
             ? "Pay now and send us the UTR number, or pay when your order arrives. Please don't pay twice."
-            : "Pay this exact amount, then send us the UTR number. Without it, we can't find your payment."}
+            : "Please pay this exact amount and send us the UTR number soon, or the shop may cancel the order. Without the number, we can't find your payment."}
         </p>
       </div>
 
@@ -82,7 +100,7 @@ export function UpiPayment({ order, link }: { order: Order; link: string }) {
         </Step>
 
         <Step number={2} title="Send us the UTR number">
-          <UtrForm orderId={order.id} />
+          {form}
         </Step>
       </div>
     </section>

@@ -4,8 +4,9 @@ import type { PaymentMethod, Settings } from "#shared";
 export const methodOffered = (method: PaymentMethod, settings: Settings) =>
   method === "upi" ? settings.upiEnabled && Boolean(settings.upiVpa) : settings.codEnabled;
 
-/** "UPI or cash on delivery": how customers can pay right now, or "" if nothing is on. */
-export const payBy = (settings: Settings) =>
-  [methodOffered("upi", settings) && "UPI", settings.codEnabled && "cash on delivery"]
-    .filter(Boolean)
-    .join(" or ");
+/** How customers can pay right now, to follow "Pay by", or "" if nothing is on. */
+export function payBy(settings: Settings): string {
+  const upi = methodOffered("upi", settings);
+  if (!settings.codEnabled) return upi ? "UPI" : "";
+  return `${upi ? "UPI now, or " : ""}cash or UPI at your door`;
+}

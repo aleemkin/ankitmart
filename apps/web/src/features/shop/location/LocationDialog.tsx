@@ -1,6 +1,5 @@
 import { Home, LocateFixed, MapPinOff, Navigation } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { toast } from "sonner";
 import { PincodeCode } from "#shared";
 import { BrandMark } from "@/components/brand.tsx";
 import { Notice } from "@/components/states.tsx";
@@ -12,17 +11,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog.tsx";
-import { problemOf } from "@/lib/api.ts";
-import { currentPosition } from "@/lib/geolocation.ts";
 import { useAddresses } from "../account/queries.ts";
 import { useLoggedIn } from "../queries.ts";
-import { AreaList } from "./AreaList.tsx";
+import { AreaList, pincodeMistake } from "./AreaList.tsx";
 import { deliveryLocation, locationPrompt } from "./location.ts";
-import { nearestArea } from "./nearest-area.ts";
 import { OtherPages } from "./OtherPages.tsx";
-import { checkPincode, useServedAreas } from "./queries.ts";
+import { useServedAreas } from "./queries.ts";
 import { LIST, ResultRow } from "./ResultRow.tsx";
 import { useAnchor } from "./use-anchor.ts";
+import { useChooseLocation } from "./use-choose-location.ts";
 
 /**
  * "Choose your delivery location". With no location yet it opens by itself and can't be closed:
@@ -38,70 +35,16 @@ export function LocationDialog({ required }: { required: boolean }) {
   const addresses = useAddresses();
   const areas = useServedAreas();
   const [text, setText] = useState("");
-  const [error, setError] = useState<string>();
-  const [notServed, setNotServed] = useState<string>();
-  const [checking, setChecking] = useState(false);
-  const [detecting, setDetecting] = useState(false);
   const open = required || prompt.open;
   const anchor = useAnchor(open);
-
-  const reset = () => {
+  const { choose, detect, cancel, checking, detecting, error, setError, notServed, setNotServed } =
+    useChooseLocation(() => close());
+  const close = () => {
+    cancel();
     setText("");
     setError(undefined);
     setNotServed(undefined);
-  };
-  const close = () => {
-    reset();
     locationPrompt.close();
-  };
-
-  /** `detected`: the area is our guess from the phone's position, so the customer is told so. */
-  const choose = async (pincode: string, detected = false) => {
-    setChecking(true);
-    setError(undefined);
-    try {
-      const result = await checkPincode(pincode);
-      if (result.serviceable) {
-        deliveryLocation.set({ pincode, area: result.area ?? "" });
-        const place = result.area ? `${result.area}, ${pincode}` : pincode;
-        toast.success(
-          detected
-            ? `Nearest area we deliver to: ${place}. Not yours? Change it at the top.`
-            : `Delivering to ${place}`,
-        );
-        close();
-      } else {
-        setNotServed(pincode);
-      }
-    } catch (e) {
-      setError(problemOf(e).message);
-    } finally {
-      setChecking(false);
-    }
-  };
-
-  /** Finds the phone's position and picks the nearest area the shop delivers to. */
-  const detect = async () => {
-    setDetecting(true);
-    setError(undefined);
-    try {
-      const here = await currentPosition({ maximumAge: 60_000 });
-      const served = (areas.data ?? (await areas.refetch()).data)?.items;
-      const nearest = served && nearestArea(here, served);
-      if (nearest) await choose(nearest.code, true);
-      else if (!served)
-        setError("Couldn't load the areas we deliver to. Check your internet and try again.");
-      else if (served.length === 0)
-        setError("We're not delivering anywhere right now. Please check back later.");
-      // Not "we don't deliver there": the area may just have no pin on the map yet.
-      else
-        setError(
-          "We couldn't match your location to an area we deliver to. Search your area or pincode.",
-        );
-    } catch (e) {
-      setError(`${(e as Error).message} You can also search your area.`);
-    }
-    setDetecting(false);
   };
 
   // Pincodes are often written with a space: "400 001".
@@ -115,15 +58,17 @@ export function LocationDialog({ required }: { required: boolean }) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (PincodeCode.safeParse(query).success) return void choose(query);
+    if (PincodeCode.safeParse(query).success)
+      return void choose(query, { typed: !matches.some((a) => a.code === query) });
     const only = matches.length === 1 ? matches[0] : undefined;
     if (only) return void choose(only.code);
     if (!areas.data)
       return setError("Our areas haven't loaded. Type your 6-digit pincode instead.");
+    if (matches.length > 0) return setError("Pick your area from the list.");
     setError(
-      matches.length === 0
-        ? "We couldn't find that area. Try your 6-digit pincode."
-        : "Pick your area from the list.",
+      /^\d+$/.test(query)
+        ? pincodeMistake(query)
+        : "We couldn't find that area. Try your 6-digit pincode.",
     );
   };
 
@@ -146,7 +91,7 @@ export function LocationDialog({ required }: { required: boolean }) {
           <div className="flex flex-col items-center px-6 py-8 text-center">
             <MapPinOff className="mb-4 size-10 text-ink-3" aria-hidden />
             <DialogTitle className="font-sans text-lg font-bold tracking-normal">
-              We don't deliver to {notServed} yet
+              {notServed}
             </DialogTitle>
             <DialogDescription className="mt-2 max-w-sm">
               We're a local shop and deliver to a few areas nearby. Try another pincode, such as
@@ -248,7 +193,7 @@ export function LocationDialog({ required }: { required: boolean }) {
                           title={address.label}
                           detail={`${address.line1}, ${address.pincode}`}
                           disabled={checking}
-                          onClick={() => void choose(address.pincode)}
+                          onClick={() => void choose(address.pincode, { address })}
                         />
                       </li>
                     ))}

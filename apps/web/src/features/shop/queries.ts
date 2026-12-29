@@ -1,8 +1,8 @@
 // What every shop request shares: cache keys, shop settings and the logged-in customer.
 // Each feature keeps its own requests in its own queries.ts; pages use those hooks, never `api` directly.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CartQuoteBody, Me, Settings, UserSession } from "#shared";
+import { useQuery } from "@tanstack/react-query";
+import type { CartQuoteBody, Me, Settings } from "#shared";
 import { api } from "@/lib/api.ts";
 import { customerSession } from "@/lib/session.ts";
 import { useSessionStatus } from "@/lib/session-hooks.ts";
@@ -49,29 +49,5 @@ export function useMe() {
     queryFn: () => api.get<Me>("/me"),
     enabled: loggedIn,
     staleTime: 5 * 60_000,
-  });
-}
-
-/** After the API accepts the phone login. */
-export function useStartSession() {
-  const client = useQueryClient();
-  return (session: UserSession) => {
-    customerSession.signIn(session);
-    client.setQueryData(keys.me, session.user);
-  };
-}
-
-export function useLogout() {
-  const client = useQueryClient();
-  return useMutation({
-    // Log out in this browser even if the request fails, such as when offline.
-    networkMode: "always",
-    mutationFn: () => api.post("/auth/logout", { client: "web" }).catch(() => {}),
-    onSuccess: () => {
-      customerSession.clear();
-      client.removeQueries({ queryKey: keys.me });
-      client.removeQueries({ queryKey: keys.addresses });
-      client.removeQueries({ queryKey: keys.orders });
-    },
   });
 }
