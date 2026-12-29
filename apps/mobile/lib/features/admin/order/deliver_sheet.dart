@@ -8,7 +8,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/ask_sheet.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
-import '../deliveries/order_text.dart';
 import 'action_sheet.dart';
 import 'order_actions.dart';
 
@@ -54,12 +53,11 @@ class DeliverSheet extends StatelessWidget {
       icon: Icons.home_rounded,
       title: 'Deliver ${order.orderNo}',
       message: verified
-          ? 'Paid by UPI. Confirm the order was handed over.'
+          ? "Paid by UPI. Confirm the order was handed over. You can't undo this."
           : unchecked
           ? "You haven't checked the UPI payment of $total yet (UTR ${order.payment.utr ?? ''}). "
-                'You can still check it after delivering, '
-                // Done keeps the others only until the app is closed.
-                '${isDueToday(order) ? 'under Done' : 'on the website, under Orders'}.'
+                'You can still check it after delivering: it stays on Deliveries until you do. '
+                "You can't undo this."
           : "How was $total collected? Tapping one marks the order delivered. You can't undo this.",
       builder: (context, busy, run) => [
         if (verified || unchecked)

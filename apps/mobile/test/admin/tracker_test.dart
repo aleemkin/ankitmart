@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:ankitmart/core/api/api.dart';
 import 'package:ankitmart/core/api/resource.dart';
+import 'package:ankitmart/core/state/store.dart';
 import 'package:ankitmart/features/admin/tracking/delivery_tracker.dart';
 import 'package:ankitmart/features/admin/tracking/location_source.dart';
+import 'package:dio/dio.dart' show RequestOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
@@ -11,6 +13,17 @@ import '../fakes/admin.dart';
 
 const keep = (status: 200, body: {'keepSharing': true});
 const done = (status: 200, body: {'keepSharing': false});
+
+/// The orders that are out for delivery.
+Answer out(List<Map<String, dynamic>> orders) => (
+  status: 200,
+  body: {'items': orders, 'page': 1, 'pageSize': 20, 'total': orders.length, 'hasMore': false},
+);
+
+/// One order is out for delivery, and the API takes every position.
+Answer usual(RequestOptions request) =>
+    request.method == 'GET' ? out([orderJson(status: 'out_for_delivery')]) : keep;
+
 const post = 'POST';
 const path = '/admin/location';
 
@@ -23,7 +36,7 @@ void main() {
 
   Future<void> start(WidgetTester tester) async {
     (:server, :location) = await startAdmin();
-    server.answer = (_) => keep;
+    server.answer = usual;
     asked = 0;
     takeOver = false;
     tracker = Get.put(
@@ -35,8 +48,8 @@ void main() {
       ),
     );
     unawaited(tracker.start());
-    await tester.pump();
-    await tester.pump();
+    await settle(tester);
+    server.requests.clear(); // it asked whether an order is out for delivery
   }
 
   Future<void> firstPosition(WidgetTester tester) async {
@@ -158,7 +171,7 @@ void main() {
     await tester.pump(const Duration(seconds: 20));
     await settle(tester);
     expect(tracker.state.value, Sharing.off);
-    expect(tracker.note.value?.text, 'All deliveries are done, so sharing stopped.');
+    expect(tracker.note.value?.text, 'No order is out for delivery any more, so sharing stopped.');
     expect(location.listeners, 0);
   });
 
@@ -237,13 +250,12 @@ void main() {
     await start(tester);
     await firstPosition(tester);
     location.switchOff();
-    server.answer = (request) => request.method == 'GET'
-        ? (status: 200, body: {'items': <Object>[], 'page': 1, 'hasMore': false, 'total': 0})
-        : (status: 200, body: {'ok': true});
+    server.answer = (request) =>
+        request.method == 'GET' ? out([]) : (status: 200, body: {'ok': true});
     await tester.pump(const Duration(seconds: 20));
     await settle(tester);
     expect(tracker.state.value, Sharing.off);
-    expect(tracker.note.value?.text, contains('All deliveries are done'));
+    expect(tracker.note.value?.text, startsWith('No order is out for delivery any more'));
     expect(server.sent('DELETE', path), hasLength(1));
     expect(location.listeners, 0);
   });
@@ -295,6 +307,118 @@ void main() {
     expect(server.sent('DELETE', path), hasLength(1));
   });
 
+  testWidgets('says at once that no order is out for delivery, without asking for the location', (
+    tester,
+  ) async {
+    await start(tester);
+    await finish(tester);
+    location
+      ..allowed = LocationAccess.denied
+      ..gpsOnly.clear();
+    server.answer = (_) => out([]);
+    unawaited(tracker.start());
+    await settle(tester);
+    expect(tracker.state.value, Sharing.off);
+    expect(tracker.note.value?.text, startsWith('No order is out for delivery. Mark one'));
+    expect(location.gpsOnly, isEmpty);
+  });
+
+  testWidgets('a slow answer about the orders does not hold up the start for long', (tester) async {
+    await start(tester);
+    await finish(tester);
+    final slow = Completer<Answer>();
+    server.answer = (request) => request.method == 'GET' ? slow.future : keep;
+    unawaited(tracker.start());
+    await tester.pump(const Duration(seconds: 3));
+    await settle(tester);
+    expect(location.listeners, 1);
+    slow.complete(out([])); // too late to matter
+    await firstPosition(tester);
+    expect(tracker.state.value, Sharing.on);
+    await finish(tester);
+  });
+
+  testWidgets('stops sending a place the phone no longer confirms', (tester) async {
+    await start(tester);
+    await firstPosition(tester);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(seconds: 20));
+      await settle(tester);
+    }
+    expect(server.sent(post, path), hasLength(6));
+    await tester.pump(const Duration(seconds: 20));
+    await settle(tester);
+    expect(tracker.trouble.value, SharingTrouble.noPosition);
+    expect(tracker.state.value, Sharing.on);
+    expect(server.sent(post, path), hasLength(6));
+    location.moveTo(19, 72); // the same place is news too
+    await tester.pump(const Duration(seconds: 20));
+    await settle(tester);
+    expect(tracker.trouble.value, isNull);
+    expect(server.sent(post, path), hasLength(7));
+    await finish(tester);
+  });
+
+  group('after Android closed the app while sharing', () {
+    Future<void> restart(WidgetTester tester, {required FutureOr<Answer> Function() orders}) async {
+      (:server, :location) = await startAdmin(prefs: {'sharing_location': 'true'});
+      server.answer = (request) =>
+          request.method == 'GET' ? orders() : (status: 200, body: {'ok': true});
+      tracker = Get.put(DeliveryTracker());
+      await settle(tester);
+    }
+
+    testWidgets('says so, and takes the old place away from the customers', (tester) async {
+      await restart(tester, orders: () => out([orderJson(status: 'out_for_delivery')]));
+      expect(tracker.note.value?.text, startsWith('Sharing stopped because the app was closed.'));
+      expect(server.sent('DELETE', path), hasLength(1));
+      // Only once.
+      tracker.note.value = null;
+      AppResume.to.count.value++;
+      await settle(tester);
+      expect(tracker.note.value, isNull);
+      expect(server.sent('DELETE', path), hasLength(1));
+    });
+
+    testWidgets('says nothing when no order is out for delivery any more', (tester) async {
+      await restart(tester, orders: () => out([]));
+      expect(tracker.note.value, isNull);
+      expect(server.sent('DELETE', path), hasLength(1));
+    });
+
+    testWidgets('asks again when it had no internet', (tester) async {
+      await restart(tester, orders: () => refusal(500, 'INTERNAL'));
+      expect(tracker.note.value, isNull);
+      server.answer = (request) => request.method == 'GET'
+          ? out([orderJson(status: 'out_for_delivery')])
+          : (status: 200, body: {'ok': true});
+      AppResume.to.count.value++;
+      await settle(tester);
+      expect(tracker.note.value?.text, startsWith('Sharing stopped because the app was closed.'));
+    });
+  });
+
+  testWidgets('remembers on the phone that it is sharing, until it ends', (tester) async {
+    await start(tester);
+    Object? saved() => Get.find<Store>().read('sharing_location', (json) => json);
+    expect(saved(), isNull);
+    await firstPosition(tester);
+    expect(saved(), isTrue);
+    await finish(tester);
+    expect(saved(), isNull);
+  });
+
+  testWidgets('the note of an ended login is gone after the next one', (tester) async {
+    await start(tester);
+    await firstPosition(tester);
+    await adminApi.session.clear();
+    await settle(tester);
+    expect(tracker.note.value, loginEnded);
+    await adminApi.session.signIn(accessToken: 'token', refreshToken: 'refresh');
+    await settle(tester);
+    expect(tracker.note.value, isNull);
+  });
+
   testWidgets('explains what to change when the location is not available', (tester) async {
     await start(tester);
     await finish(tester);
@@ -304,7 +428,8 @@ void main() {
       (LocationAccess.deniedForever, SharingFix.app),
     ]) {
       location.allowed = access;
-      await tracker.start();
+      unawaited(tracker.start());
+      await settle(tester);
       expect(tracker.state.value, Sharing.off);
       expect(tracker.note.value, isNotNull);
       expect(tracker.note.value?.fix, fix);

@@ -13,7 +13,10 @@ import '../../../core/widgets/states.dart';
 /// The admin's username and password, the same as on the website. The app then shows admin mode
 /// instead of the shop.
 class AdminLoginPage extends StatefulWidget {
-  const AdminLoginPage({super.key});
+  const AdminLoginPage({super.key, this.ended});
+
+  /// What happened, when the last login ended by itself.
+  final String? ended;
 
   @override
   State<AdminLoginPage> createState() => _AdminLoginPageState();
@@ -93,6 +96,10 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                 'website.',
                 style: TextStyle(color: context.colors.ink2, height: 1.45),
               ),
+              if (widget.ended != null) ...[
+                const SizedBox(height: 16),
+                Notice(tone: NoticeTone.warning, message: widget.ended),
+              ],
               const SizedBox(height: 24),
               TextField(
                 controller: _username,

@@ -31,7 +31,7 @@ class CategoryController extends GetxController with Watches {
     Categories.to.ensure();
     unawaited(feed.show(category: slug.value));
     watch(ever(slug, (slug) => feed.show(category: slug)));
-    watch(ever(DeliveryLocation.to.area, (_) => feed.show()));
+    watch(ever(DeliveryLocation.to.code, (_) => feed.show()));
     watch(ever(AppResume.to.count, (_) => feed.refresh()));
   }
 

@@ -11,8 +11,10 @@ import '../../../core/state/shop.dart';
 import '../../../core/state/watches.dart';
 import '../../../core/theme/festive_art.dart';
 import '../../../core/theme/look_controller.dart';
+import '../../../core/widgets/common.dart';
 import '../../../core/widgets/scoped.dart';
 import '../../../core/widgets/states.dart';
+import '../../../go.dart';
 import '../catalog/catalog_data.dart';
 import '../catalog/category_tiles.dart';
 import '../catalog/product_row.dart';
@@ -27,26 +29,42 @@ class HomeController extends GetxController with Watches {
   );
   final rows = CategoryRows();
 
+  /// How many products are sold in the customer's area.
+  final sold = Resource<int>(() async {
+    final pincode = DeliveryLocation.to.pincode;
+    return (await call(() => shopApi.catalog.productsGet(pincode: pincode))).total;
+  });
+
   @override
   void onInit() {
     super.onInit();
     Categories.to.ensure();
     unawaited(banners.load());
-    watch(ever(DeliveryLocation.to.area, (_) => rows.clear()));
+    _count();
+    watch(
+      ever(DeliveryLocation.to.code, (_) {
+        rows.clear();
+        sold.reset();
+        _count();
+      }),
+    );
     watch(
       ever(AppResume.to.count, (_) {
         unawaited(banners.load());
+        _count();
         unawaited(rows.reload());
       }),
     );
   }
 
-  Future<void> reload() => Future.wait([
-    banners.load(),
-    Categories.to.all.load(),
-    Shop.to.settings.load(),
-    rows.reload(),
-  ]);
+  void _count() {
+    if (DeliveryLocation.to.pincode != null) unawaited(sold.load());
+  }
+
+  Future<void> reload() {
+    _count();
+    return Future.wait([banners.load(), Categories.to.all.load(), Shop.to.load(), rows.reload()]);
+  }
 }
 
 /// Home: the banners, the shop's terms, the categories, then a row of products per category.
@@ -74,7 +92,8 @@ class HomePage extends StatelessWidget {
               SliverToBoxAdapter(child: _Banners(controller.banners)),
               const SliverToBoxAdapter(child: ShopTerms()),
               const SliverToBoxAdapter(child: FestiveDivider()),
-              const _CategoriesSection(),
+              _CategoriesSection(onRetry: controller.reload),
+              SliverToBoxAdapter(child: _NothingSold(controller.sold)),
               _Rows(controller),
               SliverToBoxAdapter(
                 child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom),
@@ -135,7 +154,10 @@ class _Banners extends StatelessWidget {
 }
 
 class _CategoriesSection extends StatelessWidget {
-  const _CategoriesSection();
+  const _CategoriesSection({required this.onRetry});
+
+  /// Loads the whole page: when the categories failed, the rest probably did too.
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) => Obx(() {
@@ -148,7 +170,7 @@ class _CategoriesSection extends StatelessWidget {
         child: MediaQuery.removePadding(
           context: context,
           removeBottom: true,
-          child: ErrorState(message: problem.message, onRetry: all.load),
+          child: ErrorState(message: problem.message, onRetry: onRetry),
         ),
       );
     }
@@ -169,6 +191,39 @@ class _CategoriesSection extends StatelessWidget {
           sliver: CategorySliverGrid(categories),
         ),
       ],
+    );
+  });
+}
+
+/// The shop delivers to the area, but sells nothing there yet: then all the rows are empty.
+class _NothingSold extends StatelessWidget {
+  const _NothingSold(this.sold);
+  final Resource<int> sold;
+
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    final area = DeliveryLocation.to.area.value;
+    if (area == null || sold.data.value != 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+      child: Notice(
+        icon: Icons.shopping_basket_outlined,
+        title: 'Nothing is sold in ${area.area.isEmpty ? area.pincode : area.area} yet',
+        message:
+            "We're still adding products for pincode ${area.pincode}. Please check back soon, or "
+            'choose another delivery location.',
+        child: const Padding(
+          padding: EdgeInsets.only(top: 6),
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            children: [
+              OutlinedButton(onPressed: Go.location, child: Text('Change location')),
+              CallShopButton(),
+            ],
+          ),
+        ),
+      ),
     );
   });
 }

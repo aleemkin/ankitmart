@@ -26,6 +26,7 @@ open class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "askNotifications" -> askNotifications(result)
+                    "notificationsOn" -> result.success(notificationsOn())
                     "showIcon" ->
                         result.success(LauncherIcon.show(this, call.arguments as String))
                     "showSplash" -> result.success(showSplash(call.arguments as String))
@@ -61,12 +62,21 @@ open class MainActivity : FlutterActivity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel =
             NotificationChannel(
-                "orders",
+                ORDERS_CHANNEL,
                 getString(R.string.orders_channel),
                 NotificationManager.IMPORTANCE_HIGH,
             )
         channel.description = getString(R.string.orders_channel_description)
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+    }
+
+    /** Android's settings can switch off the whole app, or only its messages about orders. */
+    private fun notificationsOn(): Boolean {
+        val manager = getSystemService(NotificationManager::class.java)
+        if (!manager.areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+        val channel = manager.getNotificationChannel(ORDERS_CHANNEL)
+        return channel?.importance != NotificationManager.IMPORTANCE_NONE
     }
 
     private fun askNotifications(result: MethodChannel.Result) {
@@ -97,5 +107,6 @@ open class MainActivity : FlutterActivity() {
 
     private companion object {
         const val NOTIFICATIONS = 4101
+        const val ORDERS_CHANNEL = "orders"
     }
 }

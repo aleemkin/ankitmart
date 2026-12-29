@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/api/api.dart';
+import '../../../core/api/session.dart';
 import '../../../core/text/format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/common.dart';
@@ -88,6 +90,7 @@ class _PhoneStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 16,
       children: [
+        if (shopApi.session.endedByItself.value) const Notice(message: Session.endedText),
         if (!controller.ready)
           const Notice(
             tone: NoticeTone.warning,

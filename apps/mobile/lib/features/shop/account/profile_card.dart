@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/api/api.dart';
-import '../../../core/api/resource.dart';
 import '../../../core/state/shop.dart';
 import '../../../core/text/format.dart';
 import '../../../core/theme/app_colors.dart';
@@ -12,6 +11,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/states.dart';
 import '../../../go.dart';
+import '../layout/shop_shell.dart';
 import 'labeled_field.dart';
 import 'rules.dart';
 
@@ -50,20 +50,20 @@ class ProfileCard extends StatefulWidget {
 }
 
 class _ProfileCardState extends State<ProfileCard> {
-  late final Worker _onResume;
+  late final Worker _onOpen;
 
   @override
   void initState() {
     super.initState();
-    // Opened without internet: try again when the customer comes back.
-    _onResume = ever(AppResume.to.count, (_) {
-      if (Shop.to.me.data.value == null) Shop.to.me.load();
+    // The tab stays alive in the background: if the details failed, opening it tries again.
+    _onOpen = ever(ShopShell.tab, (tab) {
+      if (tab == ShopTab.account && Shop.to.me.problem.value != null) Shop.to.load();
     });
   }
 
   @override
   void dispose() {
-    _onResume.dispose();
+    _onOpen.dispose();
     super.dispose();
   }
 

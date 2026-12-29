@@ -55,6 +55,10 @@ class _Status extends StatelessWidget {
         "Your phone's location is off",
         'Turn it on to go on sharing.$last',
       ),
+      (_, SharingTrouble.noPosition) => (
+        "Can't find where you are",
+        'Still trying. This is quicker outdoors.$last',
+      ),
       (_, SharingTrouble.noAnswer) => ("Can't reach AnkitMart", 'Still trying.$last'),
       (Sharing.starting, _) => ('Finding where you are…', 'This is quicker outdoors.'),
       _ => ('Sharing your location', last.trim()),

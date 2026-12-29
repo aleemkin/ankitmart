@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../../core/api/resource.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../go.dart';
+import 'card_parts.dart';
 import 'product_card.dart';
 
 /// One category's products in a row to swipe through, with a link to see them all. The product page
@@ -25,7 +26,6 @@ class ProductRow extends StatelessWidget {
   /// The id of a product to leave out.
   final String? exclude;
 
-  static const _width = 118.0;
   static const _shown = 12;
 
   @override
@@ -34,6 +34,7 @@ class ProductRow extends StatelessWidget {
     final problem = products.problem.value;
     final items = [...?all?.where((product) => product.id != exclude).take(_shown)];
     if (all != null && items.isEmpty) return const SizedBox.shrink();
+    final width = 118 * textFactor(context);
     void seeAll() => Go.category(category.slug, category.name);
 
     return Padding(
@@ -67,14 +68,14 @@ class ProductRow extends StatelessWidget {
             _Failed(onRetry: products.load)
           else
             SizedBox(
-              height: ProductCard.extent(context, _width),
+              height: ProductCard.extent(context, width),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: all == null ? 5 : items.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 10),
                 itemBuilder: (_, index) => SizedBox(
-                  width: _width,
+                  width: width,
                   child: all == null
                       ? const ProductCardSkeleton()
                       : ProductCard(key: ValueKey(items[index].id), product: items[index]),

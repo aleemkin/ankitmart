@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:ankitmart/core/state/cart.dart';
 import 'package:ankitmart/core/state/delivery_location.dart';
+import 'package:ankitmart/core/state/shop.dart';
 import 'package:ankitmart/features/shop/catalog/category/category_page.dart';
 import 'package:ankitmart/features/shop/catalog/product/product_page.dart';
 import 'package:ankitmart/features/shop/catalog/search/search_page.dart';
@@ -166,6 +169,96 @@ void main() {
       expect(Cart.to.qtyOf('big'), 1);
       expect(find.text('More from Staples'), findsOneWidget);
       expect(find.text('Toor Dal'), findsOneWidget);
+    });
+
+    testWidgets('opens with the size its card showed', (tester) async {
+      final fakes = await startTest(prefs: fort);
+      final rice = productJson(
+        variants: [
+          variantJson(id: 'small', label: '1 kg'),
+          variantJson(id: 'big', label: '5 kg', price: 60000, mrp: 60000),
+        ],
+      );
+      fakes
+        ..categories([categoryJson('Staples')])
+        ..products({
+          'items': [rice],
+          'page': 1,
+          'hasMore': false,
+          'total': 1,
+        }, category: 'staples')
+        ..oneProduct('basmati-rice', rice);
+      await pumpPage(tester, const CategoryPage(slug: 'staples', name: 'Staples'));
+      await load(tester);
+      await tester.tap(find.text('1 kg'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('5 kg', findRichText: true));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Basmati Rice'));
+      await load(tester);
+      await load(tester);
+      await tester.tap(find.text('Add to cart'));
+      await tester.pump();
+      expect([Cart.to.qtyOf('small'), Cart.to.qtyOf('big')], [0, 1]);
+    });
+
+    testWidgets('a size that is gone falls back to one in stock', (tester) async {
+      final fakes = await startTest(prefs: fort);
+      fakes
+        ..categories([])
+        ..oneProduct('basmati-rice', productJson());
+      await pumpPage(tester, const ProductPage(slug: 'basmati-rice', variantId: 'gone'));
+      await load(tester);
+      expect(find.text('Add to cart'), findsOneWidget);
+      expect(find.text('₹90'), findsWidgets);
+    });
+
+    testWidgets('says how it is delivered and paid for right now', (tester) async {
+      final fakes = await startTest(prefs: fort);
+      fakes
+        ..categories([])
+        ..oneProduct('basmati-rice', productJson());
+      await pumpPage(tester, const ProductPage(slug: 'basmati-rice'), size: const Size(400, 1600));
+      await load(tester);
+      expect(find.text('Choose a delivery time'), findsOneWidget);
+      expect(find.text('In the time slot you pick at checkout, or by Express'), findsOneWidget);
+      expect(find.text('UPI now, or cash or UPI at your door'), findsOneWidget);
+
+      fakes.slots([]);
+      unawaited(Shop.to.load());
+      await load(tester);
+      expect(find.text('Choose a delivery time'), findsNothing);
+      expect(find.text('Express delivery'), findsOneWidget);
+      expect(find.text('By Express'), findsOneWidget);
+
+      fakes.shop.onGet(
+        '/settings/public',
+        (server) => server.reply(200, {...settingsJson, 'expressEnabled': false}),
+      );
+      unawaited(Shop.to.load());
+      await load(tester);
+      expect(find.text('Express delivery'), findsNothing);
+      expect(find.text('Delivery'), findsNothing);
+    });
+
+    testWidgets('a screen reader reads it piece by piece', (tester) async {
+      final handle = tester.ensureSemantics();
+      final fakes = await startTest(prefs: fort);
+      fakes
+        ..categories([categoryJson('Staples', id: 'c00000000000000000000001')])
+        ..products(pageJson([]), category: 'staples')
+        ..oneProduct('basmati-rice', productJson());
+      await pumpPage(tester, const ProductPage(slug: 'basmati-rice'), size: const Size(400, 1600));
+      await load(tester);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Staples')),
+        isSemantics(isButton: true, hasTapAction: true, label: 'Staples'),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Basmati Rice').first),
+        isSemantics(isHeader: true, hasTapAction: false, label: 'Basmati Rice'),
+      );
+      handle.dispose();
     });
 
     testWidgets('says when it is sold elsewhere, but not here', (tester) async {

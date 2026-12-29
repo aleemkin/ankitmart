@@ -6,8 +6,10 @@ import '../../../core/api/api.dart';
 import '../../../core/api/resource.dart';
 import '../../../core/widgets/scoped.dart';
 import '../../../core/widgets/shop_bar.dart';
+import '../../../core/widgets/stale_notice.dart';
 import '../../../core/widgets/states.dart';
 import '../../../go.dart';
+import '../checkout/unconfirmed.dart';
 import 'login_invite.dart';
 import 'order_card.dart';
 import 'orders_controller.dart';
@@ -32,7 +34,8 @@ class OrdersPage extends StatelessWidget {
           if (!shopApi.session.loggedIn.value) {
             return const LoginInvite(message: 'Log in to see your orders and follow them here.');
           }
-          return ResourceView<List<Order>>(
+          const above = EdgeInsets.fromLTRB(16, 0, 16, 12);
+          final list = ResourceView<List<Order>>(
             resource: controller.orders.first,
             skeleton: const _Loading(),
             builder: (context, orders) => orders.isEmpty
@@ -44,6 +47,13 @@ class OrdersPage extends StatelessWidget {
                     onAction: Go.shop,
                   )
                 : _List(controller, orders),
+          );
+          return Column(
+            children: [
+              const UnansweredOrderNotice(onOrders: true, padding: above),
+              StaleNotice(controller.orders.first, padding: above),
+              Expanded(child: list),
+            ],
           );
         }),
       ),

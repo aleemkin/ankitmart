@@ -13,11 +13,13 @@ class PaymentNotice extends StatelessWidget {
   /// These payment notices have their own call button, right where they ask to call.
   static bool asksToCall(Order order) {
     final payment = order.payment;
-    return payment.status == PaymentStatus.rejected ||
-        (payment.method == PaymentMethod.upi &&
-            payment.status == PaymentStatus.pending &&
-            order.status == OrderStatus.cancelled);
+    return payment.status == PaymentStatus.rejected || _maybePaidTwice(payment);
   }
+
+  /// Paid at the door after a UTR was sent. The shop can't check that UTR any more, so only the
+  /// customer knows.
+  static bool _maybePaidTwice(OrderPayment payment) =>
+      payment.status == PaymentStatus.collected && payment.utr != null;
 
   @override
   Widget build(BuildContext context) {
@@ -51,9 +53,11 @@ class PaymentNotice extends StatelessWidget {
     }
     if (method != PaymentMethod.upi) return const SizedBox.shrink();
     return switch (status) {
-      PaymentStatus.pending when order.status == OrderStatus.cancelled => const Notice(
-        message: 'If you already paid for this order, please call the shop.',
-        child: CallShopButton(),
+      PaymentStatus.collected when utr != null => Notice(
+        message:
+            'You paid when your order was delivered. You had also sent us the UTR number $utr. If '
+            'that payment left your account too, please call the shop to get it back.',
+        child: const CallShopButton(),
       ),
       PaymentStatus.submitted => Notice(
         icon: Icons.schedule_rounded,

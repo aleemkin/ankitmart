@@ -27,7 +27,7 @@ class LocationController extends GetxController {
   final query = ''.obs;
   final problem = Rxn<PositionProblem>();
 
-  /// A pincode the shop doesn't deliver to.
+  /// Why the chosen place can't be delivered to.
   final notServed = Rxn<String>();
   final checking = false.obs;
   final detecting = false.obs;
@@ -75,27 +75,44 @@ class LocationController extends GetxController {
     type('');
   }
 
+  /// What's wrong with digits that aren't a pincode, or null when it's not only digits.
+  String? get pincodeMistake {
+    final text = query.value;
+    if (!RegExp(r'^\d+$').hasMatch(text)) return null;
+    return text.length < 6
+        ? 'Type all 6 digits of your pincode.'
+        : "Check the pincode: it has 6 digits and doesn't start with 0.";
+  }
+
   void submit() {
+    final found = matches;
     if (Rules.isPincode(query.value)) {
-      choose(query.value);
+      choose(query.value, typed: found.isEmpty);
       return;
     }
-    final found = matches;
     if (query.value.isNotEmpty && found.length == 1) {
       choose(found.single.code);
       return;
     }
+    final mistake = found.isEmpty ? pincodeMistake : null;
     _fail(
-      areas.data.value == null
-          ? "Our areas haven't loaded. Type your 6-digit pincode instead."
-          : found.isEmpty
-          ? "We couldn't find that area. Try your 6-digit pincode."
-          : 'Pick your area from the list.',
+      mistake ??
+          (areas.data.value == null
+              ? "Our areas haven't loaded. Type your 6-digit pincode instead."
+              : found.isEmpty
+              ? "We couldn't find that area. Try your 6-digit pincode."
+              : 'Pick your area from the list.'),
     );
   }
 
-  /// [detected]: the area is our guess from the phone's position, so the customer is told so.
-  Future<void> choose(String pincode, {bool detected = false}) async {
+  /// [typed]: any pincode, which may never have been ours. [detected]: our guess from the phone's
+  /// position, so the customer is told so. [address]: the saved address they tapped.
+  Future<void> choose(
+    String pincode, {
+    bool typed = false,
+    bool detected = false,
+    Address? address,
+  }) async {
     if (checking.value) return;
     checking.value = true;
     problem.value = null;
@@ -105,17 +122,19 @@ class LocationController extends GetxController {
       if (isClosed) return;
       if (!result.serviceable) {
         clearSearch();
-        notServed.value = pincode;
+        notServed.value = typed
+            ? "We don't deliver to $pincode yet"
+            : "We're not delivering to $pincode right now";
         return;
       }
       final area = result.area ?? '';
       final place = area.isEmpty ? pincode : '$area, $pincode';
       onChosen();
-      DeliveryLocation.to.choose(pincode, area);
+      DeliveryLocation.to.choose(pincode, area, addressId: address?.id);
       showMessage(
         detected
             ? 'Nearest area we deliver to: $place. Not yours? Change it at the top.'
-            : 'Delivering to $place',
+            : 'Delivering to ${address == null ? place : '${address.label}, ${address.line1}'}',
       );
     } on ApiProblem catch (error) {
       if (!isClosed) _fail(error.message);

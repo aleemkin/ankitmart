@@ -5,16 +5,21 @@ import 'package:get/get.dart';
 import '../../../core/state/shop.dart';
 import '../../../core/text/format.dart';
 import '../../../core/theme/app_colors.dart';
+import '../checkout/offers.dart';
 
-/// "UPI or cash on delivery": how customers can pay right now, or "" if nothing is on. UPI also
-/// needs the shop's UPI ID, which starts out empty.
-String payBy(Settings settings) => [
-  if (settings.upiEnabled && settings.upiVpa.isNotEmpty) 'UPI',
-  if (settings.codEnabled) 'cash on delivery',
-].join(' or ');
+/// "UPI now, or cash or UPI at your door": how customers can pay right now, or "" if nothing is on.
+String payBy(Settings settings) {
+  final upi = methodOffered(PaymentMethod.upi, settings);
+  return switch ((upi, settings.codEnabled)) {
+    (true, true) => 'UPI now, or cash or UPI at your door',
+    (true, false) => 'UPI',
+    (false, true) => 'cash or UPI at your door',
+    (false, false) => '',
+  };
+}
 
-/// The shop's real terms, from its settings.
-List<(IconData, String)> shopTerms(Settings s) {
+/// The shop's real terms, from its settings. [slots]: whether there are delivery slots to pick.
+List<(IconData, String)> shopTerms(Settings s, {bool slots = true}) {
   final pay = payBy(s);
   return [
     (Icons.local_shipping_outlined, deliveryFeeText(s.deliveryFee)),
@@ -24,7 +29,7 @@ List<(IconData, String)> shopTerms(Settings s) {
         s.expressFee > 0 ? 'Express delivery +${formatPaise(s.expressFee)}' : 'Express delivery',
       ),
     if (pay.isNotEmpty) (Icons.account_balance_wallet_outlined, 'Pay by $pay'),
-    (Icons.event_available_outlined, 'Pick your delivery slot'),
+    if (slots) (Icons.event_available_outlined, 'Pick your delivery slot'),
     (Icons.inventory_2_outlined, 'See each step of your order'),
     if (s.minOrderValue > 0)
       (Icons.shopping_bag_outlined, 'Minimum order ${formatPaise(s.minOrderValue)}'),
@@ -49,7 +54,7 @@ class ShopTerms extends StatelessWidget {
         child: Row(
           spacing: 8,
           children: [
-            for (final (icon, text) in shopTerms(settings))
+            for (final (icon, text) in shopTerms(settings, slots: !Shop.to.noSlots))
               Container(
                 padding: const EdgeInsets.fromLTRB(10, 8, 13, 8),
                 decoration: BoxDecoration(color: c.soft, borderRadius: BorderRadius.circular(12)),

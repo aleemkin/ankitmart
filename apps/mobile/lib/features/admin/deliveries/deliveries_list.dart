@@ -9,6 +9,7 @@ import '../tracking/location_source.dart';
 import 'deliveries_controller.dart';
 import 'delivery_card.dart';
 import 'order_text.dart';
+import 'todo_lines.dart';
 import 'totals.dart';
 
 /// Today's deliveries as cards.
@@ -24,22 +25,32 @@ class DeliveriesList extends StatelessWidget {
       final orders = controller.orders;
       final here = controller.here.value;
       final rows = <Widget>[
+        if (!controller.notificationsOn.value)
+          Notice(
+            tone: NoticeTone.warning,
+            icon: Icons.notifications_off_outlined,
+            message: "Notifications are off, so this phone won't tell you about new orders.",
+            child: TextButton(
+              onPressed: LocationSource.to.openAppSettings,
+              child: const Text('Open settings'),
+            ),
+          ),
+        if (TodoLines.any(controller)) TodoLines(controller),
         if (orders.isEmpty)
           // The list around it does the scrolling, so that pulling down loads it again.
           const IgnorePointer(
             child: EmptyState(
               lottie: 'all-done',
               title: 'All done for today',
-              message:
-                  "New orders for today show up here by themselves. Tomorrow's orders are on the "
-                  'website, under Orders.',
+              message: 'New orders for today show up here by themselves.',
             ),
           )
         else ...[
           Totals([
             ('${orders.length}', 'To deliver'),
             (formatPaise(totalOf(orders.where(toCollect))), 'To collect'),
-            ('${controller.done.length}', 'Done'),
+            // Not known until the list has loaded once.
+            (controller.delivered.data.value == null ? '–' : '${controller.done.length}', 'Done'),
           ]),
           _SortLine(controller),
           for (final (index, order) in orders.indexed)
@@ -68,35 +79,39 @@ class DoneList extends StatelessWidget {
   final DeliveriesController controller;
 
   @override
-  Widget build(BuildContext context) => Obx(() {
-    final done = controller.done;
-    return RefreshIndicator(
-      onRefresh: controller.reload,
-      child: done.isEmpty
-          ? const EmptyState(
-              lottie: 'delivery',
-              title: 'Nothing delivered yet today',
-              message: 'Orders you mark as delivered show up here.',
-            )
-          : ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + MediaQuery.paddingOf(context).bottom),
-              itemCount: done.length + 1,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (_, index) => index == 0
-                  ? Totals([
-                      ('${done.length}', 'Delivered'),
-                      (
-                        formatPaise(
-                          totalOf(done.where((o) => o.payment.collectedVia == CollectedVia.cash)),
-                        ),
-                        'Cash collected',
+  Widget build(BuildContext context) => ResourceView<List<AdminOrder>>(
+    resource: controller.delivered,
+    skeleton: const _Loading(height: 66),
+    refresh: false, // done below, together with everything else
+    builder: (context, _) => Obx(() => _list(context, controller.done)),
+  );
+
+  Widget _list(BuildContext context, List<AdminOrder> done) => RefreshIndicator(
+    onRefresh: controller.reload,
+    child: done.isEmpty
+        ? const EmptyState(
+            lottie: 'delivery',
+            title: 'Nothing delivered yet today',
+            message: 'Orders you mark as delivered show up here.',
+          )
+        : ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + MediaQuery.paddingOf(context).bottom),
+            itemCount: done.length + 1,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (_, index) => index == 0
+                ? Totals([
+                    ('${done.length}', 'Delivered'),
+                    (
+                      formatPaise(
+                        totalOf(done.where((o) => o.payment.collectedVia == CollectedVia.cash)),
                       ),
-                    ])
-                  : DeliveryCard(key: ValueKey(done[index - 1].id), order: done[index - 1]),
-            ),
-    );
-  });
+                      'Cash collected',
+                    ),
+                  ])
+                : DeliveryCard(key: ValueKey(done[index - 1].id), order: done[index - 1]),
+          ),
+  );
 }
 
 /// How the list is sorted, and how to sort it by distance when it isn't.
@@ -124,7 +139,8 @@ class _SortLine extends StatelessWidget {
 }
 
 class _Loading extends StatelessWidget {
-  const _Loading();
+  const _Loading({this.height = 190});
+  final double height;
 
   @override
   Widget build(BuildContext context) => ListView.separated(
@@ -132,6 +148,6 @@ class _Loading extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
     itemCount: 3,
     separatorBuilder: (_, _) => const SizedBox(height: 10),
-    itemBuilder: (_, _) => const Skeleton(height: 190, radius: 16),
+    itemBuilder: (_, _) => Skeleton(height: height, radius: 16),
   );
 }

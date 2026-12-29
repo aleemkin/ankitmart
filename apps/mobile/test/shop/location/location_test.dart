@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:ankitmart/core/state/delivery_location.dart';
 import 'package:ankitmart/core/api/resource.dart';
+import 'package:ankitmart/core/state/store.dart';
 import 'package:ankitmart/features/shop/home/home_page.dart';
 import 'package:ankitmart/features/shop/layout/shop_shell.dart';
 import 'package:ankitmart/features/shop/location/location_sheet.dart';
@@ -10,10 +11,12 @@ import 'package:ankitmart/go.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:get/get.dart';
 
 import '../../fakes/account.dart';
 import '../../helpers.dart';
 
+const _momId = 'd00000000000000000000002';
 const _saved = {'location': '{"pincode":"400001","area":"Fort"}'};
 
 void main() {
@@ -41,6 +44,28 @@ void main() {
       AppResume.to.count.value++;
       await settle(tester);
       expect(DeliveryLocation.to.pincode, '400001');
+    });
+
+    testWidgets('the shop renamed gets its new name, and nothing loads again', (tester) async {
+      final fakes = await startTest(
+        prefs: {'location': '{"pincode":"400001","area":"Frot","addressId":"mom"}'},
+      );
+      await pumpPage(tester, const Scaffold());
+      serveAreas(fakes.shop);
+      var loaded = 0;
+      ever(DeliveryLocation.to.code, (_) => loaded++);
+      AppResume.to.count.value++;
+      await settle(tester);
+      expect(DeliveryLocation.to.area.value, (pincode: '400001', area: 'Fort'));
+      expect(DeliveryLocation.to.addressId.value, 'mom');
+      expect(loaded, 0);
+      expect(find.byType(SnackBar), findsNothing);
+      // Kept for the next start.
+      final again = DeliveryLocation(Get.find<Store>())..onStart();
+      expect(again.area.value?.area, 'Fort');
+      expect(again.addressId.value, 'mom');
+      again.onDelete();
+      await settle(tester);
     });
 
     test('that is damaged on the phone is ignored', () async {
@@ -202,6 +227,27 @@ void main() {
     expect(find.text("We don't deliver to 400001 yet"), findsNothing);
   });
 
+  testWidgets('digits that are no pincode say what is wrong with them', (tester) async {
+    final fakes = await startTest();
+    serveAreas(fakes.shop);
+    await pumpPage(tester, const LocationSheet(welcome: true));
+    await settle(tester);
+    for (final (typed, answer) in [
+      ('4100', 'Type all 6 digits of your pincode.'),
+      ('012345', "Check the pincode: it has 6 digits and doesn't start with 0."),
+      ('400 0761', "Check the pincode: it has 6 digits and doesn't start with 0."),
+      ('Nowhere', 'No area by that name. Try your 6-digit pincode.'),
+    ]) {
+      await tester.enterText(find.byType(TextField), typed);
+      await tester.pump();
+      expect(find.text(answer), findsOneWidget);
+      if (typed == 'Nowhere') continue;
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await settle(tester);
+      expect(find.text(answer), findsNWidgets(2), reason: 'in the list, and after Search');
+    }
+  });
+
   testWidgets('with every area switched off, the page says so', (tester) async {
     final fakes = await startTest();
     serveAreas(fakes.shop, areas: []);
@@ -217,14 +263,39 @@ void main() {
     fakes.shop.onGet(
       '/addresses',
       (s) => s.reply(200, {
-        'items': [addressJson()],
+        'items': [addressJson(), addressJson(id: _momId, label: 'Mom', isDefault: false)],
       }),
     );
     await pumpPage(tester, const Scaffold());
     unawaited(Go.location());
     await settle(tester);
-    await tapText(tester, 'Home');
+    await tapText(tester, 'Mom');
     expect(DeliveryLocation.to.pincode, '400001');
+    expect(DeliveryLocation.to.addressId.value, _momId);
+    expect(find.text('Delivering to Mom, 12 Church Street'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
+
+    // An area chosen by its name isn't that address any more.
+    unawaited(Go.location());
+    await settle(tester);
+    await tapText(tester, 'Fort');
+    expect(DeliveryLocation.to.addressId.value, isNull);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a saved address in an area that was switched off says for now', (tester) async {
+    final fakes = await startTest(loggedIn: true);
+    serveAreas(fakes.shop, serviceable: false);
+    fakes.shop.onGet(
+      '/addresses',
+      (s) => s.reply(200, {
+        'items': [addressJson(label: 'Mom')],
+      }),
+    );
+    await pumpPage(tester, const LocationSheet(welcome: true));
+    await settle(tester);
+    await tapText(tester, 'Mom');
+    expect(find.text("We're not delivering to 400001 right now"), findsOneWidget);
+    expect(find.textContaining("We don't deliver"), findsNothing);
   });
 }

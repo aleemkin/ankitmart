@@ -17,6 +17,12 @@ bool isOpen(OrderStatus status) => _open.contains(status);
 /// Today in India, as the API writes dates: "2026-12-19".
 String indiaToday() => _indiaDate(DateTime.now());
 
+/// "2026-12-19" → "2026-12-20"
+String dayAfter(String date) {
+  final day = DateTime.parse(date);
+  return DateFormat('yyyy-MM-dd').format(DateTime(day.year, day.month, day.day + 1));
+}
+
 String _indiaDate(DateTime time) => DateFormat('yyyy-MM-dd').format(toIndia(time));
 
 /// Whether the money for an order still has to come from the customer at the door.
@@ -50,14 +56,19 @@ enum PayTone { ok, todo, bad }
   }
   if (order.status == OrderStatus.cancelled) return (text: 'Nothing to collect', tone: PayTone.ok);
   return switch (payment.status) {
-    PaymentStatus.submitted => (text: 'UTR to check: $utr', tone: PayTone.todo),
+    PaymentStatus.submitted => (text: 'UTR to check: $utr ($total)', tone: PayTone.todo),
+    // Nobody can be asked for the money any more.
+    PaymentStatus.rejected when order.customer.id == null => (
+      text: 'UPI not found ($total)',
+      tone: PayTone.bad,
+    ),
     PaymentStatus.rejected => (text: 'UPI not found. Collect $total', tone: PayTone.bad),
     PaymentStatus.pending when payment.method == PaymentMethod.upi => (
       text: 'No UTR sent yet ($total)',
       tone: PayTone.bad,
     ),
     PaymentStatus.pending => (text: 'Collect $total', tone: PayTone.todo),
-    PaymentStatus.verified => (text: 'Paid by UPI', tone: PayTone.ok),
+    PaymentStatus.verified => (text: 'Paid by UPI ($total)', tone: PayTone.ok),
     PaymentStatus.collected => (text: paymentStatusText(order.status, payment), tone: PayTone.ok),
     PaymentStatus.unknownDefaultOpenApi => (
       text: 'Check the payment on the website ($total)',
@@ -105,6 +116,10 @@ String? collectHint(AdminOrder order) {
   final total = formatPaise(order.amounts.total);
   final payment = order.payment;
   if (payment.status == PaymentStatus.pending && payment.method == PaymentMethod.upi) {
+    if (order.customer.isBlocked) {
+      return "This customer is blocked, so they can't send a UTR. Call them to ask if they have "
+          'paid. If not, collect $total when you deliver, or cancel the order.';
+    }
     return "The customer hasn't sent a UTR yet. If they don't, collect $total when you deliver, "
         'or cancel the order.';
   }
@@ -115,3 +130,16 @@ String? collectHint(AdminOrder order) {
 const refundTo =
     'Find the payment by its UTR in your bank or UPI app to see who paid, or call the customer '
     'for their UPI ID.';
+
+/// How the customer learns of a change, and a space after it. Only the app gets push messages; on
+/// the website they have to open the order, which a blocked customer can't. Empty once the account
+/// is deleted.
+String customerSees(AdminOrder order, String what) {
+  final customer = order.customer;
+  if (customer.id == null) return '';
+  if (customer.isBlocked) return "This customer is blocked, so they can't see their order. ";
+  return 'The customer sees on their order that $what, but only the app sends them a message. ';
+}
+
+/// Under what the admin types about an order: it isn't removed with the customer's account.
+const staysWithOrder = "Stays with the order. Don't write the customer's name or phone number.";

@@ -2,13 +2,16 @@ import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/text/format.dart';
+import '../../../core/text/labels.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
+import 'order_controller.dart';
+import 'order_details.dart';
 import 'orders_controller.dart';
 
-/// One order in the list, on as little height as it needs: what's in it, when it
-/// comes and what it costs. Where it is now is on its own page.
+/// One order in the list, on as little height as it needs: what's in it, where it is, when it comes
+/// and what it costs.
 class OrderCard extends StatelessWidget {
   const OrderCard({super.key, required this.order, required this.onTap});
   final Order order;
@@ -17,8 +20,6 @@ class OrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final slot = order.delivery.slot;
-    final express = order.delivery.type == DeliveryType.express;
     final payment = paymentLine(order);
     return MergeSemantics(
       child: Material(
@@ -49,20 +50,7 @@ class OrderCard extends StatelessWidget {
                             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
                           ),
                           Text.rich(
-                            TextSpan(
-                              children: [
-                                if (express)
-                                  TextSpan(
-                                    text: 'Express  ',
-                                    style: TextStyle(color: c.offer, fontWeight: FontWeight.w700),
-                                  ),
-                                TextSpan(
-                                  text: slot == null
-                                      ? formatDateTime(order.createdAt)
-                                      : '${formatDay(slot.date)}, ${slot.label}',
-                                ),
-                              ],
-                            ),
+                            TextSpan(children: _progress(c)),
                             style: TextStyle(color: c.ink2, fontSize: 12),
                           ),
                           if (payment != null)
@@ -97,6 +85,29 @@ class OrderCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// "Out for delivery · Tue, 29 Dec, 7–9 AM", or how it ended.
+  List<TextSpan> _progress(AppColors c) {
+    TextSpan strong(String text, Color color) => TextSpan(
+      text: text,
+      style: TextStyle(color: color, fontWeight: FontWeight.w700),
+    );
+    final OrderDelivery(:slot) = order.delivery;
+    final status = strong(orderStatusLabel(order.status), c.ink);
+    if (order.status == OrderStatus.cancelled) return [strong('Cancelled', c.danger)];
+    if (order.status == OrderStatus.delivered) {
+      final at = changeTo(order, OrderStatus.delivered)?.at;
+      return [status, if (at != null) TextSpan(text: ' · ${formatDay(indiaDay(at))}')];
+    }
+    if (slot != null) {
+      return [status, TextSpan(text: ' · ${formatDay(slot.date)}, ${slot.label}')];
+    }
+    return [
+      if (order.status != OrderStatus.placed) ...[status, const TextSpan(text: ' · ')],
+      strong('Express', c.offer),
+      TextSpan(text: ' · placed ${formatDateTime(order.createdAt)}'),
+    ];
   }
 }
 

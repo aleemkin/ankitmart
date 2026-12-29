@@ -82,6 +82,9 @@ class TrackingController extends GetxController with Watches {
   }
 }
 
+/// While there is no position: an order can also go out without anyone sharing one.
+const mapLater = 'The map shows here if the delivery person shares their location.';
+
 /// "Updated 20 seconds ago"
 String ageText(Duration age) {
   if (age.inSeconds < 5) return 'Updated just now';

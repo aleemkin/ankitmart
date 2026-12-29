@@ -25,12 +25,12 @@ class TrackingCard extends StatelessWidget {
       onTick: controller.load,
       child: Card(
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => Go.tracking(id),
-          child: Obx(() {
-            final tracking = controller.tracking.data.value;
-            final rider = tracking?.sharing ?? false ? tracking!.location : null;
-            return Column(
+        child: Obx(() {
+          final tracking = controller.tracking.data.value;
+          final rider = tracking?.sharing ?? false ? tracking!.location : null;
+          return InkWell(
+            onTap: rider == null ? null : () => Go.tracking(id),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (rider != null)
@@ -63,21 +63,19 @@ class TrackingCard extends StatelessWidget {
                             if (rider != null)
                               TrackingStatus(controller)
                             else
-                              Text(
-                                'Follow it on the map',
-                                style: TextStyle(color: context.colors.ink2),
-                              ),
+                              Text(mapLater, style: TextStyle(color: context.colors.ink2)),
                           ],
                         ),
                       ),
-                      Icon(Icons.chevron_right_rounded, color: context.colors.ink3),
+                      if (rider != null)
+                        Icon(Icons.chevron_right_rounded, color: context.colors.ink3),
                     ],
                   ),
                 ),
               ],
-            );
-          }),
-        ),
+            ),
+          );
+        }),
       ),
     ),
   );

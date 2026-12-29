@@ -6,8 +6,10 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/api/api.dart';
 import '../../../core/api/resource.dart';
+import '../../../core/device/native.dart';
 import '../../../core/state/watches.dart';
 import '../../../core/widgets/feedback.dart';
+import '../../../go.dart';
 import '../order/order_actions.dart';
 import '../tracking/delivery_tracker.dart';
 import '../tracking/location_source.dart';
@@ -43,23 +45,41 @@ List<AdminOrder> nearestFirst(List<AdminOrder> orders, LatLng? from) {
   return [for (final (order, _, _) in sorted) order];
 }
 
-/// Today's deliveries, and where the admin is.
+/// Today's deliveries, what else waits for the admin, and where the admin is.
 class DeliveriesController extends GetxController with Watches, KeepsFresh {
-  final open = Resource<List<AdminOrder>>(
-    () async => (await call(adminApi.adminOrders.adminDeliveriesTodayGet)).items,
-  );
-  final _delivered = Resource<List<AdminOrder>>(_loadDelivered);
+  late final open = Resource<List<AdminOrder>>(() async {
+    final today = await call(adminApi.adminOrders.adminDeliveriesTodayGet);
+    tomorrow.value = today.tomorrow;
+    return today.items;
+  });
 
-  /// Every page of what was due today and is delivered.
+  /// How many open orders are due tomorrow.
+  final tomorrow = 0.obs;
+
+  /// Cancelled orders whose UPI payment has to be sent back.
+  final refunds = Resource<List<AdminOrder>>(
+    () async => (await call(adminApi.adminOrders.adminRefundsGet)).items,
+  );
+
+  /// Delivered orders whose UTR isn't checked yet. Those that weren't found stay out: they may
+  /// never be paid, and a line that never goes away is soon ignored.
+  final unchecked = Resource<List<AdminOrder>>(
+    () async =>
+        (await call(adminApi.adminOrders.adminPaymentsUnsettledGet)).items.where(toCheck).toList(),
+  );
+
+  final delivered = Resource<List<AdminOrder>>(_loadDelivered);
+
+  /// Every page of what was delivered today, whatever day it was due.
   static Future<List<AdminOrder>> _loadDelivered() async {
-    final date = indiaToday();
+    final today = indiaToday();
     // By id: a new order can move one to the next page while they load.
     final orders = <String, AdminOrder>{};
     for (var page = 1, more = true; more; page++) {
       final result = await call(
         () => adminApi.adminOrders.adminOrdersGet(
           status: OrderStatus.delivered,
-          date: date,
+          deliveredOn: today,
           page: page,
         ),
       );
@@ -71,9 +91,14 @@ class DeliveriesController extends GetxController with Watches, KeepsFresh {
     return orders.values.toList();
   }
 
-  /// Delivered with this phone today and not in [_delivered]: it isn't loaded again yet, or they
-  /// were due on another day.
+  /// Delivered or changed with this phone since [delivered] was loaded.
   final _deliveredHere = <AdminOrder>[].obs;
+
+  /// Admin mode has no other list of what happened, so without them new orders would be missed.
+  final notificationsOn = true.obs;
+
+  /// The day the lists are for: "2026-12-19".
+  final day = indiaToday().obs;
 
   final here = Rxn<LatLng>();
   final access = Rxn<LocationAccess>();
@@ -89,7 +114,7 @@ class DeliveriesController extends GetxController with Watches, KeepsFresh {
     final here = {for (final order in _deliveredHere) order.id};
     return [
       ..._deliveredHere.reversed,
-      ...?_delivered.data.value?.where((order) => !here.contains(order.id)),
+      ...?delivered.data.value?.where((order) => !here.contains(order.id)),
     ];
   }
 
@@ -110,33 +135,28 @@ class DeliveriesController extends GetxController with Watches, KeepsFresh {
   void refreshNow() {
     unawaited(reload());
     unawaited(_locate());
+    unawaited(Native.notificationsOn().then((on) => notificationsOn.value = on));
   }
 
   Future<void> reload() async {
-    _deliveredHere.removeWhere(wasDeliveredEarlier);
-    await Future.wait([open.load(), _reloadDone()]);
+    day.value = indiaToday();
+    await Future.wait([open.load(), refunds.load(), unchecked.load(), _reloadDone()]);
   }
 
   Future<void> _reloadDone() async {
-    await _delivered.load();
-    if (isClosed || _delivered.loading.value) return; // a newer reload does the rest
-    if (_delivered.problem.value == null) {
-      final loaded = {for (final order in _delivered.data.value!) order.id};
-      _deliveredHere.removeWhere((order) => loaded.contains(order.id));
-    }
-    await Future.wait(_deliveredHere.toList().map(_reloadHere));
+    await delivered.load();
+    if (isClosed || delivered.loading.value) return; // a newer reload does the rest
+    if (delivered.problem.value == null) _deliveredHere.clear();
   }
 
-  Future<void> _reloadHere(AdminOrder old) async {
-    try {
-      final fresh = await call(() => adminApi.adminOrders.adminOrdersIdGet(id: old.id));
-      // Not found when it changed here meanwhile: then that copy is newer.
-      final index = _deliveredHere.indexWhere((order) => identical(order, old));
-      if (index >= 0) _deliveredHere[index] = fresh;
-    } on ApiProblem catch (_) {} // the next reload tries again
+  /// Opens the website's admin panel at [path]. What was done there shows here at once afterwards.
+  Future<void> website([String path = '/admin']) async {
+    await Go.adminWebsite(path);
+    if (!isClosed) refreshNow();
   }
 
-  /// "Sort by nearest": asks for the location, or opens the settings that allow it.
+  /// "Nearest first", or "Show where I am" on the map: asks for the location, or says what to
+  /// change in the phone's settings.
   Future<void> useLocation() async {
     final source = LocationSource.to;
     final result = await source.access(ask: true);
@@ -149,23 +169,35 @@ class DeliveriesController extends GetxController with Watches, KeepsFresh {
           showMessage("Couldn't find where you are. Try again outdoors.");
         }
       case LocationAccess.off:
-        await source.openLocationSettings();
+        showMessage(
+          "Your phone's location is off.",
+          action: 'Turn on',
+          onAction: source.openLocationSettings,
+        );
       case LocationAccess.deniedForever:
-        await source.openAppSettings();
+        showMessage(
+          "AnkitMart isn't allowed to use your location.",
+          action: 'Open settings',
+          onAction: source.openAppSettings,
+        );
       case LocationAccess.denied:
-        break;
+        showMessage('Allow your location to sort by distance and to see yourself on the map.');
     }
   }
 
   Future<void> _locate() async {
-    if (DeliveryTracker.to.position.value != null) return; // it already tells us
     final result = await LocationSource.to.access(ask: false);
     if (isClosed) return;
     access.value = result;
-    if (result != LocationAccess.ready) return;
+    if (result != LocationAccess.ready) return _lost();
+    if (DeliveryTracker.to.knowsPosition) return; // it already tells us
     final at = await LocationSource.to.current();
-    if (at != null && !isClosed) _moved(at);
+    if (isClosed) return;
+    at == null ? _lost() : _moved(at);
   }
+
+  /// An old place would show wrong distances after driving on.
+  void _lost() => here.value = _sortedFrom.value = null;
 
   void _moved(LatLng at) {
     here.value = at;
@@ -176,7 +208,10 @@ class DeliveriesController extends GetxController with Watches, KeepsFresh {
   void _changed(AdminOrder? order) {
     if (order == null) return;
     _deliveredHere.removeWhere((other) => other.id == order.id);
-    if (order.status == OrderStatus.delivered) _deliveredHere.add(order);
+    // One of an earlier day can still change, such as when its payment is checked.
+    if (order.status == OrderStatus.delivered && !wasDeliveredEarlier(order)) {
+      _deliveredHere.add(order);
+    }
     final list = open.data.value;
     if (list != null) {
       open.set([

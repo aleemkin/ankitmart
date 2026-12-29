@@ -8,6 +8,10 @@ abstract final class Native {
   /// its question at most twice, and after that answers no by itself. True when they're allowed.
   static Future<bool> askNotifications() => _call('askNotifications');
 
+  /// Whether Android shows this app's messages about orders. Only looks, never asks. True too when
+  /// it can't be found out.
+  static Future<bool> notificationsOn() async => await _ask('notificationsOn') ?? true;
+
   /// Leaves the app open behind the home screen, as the Home button does.
   static Future<bool> moveToBack() => _call('moveToBack');
 
@@ -17,13 +21,16 @@ abstract final class Native {
   /// Sets the splash screen for the next start. Only from Android 12.
   static Future<bool> showSplash(String look) => _call('showSplash', look);
 
-  static Future<bool> _call(String method, [Object? argument]) async {
+  static Future<bool> _call(String method, [Object? argument]) async =>
+      await _ask(method, argument) ?? false;
+
+  static Future<bool?> _ask(String method, [Object? argument]) async {
     try {
-      return await channel.invokeMethod<bool>(method, argument) ?? false;
+      return await channel.invokeMethod<bool>(method, argument);
     } on PlatformException {
-      return false;
+      return null;
     } on MissingPluginException {
-      return false;
+      return null;
     }
   }
 }

@@ -175,6 +175,12 @@ const slotsJson = {
   'express': {'enabled': true, 'fee': 3000},
 };
 
+const slotDelivery = {
+  'type': 'slot',
+  'slot': {'date': '2999-12-24', 'label': '7–9 AM', 'startTime': '07:00'},
+};
+const expressDelivery = {'type': 'express'};
+
 Map<String, Object?> orderJson({
   String id = 'o1',
   String status = 'placed',
@@ -182,6 +188,8 @@ Map<String, Object?> orderJson({
   String? upiLink,
   bool? canCancel,
   List<Map<String, Object?>>? items,
+  Map<String, Object?> delivery = slotDelivery,
+  String createdAt = '2026-12-19T10:00:00.000Z',
 }) => {
   'id': id,
   'orderNo': 'AM-7K3F9Q',
@@ -207,20 +215,19 @@ Map<String, Object?> orderJson({
     'pincode': '400001',
     'location': {'lat': 18.94, 'lng': 72.83},
   },
-  'delivery': {
-    'type': 'slot',
-    'slot': {'date': '2999-12-24', 'label': '7–9 AM', 'startTime': '07:00'},
-  },
+  'delivery': delivery,
   'amounts': {'subtotal': 18000, 'deliveryFee': 2000, 'expressFee': 0, 'total': 20000},
   'payment': payment,
   'statusHistory': [
     {'status': 'placed', 'at': '2026-12-19T10:00:00.000Z', 'by': 'customer'},
     if (status == 'cancelled')
       {'status': 'cancelled', 'at': '2026-12-19T11:00:00.000Z', 'by': 'customer'},
+    if (status == 'delivered')
+      {'status': 'delivered', 'at': '2026-12-20T04:00:00.000Z', 'by': 'admin'},
   ],
   'canCancel': canCancel ?? const ['placed', 'confirmed'].contains(status),
   'upiLink': ?upiLink,
-  'createdAt': '2026-12-19T10:00:00.000Z',
+  'createdAt': createdAt,
 };
 
 /// Lets answers and short animations through. pumpAndSettle would wait for endless ones.

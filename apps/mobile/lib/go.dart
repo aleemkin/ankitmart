@@ -30,7 +30,9 @@ abstract final class Go {
     if (shopApi.session.loggedIn.value || await login()) await _open<void>(page);
   }
 
-  static Future<void> product(String slug) => _open(ProductPage(slug: slug));
+  /// Opens the product with the size the customer was just looking at.
+  static Future<void> product(String slug, String variantId) =>
+      _open(ProductPage(slug: slug, variantId: variantId));
   static Future<void> category(String slug, String name) =>
       _open(CategoryPage(slug: slug, name: name));
   static Future<void> search() => _open(const SearchPage());
@@ -58,9 +60,10 @@ abstract final class Go {
     ShopShell.tab.value = tab;
   }
 
-  static Future<void> adminLogin() => _open(const AdminLoginPage());
+  /// [ended] says why it's asked, when the last login ended by itself.
+  static Future<void> adminLogin({String? ended}) => _open(AdminLoginPage(ended: ended));
   static Future<void> adminOrder(String id) => _open(AdminOrderPage(id: id));
 
-  /// The website's admin panel, inside the app.
-  static Future<void> adminWebsite() => _open(const WebsitePage());
+  /// The website's admin panel, inside the app. [path] is where it opens, such as /admin/refunds.
+  static Future<void> adminWebsite([String path = '/admin']) => _open(WebsitePage(path: path));
 }

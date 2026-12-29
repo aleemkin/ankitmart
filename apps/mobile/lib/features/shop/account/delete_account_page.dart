@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../../core/api/api.dart';
 import '../../../core/api/resource.dart';
+import '../../../core/state/cart.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/scoped.dart';
@@ -11,6 +12,7 @@ import '../../../core/widgets/shop_bar.dart';
 import '../../../core/widgets/states.dart';
 import '../../../go.dart';
 import '../layout/shop_shell.dart';
+import 'forget_customer.dart';
 import 'policy_text.dart';
 
 /// Deletes the customer's account. Opens without a login too, to explain what is deleted.
@@ -35,7 +37,7 @@ class DeleteAccountPage extends StatelessWidget {
                   'Your name, phone number, saved addresses and login are deleted straight away.',
                   "Your past orders stay in the shop's records for accounts and tax, without your "
                       'name, phone number, address or any reason you gave for cancelling. The '
-                      'pincode and any UTR stay with the order.',
+                      "pincode, any UTR and the shop's own notes about the order stay with it.",
                   'You can sign up again later with the same number, as a new customer.',
                 ]),
                 const SizedBox(height: 8),
@@ -43,6 +45,10 @@ class DeleteAccountPage extends StatelessWidget {
                   'You can delete your account once every order is delivered or cancelled, and no '
                   'payment check or refund is waiting.',
                 ),
+                const SizedBox(height: 8),
+                const PolicyText(blockedText),
+                const SizedBox(height: 8),
+                const CallShopButton(),
                 TextButton(
                   onPressed: Go.privacy,
                   style: TextButton.styleFrom(padding: EdgeInsets.zero),
@@ -71,11 +77,20 @@ class _DeletionController extends GetxController {
   final status = Resource<AccountDeletionStatus>(() => call(shopApi.account.meDeletionGet));
   late final Worker _onResume;
 
+  /// A try got no answer, so the account may be gone already.
+  bool _unsure = false;
+
   @override
   void onInit() {
     super.onInit();
-    status.load();
-    _onResume = ever(AppResume.to.count, (_) => status.load());
+    load();
+    _onResume = ever(AppResume.to.count, (_) => load());
+  }
+
+  Future<void> load() async {
+    await status.load();
+    // Refused as logged out: the account is gone, and its login with it.
+    if (_unsure && !shopApi.session.loggedIn.value) await _deleted();
   }
 
   @override
@@ -85,6 +100,11 @@ class _DeletionController extends GetxController {
   }
 
   Future<void> delete() async {
+    if (_unsure) {
+      await load();
+      if (!shopApi.session.loggedIn.value) return;
+      if (status.problem.value case final problem?) return showProblem(problem);
+    }
     final sure = await confirmDialog(
       icon: Icons.person_off_rounded,
       title: 'Delete your account for good?',
@@ -97,11 +117,25 @@ class _DeletionController extends GetxController {
     try {
       await call(shopApi.account.meDelete);
     } on ApiProblem catch (problem) {
+      if (problem.isOffline || problem.status >= 500) {
+        _unsure = true;
+        return showMessage(
+          "We couldn't confirm it. Your account may already be deleted. Tap Delete my account "
+          'again to check.',
+        );
+      }
       showProblem(problem);
       if (problem.code == ErrorCode.ACCOUNT_DELETION_BLOCKED) await status.load();
       return;
     }
+    await _deleted();
+  }
+
+  Future<void> _deleted() async {
+    _unsure = false;
     await shopApi.session.clear();
+    forgetCustomer();
+    Cart.to.removeOrdered([for (final item in Cart.to.items) item.input]);
     showMessage('Your account was deleted');
     Go.shop();
   }
@@ -123,7 +157,7 @@ class _DeleteNow extends StatelessWidget {
           tone: NoticeTone.error,
           title: "This didn't load",
           message: problem.message,
-          child: TextButton(onPressed: controller.status.load, child: const Text('Try again')),
+          child: TextButton(onPressed: controller.load, child: const Text('Try again')),
         );
       }
       if (!status.allowed) {

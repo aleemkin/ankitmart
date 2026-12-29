@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/states.dart';
 import '../../../go.dart';
+import 'card_parts.dart';
 import 'product_photo.dart';
 
 SliverGridDelegate _tiles(BuildContext context, double width, double tile) {
   const gap = 12.0;
-  final columns = max(3, (width + gap) ~/ (tile + gap));
+  // Wider with large text, so that no word of a name is broken in two.
+  final columns = max(2, (width + gap) ~/ (tile * textFactor(context) + gap));
   final size = (width - gap * (columns - 1)) / columns;
   final text = MediaQuery.textScalerOf(context).scale(12) * 1.25;
   return SliverGridDelegateWithFixedCrossAxisCount(
@@ -22,7 +24,7 @@ SliverGridDelegate _tiles(BuildContext context, double width, double tile) {
 }
 
 /// The categories, each with its picture on a tile and its name below. [tile] is about how wide a
-/// tile is: small ones fit four in a row on a phone.
+/// tile is at the usual text size: small ones fit four in a row on a phone.
 class CategorySliverGrid extends StatelessWidget {
   const CategorySliverGrid(this.categories, {super.key, this.tile = 72});
 

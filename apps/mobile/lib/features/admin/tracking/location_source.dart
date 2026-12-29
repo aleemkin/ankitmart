@@ -24,7 +24,8 @@ abstract interface class LocationSource {
   /// False when only the approximate area was allowed.
   Future<bool> isPrecise();
 
-  /// Where the phone is now, or null when that can't be found out. Never asks for permission.
+  /// Where the phone is now, or was in the last 5 minutes. Null when that can't be found out. Never
+  /// asks for permission.
   Future<LatLng?> current();
 
   /// Positions while delivering. Listening starts the foreground service with its notification,
@@ -87,7 +88,9 @@ class PhoneLocation implements LocationSource {
     } catch (_) {
       try {
         final last = await Geolocator.getLastKnownPosition();
-        return last == null ? null : _point(last);
+        if (last == null) return null;
+        final age = DateTime.now().difference(last.timestamp);
+        return age > const Duration(minutes: 5) ? null : _point(last);
       } catch (_) {
         return null;
       }

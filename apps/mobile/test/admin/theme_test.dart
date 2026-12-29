@@ -19,7 +19,7 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    AppColors colorsOf(Type page) => tester.element(find.byType(page)).colors;
+    AppColors colorsOf(Type page) => tester.element(find.byType(page, skipOffstage: false)).colors;
     expect(colorsOf(AdminHome).primary, adminColors.primary);
     expect(colorsOf(AdminHome).background, adminColors.background);
 
@@ -27,6 +27,7 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
+    // The admin login is open over it.
     expect(colorsOf(ShopShell).primary, AppLook.diwali.colors.primary);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

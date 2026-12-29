@@ -34,6 +34,9 @@ class ProductSummary extends StatelessWidget {
       children: [
         if (category case final category?)
           Semantics(
+            // Its own place for screen readers, like the name below: not one big button with the
+            // whole page's text.
+            container: true,
             button: true,
             child: InkWell(
               borderRadius: BorderRadius.circular(8),
@@ -56,6 +59,7 @@ class ProductSummary extends StatelessWidget {
             ),
           ),
         Semantics(
+          container: true,
           header: true,
           child: Text(
             product.name,
@@ -100,6 +104,7 @@ class TrustMarkers extends StatelessWidget {
     final c = context.colors;
     final settings = Shop.to.settings.data.value;
     final pay = settings == null ? '' : payBy(settings);
+    final express = settings?.expressEnabled ?? false;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
       decoration: BoxDecoration(color: c.soft, borderRadius: BorderRadius.circular(18)),
@@ -108,7 +113,10 @@ class TrustMarkers extends StatelessWidget {
         spacing: 8,
         children: [
           for (final (icon, text) in [
-            (Icons.event_available_outlined, 'Choose a delivery time'),
+            if (!Shop.to.noSlots)
+              (Icons.event_available_outlined, 'Choose a delivery time')
+            else if (express)
+              (Icons.bolt_outlined, 'Express delivery'),
             (Icons.account_balance_wallet_outlined, pay.isEmpty ? 'Pay your way' : 'Pay by $pay'),
             (Icons.inventory_2_outlined, 'See each step of your order'),
           ])
@@ -159,10 +167,12 @@ class ProductFacts extends StatelessWidget {
       ('Sold by', settings?.shopName),
       (
         'Delivery',
-        switch (settings?.expressEnabled) {
-          true => 'In the time slot you pick at checkout, or by Express',
-          false => 'In the time slot you pick at checkout',
-          null => null,
+        switch ((settings?.expressEnabled, Shop.to.noSlots)) {
+          (null, _) => null,
+          (true, false) => 'In the time slot you pick at checkout, or by Express',
+          (false, false) => 'In the time slot you pick at checkout',
+          (true, true) => 'By Express',
+          (false, true) => null,
         },
       ),
       ('Payment', settings == null ? null : payBy(settings)),

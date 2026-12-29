@@ -68,6 +68,24 @@ extension CatalogFakes on Fakes {
     queryParameters: {'page': page, 'pincode': pincode, 'category': ?category, 'q': ?q},
   );
 
+  /// The delivery slots tomorrow. Without any, the shop has switched them all off.
+  void slots(List<String> labels) => shop.onGet(
+    '/slots',
+    (server) => server.reply(200, {
+      'days': [
+        {'date': '2026-12-23', 'label': 'Today', 'slots': <Object>[]},
+        {
+          'date': '2026-12-24',
+          'label': 'Tomorrow',
+          'slots': [
+            for (final label in labels) {'id': label, 'label': label},
+          ],
+        },
+      ],
+      'express': {'enabled': true, 'fee': 3000},
+    }),
+  );
+
   void oneProduct(String slug, Object? answer, {String? pincode = '400001', int status = 200}) =>
       shop.onGet(
         '/products/$slug',

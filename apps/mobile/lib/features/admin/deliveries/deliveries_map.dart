@@ -139,14 +139,18 @@ class _DeliveriesMapState extends State<DeliveriesMap> {
                   ],
                 ),
               ),
-              if (missing > 0)
+              if (orders.isEmpty || missing > 0)
                 Positioned(
                   left: 12,
                   top: 12,
                   right: 72,
                   child: Align(
                     alignment: Alignment.topLeft,
-                    child: _Label('${plural(missing, 'order')} without a pin: see the list'),
+                    child: _Label(
+                      orders.isEmpty
+                          ? 'Nothing left to deliver today'
+                          : '${plural(missing, 'order')} without a pin: see the list',
+                    ),
                   ),
                 ),
             ],

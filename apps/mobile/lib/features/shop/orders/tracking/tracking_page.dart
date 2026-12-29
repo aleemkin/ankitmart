@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../../core/api/api.dart';
+import '../../../../core/device/links.dart';
+import '../../../../core/state/shop.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/common.dart';
 import '../../../../core/widgets/scoped.dart';
@@ -54,13 +56,16 @@ class _Live extends StatelessWidget {
   Widget build(BuildContext context) {
     final rider = tracking.sharing ? tracking.location : null;
     if (rider == null) {
-      return const EmptyState(
-        lottie: 'delivery',
-        title: 'Waiting for the location',
-        message:
-            "Your order is on its way, but the delivery person's location isn't there yet. "
-            'It shows here by itself as soon as it is.',
-      );
+      return Obx(() {
+        final phone = Shop.to.phone;
+        return EmptyState(
+          lottie: 'delivery',
+          title: 'No location right now',
+          message: 'Your order is on its way. $mapLater',
+          action: phone == null ? null : 'Call the shop',
+          onAction: phone == null ? null : () => callPhone(phone),
+        );
+      });
     }
     return Column(
       children: [
@@ -80,6 +85,10 @@ class _Live extends StatelessWidget {
                 spacing: 10,
                 children: [
                   Text('Your order is on its way', style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    'They may stop at other addresses first.',
+                    style: TextStyle(color: context.colors.ink2),
+                  ),
                   TrackingStatus(controller),
                   const CallShopButton(),
                 ],

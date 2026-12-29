@@ -5,6 +5,7 @@ import '../../../core/api/api.dart';
 import '../../../core/api/resource.dart';
 import '../../../core/device/push.dart';
 import '../../../core/state/watches.dart';
+import '../checkout/order_sender.dart';
 import '../layout/shop_shell.dart';
 
 /// The customer's orders, loaded when the tab opens. The tab stays alive in the background, so it
@@ -22,6 +23,7 @@ class OrdersController extends GetxController with Watches {
     super.onInit();
     follow(ShopShell.tab, (_) => refreshNow());
     follow(Push.to.received, (_) => refreshNow());
+    follow(OrderSender.to.found, (_) => refreshNow());
     follow(shopApi.session.loggedIn, (loggedIn) {
       if (loggedIn) {
         refreshNow();

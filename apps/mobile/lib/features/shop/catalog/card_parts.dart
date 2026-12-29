@@ -11,6 +11,10 @@ import 'price_tag.dart';
 import 'size_sheet.dart';
 import 'unit_price.dart';
 
+/// How many times larger the phone shows ordinary text. Not `scale(100) / 100`: Android enlarges
+/// text that is big already less, or not at all.
+double textFactor(BuildContext context) => MediaQuery.textScalerOf(context).scale(14) / 14;
+
 /// Which size a card shows: the one the customer picked, else one that's in the cart, else the
 /// first in stock.
 mixin ChosenSize<W extends StatefulWidget> on State<W> {
@@ -59,7 +63,7 @@ class ProductLink extends StatelessWidget {
 
   void _open() {
     onOpen?.call();
-    unawaited(Go.product(product.slug));
+    unawaited(Go.product(product.slug, variant.id));
   }
 
   @override

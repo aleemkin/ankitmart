@@ -12,6 +12,7 @@ import '../../../core/widgets/scoped.dart';
 import '../../../core/widgets/shop_bar.dart';
 import '../../../core/widgets/states.dart';
 import '../../../go.dart';
+import '../checkout/unconfirmed.dart';
 import 'bill.dart';
 import 'cart_controller.dart';
 import 'cart_quoter.dart';
@@ -28,15 +29,23 @@ class CartPage extends StatelessWidget {
       final empty = Cart.to.items.isEmpty;
       return Scaffold(
         appBar: ShopBar(title: Text(empty ? 'Cart' : 'Cart (${plural(Cart.to.count, 'item')})')),
-        body: empty
-            ? EmptyState(
-                lottie: 'empty-cart',
-                title: 'Your cart is empty',
-                message: "Add groceries and daily needs, and we'll bring them to your door.",
-                action: 'Start shopping',
-                onAction: Go.shop,
-              )
-            : _Lines(controller),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const UnansweredOrderNotice(padding: EdgeInsets.fromLTRB(16, 0, 16, 12)),
+            Expanded(
+              child: empty
+                  ? EmptyState(
+                      lottie: 'empty-cart',
+                      title: 'Your cart is empty',
+                      message: "Add groceries and daily needs, and we'll bring them to your door.",
+                      action: 'Start shopping',
+                      onAction: Go.shop,
+                    )
+                  : _Lines(controller),
+            ),
+          ],
+        ),
         bottomNavigationBar: empty ? null : _CheckoutBar(controller),
       );
     }),
@@ -57,50 +66,54 @@ class _Lines extends StatelessWidget {
     final items = Cart.to.items;
     return RefreshIndicator(
       onRefresh: quoter.load,
-      child: ListView(
+      // Not a lazy list: "Show" has to find a line that is off screen.
+      child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        children: [
-          _DeliverTo(area),
-          const SizedBox(height: 12),
-          if (area != null && current != null)
-            for (final blocker in current.blockers)
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _DeliverTo(area),
+            const SizedBox(height: 12),
+            if (area != null && current != null)
+              for (final blocker in current.blockers)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Notice(
+                    tone: NoticeTone.warning,
+                    icon: Icons.warning_amber_rounded,
+                    message: blockerText(blocker, current, area.pincode),
+                  ),
+                ),
+            if (problem != null && !quoter.loading.value)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Notice(
-                  tone: NoticeTone.warning,
-                  icon: Icons.warning_amber_rounded,
-                  message: blockerText(blocker, current, area.pincode),
-                ),
+                child: QuoteProblem(problem: problem, onRetry: quoter.load),
               ),
-          if (problem != null && !quoter.loading.value)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: QuoteProblem(problem: problem, onRetry: quoter.load),
-            ),
-          Material(
-            color: context.colors.card,
-            clipBehavior: Clip.antiAlias,
-            borderRadius: BorderRadius.circular(22),
-            child: Column(
-              children: [
-                for (final (index, item) in items.indexed) ...[
-                  if (index > 0) const Divider(),
-                  CartRow(
-                    key: ValueKey(item.variantId),
-                    item: item,
-                    line: quote?.lines.firstWhereOrNull((l) => l.variantId == item.variantId),
-                    pincode: area?.pincode ?? '',
-                  ),
+            Material(
+              color: context.colors.card,
+              clipBehavior: Clip.antiAlias,
+              borderRadius: BorderRadius.circular(22),
+              child: Column(
+                children: [
+                  for (final (index, item) in items.indexed) ...[
+                    if (index > 0) const Divider(),
+                    CartRow(
+                      key: controller.rowKey(item.variantId),
+                      item: item,
+                      line: quote?.lines.firstWhereOrNull((l) => l.variantId == item.variantId),
+                      pincode: area?.pincode ?? '',
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          if (area != null) ...[
-            const SizedBox(height: 12),
-            BillCard(quote: quote, updating: current == null),
+            if (area != null) ...[
+              const SizedBox(height: 12),
+              BillCard(quote: quote, updating: current == null),
+            ],
           ],
-        ],
+        ),
       ),
     );
   });
@@ -174,36 +187,64 @@ class _CheckoutBar extends StatelessWidget {
   Widget build(BuildContext context) => Obx(() {
     final quote = controller.quoter.current;
     final loggedIn = shopApi.session.loggedIn.value;
+    final reason = controller.reason;
     return BottomAction(
-      child: Row(
-        spacing: 16,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+          if (reason != null) _reason(reason),
+          Row(
+            spacing: 16,
             children: [
-              Text('Total', style: Theme.of(context).textTheme.bodySmall),
-              Text(
-                quote == null ? '…' : formatPaise(quote.total),
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  fontFeatures: tabular,
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Total', style: Theme.of(context).textTheme.bodySmall),
+                  Text(
+                    quote == null
+                        ? '…'
+                        : quote.nothingToOrder
+                        ? '–'
+                        : formatPaise(quote.total),
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: tabular,
+                    ),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: FilledButton(
+                  onPressed: controller.canCheckout ? controller.checkout : null,
+                  child: Text(
+                    loggedIn ? 'Checkout' : 'Log in to checkout',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
             ],
-          ),
-          Expanded(
-            child: FilledButton(
-              onPressed: controller.canCheckout ? controller.checkout : null,
-              child: Text(
-                loggedIn ? 'Checkout' : 'Log in to checkout',
-                textAlign: TextAlign.center,
-              ),
-            ),
           ),
         ],
       ),
     );
   });
+
+  Widget _reason(String reason) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            liveRegion: true,
+            child: Text(reason, style: const TextStyle(fontWeight: FontWeight.w600)),
+          ),
+        ),
+        if (controller.problems.isNotEmpty)
+          TextButton(onPressed: controller.showProblem, child: const Text('Show')),
+      ],
+    ),
+  );
 }

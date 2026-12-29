@@ -33,6 +33,18 @@ class _Line extends StatelessWidget {
   }
 }
 
+/// The number that push messages and customers on the phone use.
+class OrderNumber extends StatelessWidget {
+  const OrderNumber(this.order, {super.key});
+  final AdminOrder order;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    order.orderNo,
+    style: TextStyle(fontSize: 13, color: context.colors.ink3, fontFeatures: tabular),
+  );
+}
+
 /// When it's due.
 class DueLine extends StatelessWidget {
   const DueLine(this.order, {super.key});

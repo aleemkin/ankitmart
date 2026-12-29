@@ -1,17 +1,28 @@
+import 'package:ankitmart/core/state/cart.dart';
 import 'package:ankitmart/core/theme/festivals.dart';
 import 'package:ankitmart/core/theme/look_controller.dart';
+import 'package:ankitmart/features/shop/cart/cart_bar.dart';
 import 'package:ankitmart/features/shop/catalog/category/category_page.dart';
 import 'package:ankitmart/features/shop/catalog/product/product_page.dart';
+import 'package:ankitmart/features/shop/catalog/product_card.dart';
 import 'package:ankitmart/features/shop/catalog/search/search_page.dart';
 import 'package:ankitmart/features/shop/home/categories_page.dart';
 import 'package:ankitmart/features/shop/home/home_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes/catalog.dart';
 import '../helpers.dart';
 
 void main() {
+  // The test's own font is about twice as wide as the app's.
+  setUpAll(() async {
+    final font = FontLoader('PlusJakartaSans')
+      ..addFont(rootBundle.load('assets/fonts/PlusJakartaSans.ttf'));
+    await font.load();
+  });
   const pages = {
     'home': HomePage(),
     'categories': CategoriesPage(),
@@ -63,4 +74,79 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  for (final (factor, columns) in [(1.0, 3), (1.3, 2), (2.0, 2)]) {
+    testWidgets('$columns products in a row with text $factor times as large', (tester) async {
+      final fakes = await startTest(prefs: fort);
+      fakes
+        ..banners([])
+        ..categories([
+          for (final name in ['Personal Care', 'Household', 'Beverages', 'Staples'])
+            {...categoryJson(name), 'slug': 'staples'},
+        ])
+        ..products(pageJson(['Rice', 'Atta', 'Poha', 'Besan']), category: 'staples');
+      final rice = product(price: 15100);
+      Cart.to.add(CartItem.of(rice, rice.variants.first));
+
+      Future<void> show(Widget page) async {
+        await pumpPage(
+          tester,
+          Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: _AndroidText(factor)),
+              child: page,
+            ),
+          ),
+          size: const Size(411, 1400),
+        );
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+        expect(tester.takeException(), isNull);
+      }
+
+      await show(const CategoryPage(slug: 'staples', name: 'Staples'));
+      final cards = find.byType(ProductCard);
+      final top = tester.getTopLeft(cards.first).dy;
+      final row = [
+        for (var i = 0; i < cards.evaluate().length; i++)
+          if (tester.getTopLeft(cards.at(i)).dy == top) i,
+      ];
+      expect(row, hasLength(columns));
+      // The price per unit is as large as the phone asks for, not shrunk to fit.
+      final unit = tester.renderObject<RenderBox>(find.textContaining('₹18/100 g').first);
+      expect(unit.getTransformTo(null).getMaxScaleOnAxis(), greaterThan(0.95));
+      // The cart bar never cuts the amount.
+      final amount = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.byType(CartBar), matching: find.text('₹151')),
+      );
+      expect(amount.size.width, greaterThanOrEqualTo(amount.getMaxIntrinsicWidth(100)));
+      expect(find.text('View cart'), findsOneWidget);
+
+      for (final page in [const HomePage(), const CategoriesPage()]) {
+        await show(page);
+        final name = tester.renderObject<RenderParagraph>(find.text('Personal Care').first);
+        // No word is broken in two: the longest one fits the line.
+        final word = TextPainter(
+          text: TextSpan(text: 'Personal', style: name.text.style),
+          textScaler: _AndroidText(factor),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        expect(name.constraints.maxWidth, greaterThanOrEqualTo(word.width));
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+}
+
+/// As Android 14 and later: ordinary text grows, text that is big already doesn't.
+class _AndroidText extends TextScaler {
+  const _AndroidText(this.factor);
+  final double factor;
+
+  @override
+  double scale(double fontSize) => fontSize >= 100 ? fontSize : fontSize * factor;
+
+  @override
+  double get textScaleFactor => factor;
 }

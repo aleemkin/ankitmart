@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:get/get.dart';
 
 import '../../../../core/api/api.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -19,22 +20,14 @@ String utrHint(String utr) {
 }
 
 /// The customer sends the UTR number of their UPI payment, for the shop to check.
-class UtrForm extends StatefulWidget {
+class UtrForm extends StatelessWidget {
   const UtrForm(this.controller, {super.key});
   final OrderController controller;
 
-  @override
-  State<UtrForm> createState() => _UtrFormState();
-}
-
-class _UtrFormState extends State<UtrForm> {
-  final _utr = TextEditingController();
-  String? _problem;
-
-  Future<void> _send() async {
-    final utr = _utr.text;
-    final wrong = utrProblem(utr);
-    if (wrong != null) return setState(() => _problem = wrong);
+  Future<void> _send(BuildContext context) async {
+    final utr = controller.utr.text;
+    controller.utrError.value = utrProblem(utr);
+    if (controller.utrError.value != null) return;
     FocusScope.of(context).unfocus();
     final spaced = [for (var i = 0; i < 12; i += 4) utr.substring(i, i + 4)].join(' ');
     final sure = await confirmDialog(
@@ -44,13 +37,16 @@ class _UtrFormState extends State<UtrForm> {
       confirm: 'Yes, send it',
       cancel: 'Check again',
     );
-    if (!sure || !mounted) return;
+    // Sent also if the order changed while they were asked: the API says whether it still can be.
+    if (!sure) return;
     try {
-      await widget.controller.sendUtr(utr);
+      await controller.sendUtr(utr);
       showMessage("Thank you! We'll check your payment shortly.");
     } on ApiProblem catch (problem) {
-      if (mounted) {
-        setState(() => _problem = problem.message);
+      final order = controller.order.data.value;
+      final formStays = !controller.isClosed && order != null && canSendUtr(order);
+      if (formStays) {
+        controller.utrError.value = problem.message;
       } else {
         showProblem(problem);
       }
@@ -58,38 +54,38 @@ class _UtrFormState extends State<UtrForm> {
   }
 
   @override
-  void dispose() {
-    _utr.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 12,
     children: [
-      TextField(
-        controller: _utr,
-        keyboardType: TextInputType.number,
-        autocorrect: false,
-        enableSuggestions: false,
-        // Never cut to 12 digits: a longer number is the wrong one, and it can be sent only once.
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        onChanged: (_) => setState(() => _problem = null),
-        style: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.5,
-          fontFeatures: tabular,
-        ),
-        decoration: InputDecoration(
-          labelText: 'UTR / UPI reference number',
-          helperText: utrHint(_utr.text),
-          helperMaxLines: 3,
-          errorText: _problem,
+      ValueListenableBuilder(
+        valueListenable: controller.utr,
+        builder: (_, typed, _) => Obx(
+          () => TextField(
+            controller: controller.utr,
+            keyboardType: TextInputType.number,
+            autocorrect: false,
+            enableSuggestions: false,
+            // Never cut to 12 digits: a longer number is the wrong one, and it can be sent only once.
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            onChanged: (_) => controller.utrError.value = null,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.5,
+              fontFeatures: tabular,
+            ),
+            decoration: InputDecoration(
+              labelText: 'UTR / UPI reference number',
+              helperText: utrHint(typed.text),
+              helperMaxLines: 3,
+              errorText: controller.utrError.value,
+              errorMaxLines: 5,
+            ),
+          ),
         ),
       ),
-      BusyButton(label: 'Send UTR number', onPressed: _send),
+      BusyButton(label: 'Send UTR number', onPressed: () => _send(context)),
       Text(
         'You can send it only once, so please check it first.',
         textAlign: TextAlign.center,

@@ -6,13 +6,14 @@ import 'package:get/get.dart';
 
 import '../../../core/api/resource.dart';
 import '../../../core/theme/app_colors.dart';
+import 'card_parts.dart';
 import 'product_card.dart';
 
 /// Three compact cards a row on phones (two with large text), and as many as fit on wider screens,
 /// all equally tall.
 SliverGridDelegate productGrid(BuildContext context, double width) {
   const gap = 10.0;
-  final least = MediaQuery.textScalerOf(context).scale(102);
+  final least = 102 * textFactor(context);
   final columns = max(2, (width + gap) ~/ (least + gap));
   return SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: columns,

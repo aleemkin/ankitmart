@@ -43,7 +43,7 @@ class ProductSearchController extends GetxController with Watches {
     ]);
     watch(debounce(typed, search, time: const Duration(milliseconds: 350)));
     watch(
-      ever(DeliveryLocation.to.area, (_) {
+      ever(DeliveryLocation.to.code, (_) {
         if (query.isNotEmpty) feed.show();
       }),
     );

@@ -1,5 +1,6 @@
 import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:dio/dio.dart' show Response;
+import 'package:flutter/widgets.dart' show TextEditingController;
 import 'package:get/get.dart' hide Response;
 
 import '../../../core/api/api.dart';
@@ -17,6 +18,11 @@ class OrderController extends GetxController with Watches {
 
   final String id;
   late final order = Resource<Order>(() => call(() => shopApi.orders.ordersIdGet(id: id)));
+
+  /// The typed UTR number and why it was refused. Kept here, so they stay when the shop cancels the
+  /// order meanwhile and the form moves to another place.
+  final utr = TextEditingController();
+  final utrError = RxnString();
 
   @override
   void onInit() {
@@ -49,12 +55,19 @@ class OrderController extends GetxController with Watches {
   );
 
   /// Sends the UTR number of the UPI payment. The API takes it only once.
-  Future<void> sendUtr(String utr) => _update(
-    () => shopApi.orders.ordersIdPaymentPost(
-      id: id,
-      submitPaymentBody: SubmitPaymentBody(utr: utr),
-    ),
-  );
+  Future<void> sendUtr(String utr) async {
+    try {
+      await _update(
+        () => shopApi.orders.ordersIdPaymentPost(
+          id: id,
+          submitPaymentBody: SubmitPaymentBody(utr: utr),
+        ),
+      );
+    } on ApiProblem {
+      // Only the answer got lost: the order has the number.
+      if (order.data.value?.payment.utr != utr) rethrow;
+    }
+  }
 
   Future<void> _update(Future<Response<Order>> Function() request) async {
     try {
@@ -68,9 +81,18 @@ class OrderController extends GetxController with Watches {
   @override
   void onClose() {
     if (justPlaced == id) justPlaced = null;
+    utr.dispose();
     super.onClose();
   }
 }
 
 /// Not delivered or cancelled yet.
 bool isOpen(OrderStatus status) => orderSteps.contains(status) && status != OrderStatus.delivered;
+
+/// The UTR is sent once, also after the order was cancelled: the payment is then sent back.
+bool canSendUtr(Order order) =>
+    order.payment.method == PaymentMethod.upi && order.payment.status == PaymentStatus.pending;
+
+/// When and by whom the order got this status. Null if it hasn't had it.
+StatusChange? changeTo(Order order, OrderStatus status) =>
+    order.statusHistory.firstWhereOrNull((change) => change.status == status);

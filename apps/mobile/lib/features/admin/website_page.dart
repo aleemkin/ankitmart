@@ -10,11 +10,26 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import '../../core/device/links.dart';
 import '../../core/env.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/feedback.dart';
 import '../../core/widgets/states.dart';
+import 'tracking/location_source.dart';
 
-/// Whether a page belongs to the shop's own website. Anything else opens in its own app, so the
-/// admin never types a password on another site believing it's the shop's.
+/// Whether an address belongs to the shop's own website.
 bool isOurWebsite(Uri uri) => uri.scheme == 'https' && uri.host == Uri.parse(Env.website).host;
+
+/// Whether a page belongs to the website's admin panel. Anything else opens in its own app: other
+/// sites, so the admin never types a password there believing it's the shop's, and the customers'
+/// shop ("View shop"), which would take the admin panel's place.
+bool isAdminPanel(Uri uri) =>
+    isOurWebsite(uri) && (uri.path == '/admin' || uri.path.startsWith('/admin/'));
+
+/// Whether the page at [origin] may know where the phone is, such as to pin an area. Asks for the
+/// app's own permission first, but only for the shop's website.
+Future<bool> mayLocate(String origin) async {
+  final site = Uri.tryParse(origin);
+  if (site == null || !isOurWebsite(site)) return false;
+  return await LocationSource.to.access(ask: true) == LocationAccess.ready;
+}
 
 /// The admin's first page on the website, or its login: Back leaves the website from here.
 bool isWebsiteStart(Uri uri) =>
@@ -30,19 +45,24 @@ Future<void> forgetWebsite() async {
 }
 
 /// The website's admin panel, for everything admin mode doesn't have itself. It finds its way with
-/// its own menu, so a new page there needs no change here. It also has its own login, which it remembers until the admin logs out of the app.
+/// its own menu, so a new page there needs no change here. It also has its own login, which it
+/// remembers until the admin logs out of the app.
 class WebsitePage extends StatefulWidget {
-  const WebsitePage({super.key});
+  const WebsitePage({super.key, this.path = '/admin'});
+
+  /// Where it opens.
+  final String path;
 
   @override
   State<WebsitePage> createState() => _WebsitePageState();
 }
 
 class _WebsitePageState extends State<WebsitePage> {
-  late final Uri _start = Uri.parse('${Env.website}/admin');
+  late final Uri _start = Uri.parse('${Env.website}${widget.path}');
   late final WebViewController _web;
   int _progress = 0;
   bool _failed = false;
+  bool _closing = false;
 
   @override
   void initState() {
@@ -61,7 +81,7 @@ class _WebsitePageState extends State<WebsitePage> {
         },
         onNavigationRequest: (request) {
           final uri = Uri.tryParse(request.url);
-          if (!request.isMainFrame || (uri != null && isOurWebsite(uri))) {
+          if (!request.isMainFrame || (uri != null && isAdminPanel(uri))) {
             return NavigationDecision.navigate;
           }
           if (uri != null) unawaited(openLink(uri, failed: "Couldn't open this link"));
@@ -71,6 +91,11 @@ class _WebsitePageState extends State<WebsitePage> {
     );
     if (_web.platform case final AndroidWebViewController android) {
       await android.setOnShowFileSelector(_pickPhotos);
+      await android.setGeolocationPermissionsPromptCallbacks(
+        // Not kept, so that a permission taken back later counts.
+        onShowPrompt: (request) async =>
+            GeolocationPermissionsResponse(allow: await mayLocate(request.origin), retain: false),
+      );
     }
     await _web.loadRequest(_start);
   }
@@ -99,7 +124,37 @@ class _WebsitePageState extends State<WebsitePage> {
     final url = Uri.tryParse(await _web.currentUrl() ?? '');
     final leave = _failed || url == null || isWebsiteStart(url);
     if (!leave && await _web.canGoBack()) return _web.goBack();
-    if (mounted) Navigator.of(context).pop();
+    await _close();
+  }
+
+  /// Whether a form on the website has changes that aren't saved: the page marks itself then
+  /// (apps/web, form/unsaved.ts). A page that doesn't answer can't keep the admin here.
+  Future<bool> _unsaved() async {
+    if (_failed) return false;
+    try {
+      final answer = await _web
+          .runJavaScriptReturningResult('document.documentElement.dataset.unsaved === "true"')
+          .timeout(const Duration(seconds: 1));
+      return answer == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _close() async {
+    if (_closing) return;
+    _closing = true;
+    final close =
+        !await _unsaved() ||
+        await confirmDialog(
+          icon: Icons.edit_note_rounded,
+          title: 'Close without saving?',
+          message: 'Your changes on this page will be lost.',
+          confirm: 'Close',
+          danger: true,
+        );
+    _closing = false;
+    if (close && mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -123,7 +178,7 @@ class _WebsitePageState extends State<WebsitePage> {
                 shape: const CircleBorder(),
                 backgroundColor: Colors.white,
                 foregroundColor: context.colors.ink2,
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: _close,
                 child: const Icon(Icons.close_rounded, size: 20),
               ),
         body: SafeArea(

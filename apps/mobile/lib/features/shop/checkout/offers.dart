@@ -24,8 +24,10 @@ DeliveryChoice? firstChoice(DeliveryOptions options) {
   return options.express.enabled ? DeliveryChoice(type: DeliveryType.express) : null;
 }
 
+/// With the time the customer sees, so the order isn't placed for another one if the shop has
+/// changed the slot since.
 DeliveryChoice slotChoice(DeliveryDaySlotsInner slot, DeliveryDay day) =>
-    DeliveryChoice(type: DeliveryType.slot, slotId: slot.id, date: day.date);
+    DeliveryChoice(type: DeliveryType.slot, slotId: slot.id, date: day.date, slotLabel: slot.label);
 
 bool isStillOffered(DeliveryChoice choice, DeliveryOptions options) =>
     choice.type == DeliveryType.express

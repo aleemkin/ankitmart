@@ -7,6 +7,7 @@ import '../../../core/text/labels.dart';
 import '../../../core/theme/order_look.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
+import '../tracking/delivery_tracker.dart';
 import 'action_sheet.dart';
 import 'deliver_sheet.dart';
 import 'order_actions.dart';
@@ -45,7 +46,16 @@ class _NextStepButtonState extends State<NextStepButton> {
   Future<void> _move(AdminStatusBodyStatusEnum next) async {
     try {
       final order = await OrderActions.moveTo(widget.order.id, next);
-      showMessage('${order.orderNo}: ${orderStatusLabel(order.status).toLowerCase()}');
+      final done = '${order.orderNo}: ${orderStatusLabel(order.status).toLowerCase()}';
+      final tracker = DeliveryTracker.to;
+      if (order.status != OrderStatus.outForDelivery || tracker.isActive) return showMessage(done);
+      // Sharing ends when no order is out, so it has to be started again for this one.
+      tracker.note.value = null;
+      showMessage(
+        "$done. The customer can't see where you are yet.",
+        action: 'Start delivery',
+        onAction: tracker.start,
+      );
     } catch (error) {
       showProblem(error);
     }

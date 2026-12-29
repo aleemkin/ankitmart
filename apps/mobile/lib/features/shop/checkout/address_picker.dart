@@ -34,11 +34,17 @@ class AddressPicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
       children: [
+        if (controller.addressGone.value)
+          const Notice(
+            tone: NoticeTone.warning,
+            icon: Icons.warning_amber_rounded,
+            message: 'The address you chose was deleted. Please choose another one.',
+          ),
         for (final a in addresses)
           ChoiceCard(
             key: ValueKey(a.id),
             selected: a.id == chosen,
-            onSelect: () => controller.addressId.value = a.id,
+            onSelect: () => controller.chooseAddress(a.id),
             icon: Icons.home_outlined,
             title: a.label,
             detail: Column(
@@ -48,7 +54,7 @@ class AddressPicker extends StatelessWidget {
                 Text(formatAddress(line1: a.line1, landmark: a.landmark, pincode: a.pincode)),
                 if (served != null && !served.any((area) => area.code == a.pincode))
                   Text(
-                    "We don't deliver here yet",
+                    "We're not delivering here right now",
                     style: TextStyle(color: context.colors.danger, fontWeight: FontWeight.w700),
                   ),
               ],

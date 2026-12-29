@@ -12,14 +12,18 @@ import '../../../core/widgets/feedback.dart';
 /// for checkout. An answer counts only for the exact cart, pincode and delivery type it was asked
 /// for, so an old one can never let an order through.
 class CartQuoter {
-  CartQuoter({required this.pincode, this.type = _slot});
+  CartQuoter({required this.pincode, this.type = _slot, this.tellPrices = _always});
 
   static const _pause = Duration(milliseconds: 350);
   static DeliveryType _slot() => DeliveryType.slot;
+  static bool _always() => true;
 
   /// Where to and how, as chosen right now. Both read observables.
   final String? Function() pincode;
   final DeliveryType Function() type;
+
+  /// Whether to say that prices changed. Not when the page is saying so itself.
+  final bool Function() tellPrices;
 
   /// The newest answer. It may be for an older cart: act only on [current].
   final latest = Rxn<CartQuote>();
@@ -83,7 +87,7 @@ class CartQuoter {
       _answered.value = wanted;
       problem.value = null;
       // The cart bar adds up the saved prices, so keep those the same as the bill.
-      if (Cart.to.updatePrices(quote.lines)) {
+      if (Cart.to.updatePrices(quote.lines) && tellPrices()) {
         showMessage('Some prices have changed since you added these items.');
       }
     } on ApiProblem catch (error) {
@@ -128,8 +132,8 @@ String blockerText(
   String elsewhere = 'Choose another location.',
 }) => switch (blocker) {
   QuoteBlocker.storeClosed =>
-    'The shop is closed right now, so orders are paused. Your cart is saved.',
-  QuoteBlocker.pincodeNotServed => "We don't deliver to $pincode yet. $elsewhere",
+    "The shop is closed right now, so we can't take new orders. Your cart is saved.",
+  QuoteBlocker.pincodeNotServed => "We're not delivering to $pincode right now. $elsewhere",
   QuoteBlocker.itemsNeedAttention =>
     "Some items can't be ordered as they are. Please change or remove them.",
   QuoteBlocker.expressUnavailable =>

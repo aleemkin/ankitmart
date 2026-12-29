@@ -20,12 +20,15 @@ import 'size_choice.dart';
 
 /// One product: its photos, sizes, price and what the shop says about it.
 class ProductPage extends StatelessWidget {
-  const ProductPage({super.key, required this.slug});
+  const ProductPage({super.key, required this.slug, this.variantId});
   final String slug;
+
+  /// The size to start with, if it still exists.
+  final String? variantId;
 
   @override
   Widget build(BuildContext context) => Scoped(
-    create: () => ProductController(slug),
+    create: () => ProductController(slug, variantId),
     builder: (context, controller) => Scaffold(
       appBar: AppBar(
         backgroundColor: context.colors.tile,

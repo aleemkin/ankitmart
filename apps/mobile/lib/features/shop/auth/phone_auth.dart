@@ -87,5 +87,6 @@ String otpMessage(Object error, String doing) =>
       'too-many-requests' ||
       'quota-exceeded' => 'Too many tries. Please wait a few minutes and try again.',
       'network-request-failed' => "Can't connect. Check your internet and try again.",
-      _ => "Couldn't $doing the code. Please try again.",
+      _ when doing == 'check' => "That code didn't work. Ask for a new one.",
+      _ => "Couldn't send the code. Please try again.",
     };

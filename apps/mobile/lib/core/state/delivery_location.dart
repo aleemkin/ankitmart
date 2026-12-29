@@ -21,18 +21,28 @@ class DeliveryLocation extends GetxService {
 
   final Store _store;
   final area = Rxn<DeliveryArea>();
+
+  /// The pincode by itself. Pages follow this one to load products for another area: it stays the
+  /// same when the shop only renames the area.
+  final code = RxnString();
+
+  /// The saved address the customer tapped to choose the area. Checkout then starts with that one.
+  final addressId = RxnString();
   Worker? _onResume;
 
-  String? get pincode => area.value?.pincode;
+  String? get pincode => code.value;
 
   @override
   void onInit() {
     super.onInit();
-    area.value = _store.read(_key, (json) {
-      final saved = json as Map<String, dynamic>;
-      final pincode = saved['pincode'] as String;
-      return _pincode.hasMatch(pincode) ? (pincode: pincode, area: saved['area'] as String) : null;
-    });
+    final saved = _store.read(_key, (json) => json as Map<String, dynamic>);
+    if (saved case {'pincode': final String pincode, 'area': final String name}
+        when _pincode.hasMatch(pincode)) {
+      area.value = (pincode: pincode, area: name);
+      final address = saved['addressId'];
+      if (address is String) addressId.value = address;
+    }
+    code.value = area.value?.pincode;
     _onResume = ever(AppResume.to.count, (_) => check());
     unawaited(check());
   }
@@ -43,30 +53,59 @@ class DeliveryLocation extends GetxService {
     super.onClose();
   }
 
-  void choose(String pincode, String areaName) {
+  void choose(String pincode, String areaName, {String? addressId}) {
     area.value = (pincode: pincode, area: areaName);
-    unawaited(_store.write(_key, {'pincode': pincode, 'area': areaName}));
+    this.addressId.value = addressId;
+    code.value = pincode;
+    _save();
+  }
+
+  /// Keeps the area, but no longer the address it was chosen with.
+  void forgetAddress() {
+    if (addressId.value == null) return;
+    addressId.value = null;
+    _save();
   }
 
   /// The shop stopped delivering there: the app asks for another location.
   void clear() {
     area.value = null;
-    unawaited(_store.write(_key, null));
+    addressId.value = null;
+    code.value = null;
+    _save();
   }
 
-  /// Forgets the chosen area if the shop has stopped delivering there. When the API can't be asked,
-  /// it's kept. Runs by itself when the app starts and when the customer returns to it.
+  void _save() {
+    final area = this.area.value;
+    unawaited(
+      _store.write(
+        _key,
+        area == null
+            ? null
+            : {'pincode': area.pincode, 'area': area.area, 'addressId': ?addressId.value},
+      ),
+    );
+  }
+
+  /// Forgets the chosen area if the shop has stopped delivering there, and takes over its new name
+  /// if the shop has renamed it. When the API can't be asked, everything is kept. Runs by itself when the app starts and when the customer returns to it.
   Future<void> check() async {
-    final code = pincode;
-    if (code == null || adminApi.session.loggedIn.value) return;
+    final asked = pincode;
+    if (asked == null || adminApi.session.loggedIn.value) return;
     try {
-      final result = await call(() => shopApi.catalog.pincodesCheckCodeGet(code: code));
-      if (result.serviceable || pincode != code) return;
+      final result = await call(() => shopApi.catalog.pincodesCheckCodeGet(code: asked));
+      if (pincode != asked) return;
+      if (result.serviceable) {
+        final name = result.area ?? '';
+        if (name.isEmpty || name == area.value?.area) return;
+        area.value = (pincode: asked, area: name);
+        return _save();
+      }
     } on ApiProblem {
       return;
     }
     clear();
-    _tell("We're not delivering to $code right now. Please choose another location.");
+    _tell("We're not delivering to $asked right now. Please choose another location.");
   }
 
   /// The answer can come before the first screen is there to show it on.

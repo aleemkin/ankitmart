@@ -17,6 +17,7 @@ class PaymentPicker extends StatelessWidget {
   Widget build(BuildContext context) => Obx(() {
     final settings = Shop.to.settings.data.value;
     final chosen = controller.payment.value;
+    final gone = controller.paymentGone.value;
     if (settings == null) return const SizedBox.shrink();
     if (firstMethod(settings) == null) {
       return const Notice(
@@ -28,6 +29,14 @@ class PaymentPicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
       children: [
+        if (gone != null)
+          Notice(
+            tone: NoticeTone.warning,
+            icon: Icons.warning_amber_rounded,
+            message:
+                "${gone == PaymentMethod.cod ? 'Pay on delivery' : 'UPI payment'} isn't available "
+                'any more. Please choose how to pay.',
+          ),
         if (methodOffered(PaymentMethod.upi, settings))
           ChoiceCard(
             selected: chosen == PaymentMethod.upi,

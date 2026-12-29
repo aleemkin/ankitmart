@@ -7,7 +7,8 @@ abstract final class Env {
   /// Set to true once android/app/google-services.json is there.
   static const firebase = bool.fromEnvironment('FIREBASE');
 
-  /// Test builds can name another one, such as the temporary copy (deploy/preview.sh).
+  /// The website, without a slash at the end. Admin mode opens its admin panel, so a build for the
+  /// Play Store has to name it (android/app/build.gradle.kts).
   static const website = String.fromEnvironment(
     'WEBSITE_URL',
     defaultValue: 'https://ankitmart.in',

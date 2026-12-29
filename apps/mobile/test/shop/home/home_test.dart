@@ -108,16 +108,87 @@ void main() {
     expect(terms({}), [
       'Delivery ₹20',
       'Express delivery +₹30',
-      'Pay by UPI or cash on delivery',
+      'Pay by UPI now, or cash or UPI at your door',
       'Pick your delivery slot',
       'See each step of your order',
       'Minimum order ₹100',
     ]);
     expect(terms({'deliveryFee': 0, 'expressEnabled': false, 'upiVpa': '', 'minOrderValue': 0}), [
       'Free delivery',
-      'Pay by cash on delivery',
+      'Pay by cash or UPI at your door',
       'Pick your delivery slot',
       'See each step of your order',
     ]);
+    expect(terms({'codEnabled': false}), contains('Pay by UPI'));
+    expect(terms({'codEnabled': false, 'upiEnabled': false}).join(), isNot(contains('Pay')));
+  });
+
+  testWidgets('with every slot switched off, nobody is told to pick one', (tester) async {
+    final fakes = await startTest(prefs: fort);
+    fakes
+      ..banners([])
+      ..categories([]);
+    await pumpPage(tester, const HomePage());
+    await load(tester);
+    expect(find.text('Pick your delivery slot'), findsOneWidget, reason: 'not known yet');
+    fakes.slots([]);
+    unawaited(Shop.to.load());
+    await load(tester);
+    expect(find.text('Pick your delivery slot'), findsNothing);
+    fakes.slots(['7–9 AM']);
+    unawaited(Shop.to.load());
+    await load(tester);
+    expect(find.text('Pick your delivery slot'), findsOneWidget);
+  });
+
+  testWidgets('an area without any products says so', (tester) async {
+    final fakes = await startTest(prefs: fort);
+    fakes
+      ..banners([])
+      ..categories([categoryJson('Staples')])
+      ..products(pageJson([]))
+      ..products(pageJson([]), category: 'staples')
+      ..products(pageJson(['Mangoes']), pincode: '400005')
+      ..products(pageJson(['Mangoes']), category: 'staples', pincode: '400005');
+    await pumpPage(tester, const HomePage(), size: const Size(400, 1600));
+    await load(tester);
+    expect(find.text('Nothing is sold in Fort yet'), findsOneWidget);
+    expect(find.textContaining('adding products for pincode 400001'), findsOneWidget);
+    expect(find.text('Change location'), findsOneWidget);
+    expect(find.text('Call the shop'), findsOneWidget);
+    DeliveryLocation.to.choose('400005', 'Colaba');
+    await load(tester);
+    expect(find.textContaining('Nothing is sold'), findsNothing);
+    expect(find.text('Mangoes'), findsOneWidget);
+    DeliveryLocation.to.clear();
+    await load(tester);
+    expect(find.textContaining('Nothing is sold'), findsNothing);
+  });
+
+  testWidgets('after a start without internet, Try again loads the whole page', (tester) async {
+    final fakes = await startTest(prefs: fort, loggedIn: true);
+    void offline(String path) =>
+        fakes.shop.onGet(path, (server) => server.reply(502, 'no connection'));
+    ['/banners', '/categories', '/settings/public', '/me'].forEach(offline);
+    Shop.to.settings.reset();
+    Shop.to.me.reset();
+    unawaited(Shop.to.load());
+    await pumpPage(tester, const HomePage());
+    await load(tester);
+    expect(find.textContaining('The shop is closed'), findsNothing);
+
+    fakes
+      ..banners([])
+      ..categories([categoryJson('Staples')])
+      ..shop.onGet(
+        '/settings/public',
+        (server) => server.reply(200, {...settingsJson, 'storeOpen': false}),
+      )
+      ..shop.onGet('/me', (server) => server.reply(200, meJson));
+    await tester.tap(find.text('Try again'));
+    await load(tester);
+    expect(find.textContaining('The shop is closed right now'), findsOneWidget);
+    expect(find.text('Shop by category'), findsOneWidget);
+    expect(Shop.to.me.data.value?.name, 'Asha Rao');
   });
 }

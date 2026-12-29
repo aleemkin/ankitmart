@@ -110,14 +110,19 @@ class _AddressFormState extends State<_AddressForm> {
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  pinError ?? 'Move the map until the pin is on your door, so we find you quickly.',
+                  pinError ??
+                      'Tap the button on the map, then move the map until the pin is on your door.',
                   style: TextStyle(
                     height: 1.4,
                     color: pinError == null ? context.colors.ink2 : context.colors.danger,
                     fontWeight: pinError == null ? null : FontWeight.w600,
                   ),
                 ),
-                AddressMap(start: widget.draft.pin, onPlaced: form.placePin),
+                AddressMap(
+                  start: widget.draft.pin,
+                  unlock: form.isNew ? 'Set the pin on the map' : 'Move the pin',
+                  onPlaced: form.placePin,
+                ),
               ],
             ),
             LabeledField(
@@ -153,6 +158,8 @@ class _AddressFormState extends State<_AddressForm> {
               formatters: [FilteringTextInputFormatter.digitsOnly],
               onChanged: (_) {
                 form.clearError(AddressField.pincode);
+                // The pin may only have been too far from the pincode typed before.
+                form.clearError(AddressField.location);
                 form.checkPincode();
               },
             ),
@@ -160,7 +167,8 @@ class _AddressFormState extends State<_AddressForm> {
               Notice(
                 tone: NoticeTone.warning,
                 icon: Icons.location_off_outlined,
-                message: "We don't deliver to $notServed yet. You can still save this address.",
+                message:
+                    "We're not delivering to $notServed right now. You can still save this address.",
               ),
             LabeledField(
               key: _places[AddressField.name],

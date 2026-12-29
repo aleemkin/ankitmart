@@ -71,10 +71,12 @@ if (keyFile.exists()) {
             // Flutter passes each KEY=VALUE as base64, with commas in between.
             val settings = dartDefines.get().split(",").filter { it.isNotEmpty() }
                 .map { String(Base64.getDecoder().decode(it)) }
-            if ("FIREBASE=true" !in settings || settings.none { it.startsWith("API_URL=https://") }) {
+            // Only the origin: the app adds the path itself, such as /admin.
+            val origin = Regex("(API_URL|WEBSITE_URL)=https://[^/]+")
+            if ("FIREBASE=true" !in settings || settings.count { origin.matches(it) } != 2) {
                 throw GradleException(
-                    "Add --dart-define-from-file=env.json, with FIREBASE true and an https API_URL " +
-                        "(see env.example.json)."
+                    "Add --dart-define-from-file=env.json, with FIREBASE true, and API_URL and " +
+                        "WEBSITE_URL with https:// and without a slash at the end (see env.example.json)."
                 )
             }
             if (!hasFirebase) {

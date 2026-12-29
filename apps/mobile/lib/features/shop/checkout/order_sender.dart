@@ -1,11 +1,16 @@
-import 'dart:convert';
+import 'dart:async';
+import 'dart:io';
 
 import 'package:ankitmart_api/ankitmart_api.dart';
+import 'package:dio/dio.dart' show DioException;
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api.dart';
 import '../../../core/state/cart.dart';
+import '../../../core/state/shop.dart';
+import '../../../core/state/store.dart';
+import 'sent_order.dart';
 
 /// How sending an order went.
 sealed class SendResult {
@@ -13,13 +18,22 @@ sealed class SendResult {
 }
 
 class OrderPlaced extends SendResult {
-  const OrderPlaced(this.order);
+  const OrderPlaced(this.order, {this.asSent = true});
   final Order order;
+
+  /// False: it's an earlier order that went through after all, with other choices. The one just
+  /// sent wasn't placed.
+  final bool asSent;
 }
 
 /// No clear answer: the order may exist all the same.
 class OrderUnconfirmed extends SendResult {
   const OrderUnconfirmed();
+}
+
+/// The phone has no connection, so nothing was sent.
+class OrderNotSent extends SendResult {
+  const OrderNotSent();
 }
 
 /// The API said no, so there is no order.
@@ -28,79 +42,188 @@ class OrderRefused extends SendResult {
   final ApiProblem problem;
 }
 
-/// Sends orders, and remembers the last one without a clear answer, also after checkout is closed.
-/// Sending the same order again then uses the same idempotency key, and the API returns the order
-/// it already has instead of placing a second one.
+/// What is known about an order whose answer got lost.
+enum LostOrder { checking, notPlaced, unknown }
+
+/// Sends orders, and keeps the one without a clear answer on the phone, also after the app was
+/// closed. The next order then uses the same idempotency key, so the API returns the order it
+/// already has, or places this one: never both.
 class OrderSender extends GetxService {
   static OrderSender get to => Get.isRegistered<OrderSender>()
       ? Get.find<OrderSender>()
       : Get.put(OrderSender(), permanent: true);
 
-  static String newKey() => const Uuid().v4();
+  static const _key = 'unanswered_order';
+
+  /// After this long, an order the API doesn't have isn't coming any more.
+  static const _giveUp = Duration(hours: 24);
 
   /// What the customer picked, kept while they leave checkout, such as to change the cart.
+  String? pickedAddress;
   DeliveryChoice? pickedDelivery;
   PaymentMethod? pickedPayment;
 
-  PlaceOrderBody? _unanswered;
-  String? _lastPlaced;
+  final _store = Get.find<Store>();
+  final _unanswered = Rxn<UnansweredOrder>();
+  final _state = LostOrder.checking.obs;
+  final _sending = 0.obs;
+  bool _asking = false;
 
-  /// Sends [order]. Its own key is the one of this visit to checkout.
-  Future<SendResult> send(PlaceOrderBody order) {
-    final waiting = _unanswered;
-    // The same order again after leaving checkout and coming back keeps its key too.
-    return _post(
-      waiting != null && _same(waiting, order) ? _withKey(order, waiting.idempotencyKey) : order,
+  /// Goes up when an order that got no answer turns out to have been placed.
+  final found = 0.obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    _unanswered.value = _store.read(
+      _key,
+      (json) => UnansweredOrder.fromJson(json as Map<String, dynamic>),
     );
   }
 
-  Future<SendResult> _post(PlaceOrderBody body) async {
-    final retry = _unanswered?.idempotencyKey == body.idempotencyKey;
-    _unanswered = body;
-    final Order order;
+  /// The customer's order without an answer. While their account hasn't loaded, any is taken for
+  /// theirs: it's forgotten at every logout.
+  UnansweredOrder? get _waiting {
+    final saved = _unanswered.value;
+    final me = Shop.to.me.data.value;
+    if (saved == null || _sending.value > 0 || !shopApi.session.loggedIn.value) return null;
+    return me == null || me.id == saved.userId ? saved : null;
+  }
+
+  /// What to tell the customer about it, or null when there's nothing to tell. Read it inside Obx.
+  LostOrder? get lost => switch (_state.value) {
+    _ when _waiting == null => null,
+    LostOrder.notPlaced when Cart.to.items.isEmpty => null, // nothing to place now
+    final state => state,
+  };
+
+  void _save(UnansweredOrder? order) {
+    _unanswered.value = order;
+    _state.value = LostOrder.checking;
+    unawaited(_store.write(_key, order?.toJson()));
+  }
+
+  void _forgetPicked() {
+    pickedAddress = null;
+    pickedDelivery = null;
+    pickedPayment = null;
+  }
+
+  /// Call it when the customer logs out or deletes the account. Not when a login ends by itself:
+  /// the same customer could then order twice after logging in again.
+  void forget() {
+    _forgetPicked();
+    _save(null);
+  }
+
+  /// Takes an order that went through out of the cart, but not a second time. Returns false then.
+  bool _settle(String key, Order order) {
+    if (_unanswered.value?.key != key) return false;
+    _save(null);
+    if (order.status == OrderStatus.cancelled) return true; // the cart stays, to order again
+    Cart.to.removeOrdered([
+      for (final item in order.items)
+        CartItemInput(productId: item.productId, variantId: item.variantId, qty: item.qty),
+    ]);
+    _forgetPicked();
+    return true;
+  }
+
+  /// Asks the API about the order without an answer. Returns it if it went through; then it's
+  /// taken out of the cart.
+  Future<Order?> ask() async {
+    final waiting = _waiting;
+    if (waiting == null || _asking) return null;
+    _asking = true;
+    Order? order;
+    ApiProblem? problem;
     try {
-      order = await call(() => shopApi.orders.ordersPost(placeOrderBody: body));
-    } on ApiProblem catch (problem) {
+      order = await call(
+        () => shopApi.orders.ordersByKeyIdempotencyKeyGet(idempotencyKey: waiting.key),
+      );
+    } on ApiProblem catch (error) {
+      problem = error;
+    } finally {
+      _asking = false;
+    }
+    // Sent again or forgotten meanwhile: this answer says nothing about that.
+    if (!identical(_waiting, waiting)) return null;
+    if (order != null) {
+      _settle(waiting.key, order);
+      found.value++;
+      return order.status == OrderStatus.cancelled ? null : order;
+    }
+    if (problem?.code == ErrorCode.NOT_FOUND) {
+      _state.value = LostOrder.notPlaced;
+      if (DateTime.now().difference(waiting.sentAt) > _giveUp) _save(null);
+    } else if (_state.value == LostOrder.checking) {
+      _state.value = LostOrder.unknown;
+    }
+    return null;
+  }
+
+  /// Places [order] for the customer with this id.
+  Future<SendResult> send(NewOrder order, {required String userId}) {
+    final saved = _unanswered.value;
+    // An earlier try may have gone through, also when the customer has changed something since.
+    final retry = saved != null && saved.userId == userId;
+    return _post(order, userId, key: retry ? saved.key : const Uuid().v4(), retry: retry);
+  }
+
+  Future<SendResult> _post(
+    NewOrder order,
+    String userId, {
+    required String key,
+    required bool retry,
+  }) async {
+    // Saved before sending: the app may be closed before the answer comes.
+    _save(UnansweredOrder(key: key, userId: userId, sentAt: DateTime.now()));
+    _sending.value++;
+    final Order placed;
+    try {
+      final body = PlaceOrderBody(
+        idempotencyKey: key,
+        addressId: order.address.id,
+        items: order.items,
+        delivery: order.delivery,
+        paymentMethod: order.payment,
+        expectedTotal: order.total,
+      );
+      placed = (await shopApi.orders.ordersPost(placeOrderBody: body)).data!;
+    } catch (error) {
+      _sending.value--;
+      final problem = ApiProblem.of(error);
+      // Nothing left the phone. An earlier try may still have gone through.
+      if (!retry && _neverSent(error)) {
+        _save(null);
+        return const OrderNotSent();
+      }
       // No answer, or one that isn't the API's own, such as a proxy's: the order may be saved.
       if (problem.isOffline || problem.status >= 502 || problem.code == null) {
         return const OrderUnconfirmed();
       }
       // These come before the API looks for the earlier try, so they say nothing about it.
       if (retry && const [401, 429, 500].contains(problem.status)) return const OrderUnconfirmed();
-      _unanswered = null;
+      _save(null);
       return OrderRefused(problem);
     }
-    _unanswered = null;
-    // An earlier try did go through, and that order is over by now: this is a new one. If it's
+    _sending.value--;
+    // The earlier try did go through, and that order is over by now: this is a new one. If it's
     // still open, it's the order they're waiting for, so it must not be placed twice.
-    if (order.status == OrderStatus.cancelled || order.status == OrderStatus.delivered) {
-      return _post(_withKey(body, newKey()));
+    if (retry &&
+        (placed.status == OrderStatus.cancelled || placed.status == OrderStatus.delivered)) {
+      return _post(order, userId, key: const Uuid().v4(), retry: false);
     }
-    if (order.id != _lastPlaced) {
-      // Two answers for one order must not empty the cart twice.
-      _lastPlaced = order.id;
-      Cart.to.removeOrdered([
-        for (final item in order.items)
-          CartItemInput(productId: item.productId, variantId: item.variantId, qty: item.qty),
-      ]);
-    }
-    pickedDelivery = null;
-    pickedPayment = null;
-    return OrderPlaced(order);
+    _settle(key, placed);
+    return OrderPlaced(placed, asSent: !retry || isWhatWasSent(placed, order));
   }
 
-  /// Whether both ask for the same thing. The total is only what the customer saw.
-  static bool _same(PlaceOrderBody a, PlaceOrderBody b) => _contents(a) == _contents(b);
-
-  static String _contents(PlaceOrderBody order) =>
-      jsonEncode({...order.toJson(), 'idempotencyKey': '', 'expectedTotal': 0});
-
-  static PlaceOrderBody _withKey(PlaceOrderBody order, String key) => PlaceOrderBody(
-    idempotencyKey: key,
-    addressId: order.addressId,
-    items: order.items,
-    delivery: order.delivery,
-    paymentMethod: order.paymentMethod,
-    expectedTotal: order.expectedTotal,
-  );
+  /// The phone didn't even find the way to the server: no network, or no answer to its name.
+  static bool _neverSent(Object error) {
+    final cause = error is DioException ? error.error : null;
+    if (cause is! SocketException) return false;
+    const unreachable = 101; // Linux and Android: ENETUNREACH
+    return cause.message.startsWith('Failed host lookup') ||
+        cause.osError?.errorCode == unreachable;
+  }
 }

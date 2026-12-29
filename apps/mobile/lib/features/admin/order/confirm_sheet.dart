@@ -17,6 +17,7 @@ class ConfirmSheet extends StatefulWidget {
     this.danger = false,
     this.field,
     this.hint,
+    this.help,
     this.required = false,
   });
 
@@ -30,6 +31,9 @@ class ConfirmSheet extends StatefulWidget {
   /// The label of the text field, or null for none.
   final String? field;
   final String? hint;
+
+  /// Said under the field.
+  final String? help;
 
   /// Whether the text has to be filled in.
   final bool required;
@@ -65,7 +69,12 @@ class _ConfirmSheetState extends State<ConfirmSheet> {
           minLines: 1,
           maxLines: 3,
           textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(labelText: widget.field, hintText: widget.hint),
+          decoration: InputDecoration(
+            labelText: widget.field,
+            hintText: widget.hint,
+            helperText: widget.help,
+            helperMaxLines: 3,
+          ),
         ),
       ValueListenableBuilder(
         valueListenable: _text,

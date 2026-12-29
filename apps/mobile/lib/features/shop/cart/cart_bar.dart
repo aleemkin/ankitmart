@@ -71,16 +71,22 @@ class _Bar extends StatelessWidget {
                 children: [
                   Icon(Icons.shopping_bag_outlined, color: c.onPrimary, size: 22),
                   const SizedBox(width: 10),
+                  // With large text the amount, then "View cart", go below: never cut short.
                   Expanded(
-                    child: Text(
-                      '${plural(count, 'item')}  ·  ${formatPaise(total)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: 8,
+                      children: [
+                        Wrap(
+                          children: [
+                            Text('${plural(count, 'item')}  ·  ', style: text),
+                            Text(formatPaise(total), style: text),
+                          ],
+                        ),
+                        Text('View cart', style: text),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text('View cart', style: text),
                   Icon(Icons.chevron_right_rounded, color: c.onPrimary, size: 22),
                 ],
               ),

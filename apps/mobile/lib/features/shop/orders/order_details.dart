@@ -88,6 +88,15 @@ bool isLate(Order order) =>
     isOpen(order.status) &&
     (order.delivery.slot?.date ?? indiaDay(order.createdAt)).compareTo(indiaDay()) < 0;
 
+/// It should be here by now, on the day it's due. Slots have no end time; 3 hours after the start
+/// most are over, but not all, so never call it late.
+bool isOverdue(Order order, [DateTime? now]) {
+  final slot = order.delivery.slot;
+  if (slot == null || !isOpen(order.status) || isLate(order)) return false;
+  final start = DateTime.parse('${slot.date}T${slot.startTime}:00+05:30');
+  return (now ?? DateTime.now()).difference(start) >= const Duration(hours: 3);
+}
+
 /// When and where the order comes.
 class OrderDeliveryPanel extends StatelessWidget {
   const OrderDeliveryPanel(this.order, {super.key});
@@ -109,6 +118,8 @@ class OrderDeliveryPanel extends StatelessWidget {
             title: slot == null ? 'Express delivery' : '${formatDay(slot.date)}, ${slot.label}',
             detail: late
                 ? "This order is late. Please call the shop if you need to know when it's coming."
+                : isOverdue(order)
+                ? "Not here yet? Please call the shop to ask when it's coming."
                 : slot == null && isOpen(order.status)
                 ? 'As soon as possible'
                 : null,

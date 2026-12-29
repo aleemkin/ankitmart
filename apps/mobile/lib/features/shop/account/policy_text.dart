@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 
+/// In the privacy policy and on the delete page: a blocked customer can't log in to delete anything.
+const blockedText =
+    "If your account is blocked, contact the shop first. We'll unblock it so that you can delete it.";
+
 /// A paragraph of the longer texts, such as the privacy policy, spaced for reading.
 class PolicyText extends StatelessWidget {
   const PolicyText(this.text, {super.key});

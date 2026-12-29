@@ -12,6 +12,7 @@ import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/shop_bar.dart';
 import '../../../go.dart';
 import '../layout/shop_shell.dart';
+import 'forget_customer.dart';
 import 'menu_card.dart';
 import 'profile_card.dart';
 
@@ -29,6 +30,7 @@ class AccountPage extends StatelessWidget {
     );
     if (!sure) return;
     await logoutCustomer();
+    forgetCustomer();
     showMessage("You're logged out");
     Go.shop();
   }

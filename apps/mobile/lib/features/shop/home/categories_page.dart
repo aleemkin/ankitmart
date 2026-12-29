@@ -6,6 +6,7 @@ import '../../../core/widgets/search_entry.dart';
 import '../../../core/widgets/shop_bar.dart';
 import '../../../core/widgets/states.dart';
 import '../../../go.dart';
+import '../catalog/card_parts.dart';
 import '../catalog/catalog_data.dart';
 import '../catalog/product_photo.dart';
 
@@ -45,7 +46,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
   );
 }
 
-/// Two big tiles in a row, each with its name on top and its picture in the corner.
+/// Two big tiles in a row (one with very large text), each with its name on top and its picture in the corner.
 class _Tiles extends StatelessWidget {
   const _Tiles(this.categories);
 
@@ -60,7 +61,7 @@ class _Tiles extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + MediaQuery.paddingOf(context).bottom),
         sliver: SliverGrid.builder(
           gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 240,
+            maxCrossAxisExtent: 240 * textFactor(context),
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
             mainAxisExtent: 88 + MediaQuery.textScalerOf(context).scale(15) * 1.25 * 2,

@@ -16,12 +16,12 @@ typedef ProductAnswer = ({Product? product, bool soldHere});
 
 /// One product, for the area the customer wants delivery in.
 class ProductController extends GetxController with Watches {
-  ProductController(this.slug);
+  ProductController(this.slug, String? variantId) : _picked = RxnString(variantId);
   final String slug;
 
   late final answer = Resource<ProductAnswer>(_fetch);
   final rows = CategoryRows();
-  final _picked = RxnString();
+  final RxnString _picked;
 
   @override
   void onInit() {
@@ -29,7 +29,7 @@ class ProductController extends GetxController with Watches {
     Categories.to.ensure();
     unawaited(answer.load());
     watch(
-      ever(DeliveryLocation.to.area, (_) {
+      ever(DeliveryLocation.to.code, (_) {
         rows.clear();
         answer.reset();
         unawaited(answer.load());

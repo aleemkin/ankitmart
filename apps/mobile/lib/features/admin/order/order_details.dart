@@ -37,9 +37,12 @@ class Panel extends StatelessWidget {
 
 /// A name on the left and its value on the right.
 class DetailRow extends StatelessWidget {
-  const DetailRow(this.label, this.value, {super.key, this.bold = false});
+  const DetailRow(this.label, this.value, {super.key, this.bold = false, this.copy = false});
   final String label, value;
   final bool bold;
+
+  /// Whether the value can be selected, to copy it into another app.
+  final bool copy;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -53,17 +56,17 @@ class DetailRow extends StatelessWidget {
             : TextStyle(color: context.colors.ink2),
       ),
       Expanded(
-        child: Text(
-          value,
-          textAlign: TextAlign.right,
-          style: TextStyle(
-            fontSize: bold ? 16 : null,
-            fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
-            fontFeatures: tabular,
-          ),
-        ),
+        child: copy
+            ? SelectableText(value, textAlign: TextAlign.right, style: _style)
+            : Text(value, textAlign: TextAlign.right, style: _style),
       ),
     ],
+  );
+
+  TextStyle get _style => TextStyle(
+    fontSize: bold ? 16 : null,
+    fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+    fontFeatures: tabular,
   );
 }
 
@@ -92,6 +95,8 @@ class CustomerPanel extends StatelessWidget {
               pincode: address.pincode,
             ),
           ),
+          if (customer.isBlocked)
+            const InfoRow(icon: Icons.block_rounded, title: 'This customer is blocked'),
           InfoRow(
             icon: Icons.person_rounded,
             title: address.name,

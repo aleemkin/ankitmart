@@ -54,13 +54,19 @@ class DeliveryCard extends StatelessWidget {
                           spacing: 8,
                           children: [
                             Expanded(
-                              child: Text(
-                                address.name.isEmpty ? 'Deleted account' : address.name,
-                                style: const TextStyle(
-                                  fontSize: 16.5,
-                                  height: 1.3,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    address.name.isEmpty ? 'Deleted account' : address.name,
+                                    style: const TextStyle(
+                                      fontSize: 16.5,
+                                      height: 1.3,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  OrderNumber(order),
+                                ],
                               ),
                             ),
                             ConstrainedBox(
@@ -211,6 +217,7 @@ class _Done extends StatelessWidget {
                       name.isEmpty ? 'Deleted account' : name,
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
+                    OrderNumber(order),
                     Text(paymentSummary(order).text, style: TextStyle(fontSize: 13, color: c.ink2)),
                   ],
                 ),

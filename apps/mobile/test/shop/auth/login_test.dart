@@ -3,12 +3,15 @@ import 'dart:convert';
 
 import 'package:ankitmart/core/api/api.dart';
 import 'package:ankitmart/core/state/shop.dart';
+import 'package:ankitmart/core/state/store.dart';
+import 'package:ankitmart/core/text/format.dart';
 import 'package:ankitmart/features/shop/account/rules.dart';
 import 'package:ankitmart/features/shop/auth/login_page.dart';
 import 'package:ankitmart/features/shop/auth/phone_auth.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 import 'package:http_mock_adapter/http_mock_adapter.dart';
 
 import '../../fakes/account.dart';
@@ -40,6 +43,24 @@ class _SlowPhoneAuth extends FakePhoneAuth {
   }) => sent.future;
 }
 
+/// Remembers the resend tokens it got. The first [failing] tries with one fail.
+class _TokenPhoneAuth extends FakePhoneAuth {
+  _TokenPhoneAuth({this.failing = 0});
+  int failing;
+  final tokens = <int?>[];
+
+  @override
+  Future<SentCode?> sendCode(
+    String phone, {
+    int? resendToken,
+    required void Function(PhoneProof proof) onVerified,
+  }) {
+    tokens.add(resendToken);
+    if (resendToken != null && failing-- > 0) throw const OtpProblem('No.');
+    return super.sendCode(phone, resendToken: resendToken, onVerified: onVerified);
+  }
+}
+
 Future<List<Object?>> _toCode(WidgetTester tester, FakePhoneAuth auth) async {
   final results = await openPage(tester, LoginPage(auth: auth));
   await tester.enterText(find.byType(TextField), '+91 98765 43210');
@@ -62,7 +83,8 @@ void main() {
   });
 
   test("an unknown problem with checking isn't called a problem with sending", () {
-    expect(otpMessage(StateError('?'), 'check'), "Couldn't check the code. Please try again.");
+    expect(otpMessage(StateError('?'), 'check'), "That code didn't work. Ask for a new one.");
+    expect(otpMessage(StateError('?'), 'send'), "Couldn't send the code. Please try again.");
     expect(
       otpMessage(FirebaseAuthException(code: 'session-expired'), 'check'),
       'That code has expired. Please ask for a new one.',
@@ -127,6 +149,64 @@ void main() {
     }
     await tapText(tester, 'Resend code');
     expect(auth.phones, hasLength(2));
+  });
+
+  testWidgets('logging in again within a minute asks for a new SMS', (tester) async {
+    await startTest();
+    // A number of its own: the last code is remembered beyond one page, and beyond one test.
+    Future<void> ask(_TokenPhoneAuth auth, String number) async {
+      await openPage(tester, LoginPage(auth: auth));
+      await tester.enterText(find.byType(TextField), number);
+      await tapText(tester, 'Send code');
+      expect(find.text('Enter the code we sent to ${formatPhone('+91$number')}.'), findsOneWidget);
+      Get.back<void>();
+      await settle(tester);
+    }
+
+    final first = _TokenPhoneAuth();
+    await ask(first, '9000000011');
+    expect(first.tokens, [null]);
+    final again = _TokenPhoneAuth(failing: 1);
+    await ask(again, '9000000011');
+    expect(again.tokens, [1, null], reason: 'once more without the token, if that fails');
+    final other = _TokenPhoneAuth();
+    await ask(other, '9000000012');
+    expect(other.tokens, [null], reason: 'the token belongs to the other number');
+  });
+
+  testWidgets('after a login that ended by itself, the page says why it asks', (tester) async {
+    const why = "You've been logged out. Please log in again.";
+    final fakes = await startTest(loggedIn: true);
+    _answer(fakes.shop, 200, _session());
+    await openPage(tester, LoginPage(auth: FakePhoneAuth()));
+    expect(find.text(why), findsNothing);
+    Get.back<void>();
+    await settle(tester);
+    shopApi.session.endedByItself.value = true;
+    await _toCode(tester, FakePhoneAuth());
+    await tapText(tester, 'Change number');
+    expect(find.text(why), findsOneWidget);
+    await tapText(tester, 'Send code');
+    await _type(tester, '123456');
+    expect(shopApi.session.endedByItself.value, isFalse);
+  });
+
+  testWidgets("somebody else's login forgets what was kept for the last customer", (tester) async {
+    final kept = {'recent_searches': '["whisper pads"]'};
+    String? searches() => Get.find<Store>().read('recent_searches', (json) => '$json');
+
+    // The same customer again, after the login ended by itself.
+    final fakes = await startTest(prefs: {...kept, 'customer': '"${meJson['id']}"'});
+    _answer(fakes.shop, 200, _session());
+    await _toCode(tester, FakePhoneAuth());
+    await _type(tester, '123456');
+    expect(searches(), contains('whisper pads'));
+
+    await Get.find<Store>().write('customer', 'somebody else');
+    await shopApi.session.clear();
+    await _toCode(tester, FakePhoneAuth());
+    await _type(tester, '123456');
+    expect(searches(), isNull);
   });
 
   testWidgets('a blocked customer gets the shop number', (tester) async {

@@ -10,14 +10,17 @@ import '../../../core/state/watches.dart';
 import '../../../core/widgets/bottom_action.dart';
 import '../../../core/widgets/order_progress.dart';
 import '../../../core/widgets/scoped.dart';
+import '../../../core/widgets/stale_notice.dart';
 import '../../../core/widgets/states.dart';
 import '../deliveries/keeps_fresh.dart';
 import '../deliveries/order_text.dart';
 import '../tracking/sharing_panel.dart';
+import 'cancel_button.dart';
 import 'next_step_button.dart';
 import 'order_actions.dart';
 import 'order_details.dart';
 import 'payment_panel.dart';
+import 'refund_panel.dart';
 
 class _OrderController extends GetxController with Watches, KeepsFresh {
   _OrderController(this.id);
@@ -57,6 +60,7 @@ class AdminOrderPage extends StatelessWidget {
         child: Column(
           children: [
             const SharingPanel(onlyWhileActive: true),
+            StaleNotice(controller.order),
             Expanded(
               child: ResourceView<AdminOrder>(
                 resource: controller.order,

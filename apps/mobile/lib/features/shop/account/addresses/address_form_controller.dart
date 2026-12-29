@@ -57,12 +57,13 @@ class AddressDraft {
     );
   }
 
-  /// A new address opens the map at the chosen area. If the areas can't load, carry on without.
+  /// A new address opens the map at the chosen area, or at another one if the shop hasn't pinned
+  /// that: still the right part of town. If the areas can't load, carry on without.
   static Future<LatLng?> _pinOf(String? pincode) async {
-    if (pincode == null) return null;
     try {
       final areas = (await call(shopApi.catalog.pincodesGet)).items;
-      return areas.firstWhereOrNull((area) => area.code == pincode)?.pin;
+      return areas.firstWhereOrNull((area) => area.code == pincode)?.pin ??
+          areas.firstWhereOrNull((area) => area.pin != null)?.pin;
     } on ApiProblem {
       return null;
     }

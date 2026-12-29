@@ -14,17 +14,23 @@ import 'package:latlong2/latlong.dart';
 
 import '../helpers.dart';
 
+/// Whether Android shows the app's notifications in this test.
+bool notificationsOn = true;
+
 /// Starts the app with the admin logged in, a phone whose location the test decides, and an API
 /// that answers with [FakeServer.answer].
-Future<({FakeServer server, FakeLocation location})> startAdmin() async {
-  await startTest();
+Future<({FakeServer server, FakeLocation location})> startAdmin({
+  Map<String, Object> prefs = const {},
+}) async {
+  await startTest(prefs: prefs);
+  notificationsOn = true;
   // The app's own letters: the test ones are as wide as they are high, so nothing would fit.
   await (FontLoader(
     'PlusJakartaSans',
   )..addFont(rootBundle.load('assets/fonts/PlusJakartaSans.ttf'))).load();
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
     Native.channel,
-    (_) async => true,
+    (call) async => call.method != 'notificationsOn' || notificationsOn,
   );
   final server = FakeServer();
   final location = FakeLocation();
@@ -143,6 +149,8 @@ Map<String, dynamic> orderJson({
   Map<String, dynamic> payment = const {'method': 'cod', 'status': 'pending'},
   List<Map<String, dynamic>>? history,
   String? cancelReason,
+  String? customerId = 'c1',
+  bool blocked = false,
 }) {
   final now = DateTime.now().toUtc();
   final today = now.add(const Duration(hours: 5, minutes: 30)).toIso8601String().substring(0, 10);
@@ -186,7 +194,12 @@ Map<String, dynamic> orderJson({
     'cancelReason': ?cancelReason,
     'canCancel': true,
     'createdAt': now.toIso8601String(),
-    'customer': {'id': 'c1', 'name': 'Asha Rao', 'phone': '+919876543210'},
+    'customer': {
+      'id': customerId,
+      'name': 'Asha Rao',
+      'phone': '+919876543210',
+      'isBlocked': blocked,
+    },
   };
 }
 
@@ -197,6 +210,17 @@ AdminOrder anOrder({
   bool express = false,
   String? date,
   Map<String, dynamic> payment = const {'method': 'cod', 'status': 'pending'},
+  String? customerId = 'c1',
+  bool blocked = false,
 }) => AdminOrder.fromJson(
-  orderJson(id: id, status: status, pin: pin, express: express, date: date, payment: payment),
+  orderJson(
+    id: id,
+    status: status,
+    pin: pin,
+    express: express,
+    date: date,
+    payment: payment,
+    customerId: customerId,
+    blocked: blocked,
+  ),
 );

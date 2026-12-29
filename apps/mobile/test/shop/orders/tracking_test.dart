@@ -31,7 +31,9 @@ void main() {
     api.on('GET /orders/o1/tracking', (_) => (200, _tracking(sharing: false)));
     await pumpPage(tester, const TrackingPage(id: 'o1'));
     await settle(tester);
-    expect(find.text('Waiting for the location'), findsOneWidget);
+    expect(find.text('No location right now'), findsOneWidget);
+    expect(find.textContaining('if the delivery person shares their location'), findsOneWidget);
+    expect(find.text('Call the shop'), findsOneWidget);
 
     api.on(
       'GET /orders/o1/tracking',
@@ -42,6 +44,7 @@ void main() {
     expect(find.byType(DeliveryMap), findsOneWidget);
     expect(find.textContaining('Updated 2 minutes ago'), findsOneWidget);
     expect(find.textContaining('weak signal'), findsOneWidget);
+    expect(find.text('They may stop at other addresses first.'), findsOneWidget);
     expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
 
     api
@@ -66,6 +69,28 @@ void main() {
     await closePage(tester);
     await tester.pump(const Duration(minutes: 2));
     expect(asked(api), 2);
+  });
+
+  testWidgets('without a position the card promises no map, until one is shared', (tester) async {
+    final api = await start();
+    api
+      ..on('GET /orders/o1/tracking', (_) => (200, _tracking(sharing: false)))
+      ..on('GET /orders/o1', (_) => (200, orderJson(status: 'out_for_delivery')));
+    await pumpPage(tester, const OrderPage(id: 'o1'));
+    await settle(tester);
+    expect(
+      find.text('The map shows here if the delivery person shares their location.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Your order is on its way'));
+    await settle(tester);
+    expect(find.byType(TrackingPage), findsNothing);
+
+    api.on('GET /orders/o1/tracking', (_) => (200, _tracking()));
+    await tester.pump(const Duration(seconds: 20));
+    await settle(tester);
+    expect(find.byType(DeliveryMap), findsOneWidget);
+    await closePage(tester);
   });
 
   testWidgets('is offered only while the order is out for delivery', (tester) async {

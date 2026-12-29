@@ -89,6 +89,11 @@ class BillRow extends StatelessWidget {
   }
 }
 
+extension NothingToOrder on CartQuote {
+  /// No item can be ordered, so the fees alone would be the total. Prices are always above ₹0.
+  bool get nothingToOrder => subtotal == 0;
+}
+
 /// What the cart costs, or grey lines until the API has priced it.
 class BillCard extends StatelessWidget {
   const BillCard({super.key, required this.quote, required this.updating});
@@ -116,20 +121,22 @@ class BillCard extends StatelessWidget {
           : AnimatedOpacity(
               opacity: updating ? 0.45 : 1,
               duration: const Duration(milliseconds: 150),
-              child: Bill.quote(
-                quote,
-                children: [
-                  if (saved > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                      decoration: BoxDecoration(
-                        color: c.successSoft,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: BillRow('You save on MRP', formatPaise(saved), color: c.success),
+              child: quote.nothingToOrder
+                  ? const Text('Nothing in your cart can be ordered yet.')
+                  : Bill.quote(
+                      quote,
+                      children: [
+                        if (saved > 0)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                            decoration: BoxDecoration(
+                              color: c.successSoft,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: BillRow('You save on MRP', formatPaise(saved), color: c.success),
+                          ),
+                      ],
                     ),
-                ],
-              ),
             ),
     );
   }

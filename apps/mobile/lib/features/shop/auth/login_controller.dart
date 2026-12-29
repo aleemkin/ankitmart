@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import '../../../core/api/api.dart';
 import '../../../core/api/login.dart';
 import '../../../core/state/shop.dart';
+import '../account/forget_customer.dart';
 import '../account/rules.dart';
 import 'phone_auth.dart';
 
@@ -34,6 +35,10 @@ class LoginController extends GetxController {
   bool get ready => _auth.ready;
 
   SentCode? _sent;
+
+  /// The last code sent, also by a login page that has closed. Within a minute, Firebase answers the
+  /// same number with that old code, and no SMS, unless it gets this resend token.
+  static ({String phone, int? resendToken, DateTime at})? _last;
   Timer? _timer;
 
   /// A proof Android got without the customer typing the code.
@@ -70,15 +75,12 @@ class LoginController extends GetxController {
     final mine = ++_attempt;
     _automatic = null;
     try {
-      final sent = await _auth.sendCode(
-        '+91${phone.text}',
-        resendToken: _sent?.resendToken,
-        onVerified: (proof) => _verified(mine, proof),
-      );
+      final sent = await _sendCode(mine);
       if (isClosed) return;
       _idToken = null;
       if (sent != null) {
         _sent = sent;
+        _last = (phone: phone.text, resendToken: sent.resendToken, at: DateTime.now());
         code.clear();
         step.value = LoginStep.code;
         _countDown();
@@ -89,6 +91,28 @@ class LoginController extends GetxController {
       busy.value = false;
     }
     if (_automatic case final proof? when !isClosed) await _login(proof);
+  }
+
+  Future<SentCode?> _sendCode(int attempt) async {
+    Future<SentCode?> ask(int? token) => _auth.sendCode(
+      '+91${phone.text}',
+      resendToken: token,
+      onVerified: (proof) => _verified(attempt, proof),
+    );
+    final last = _last;
+    final recent =
+        _sent == null &&
+        last?.resendToken != null &&
+        last!.phone == phone.text &&
+        DateTime.now().difference(last.at) < const Duration(seconds: 60);
+    if (!recent) return ask(_sent?.resendToken);
+    try {
+      return await ask(last.resendToken);
+    } on OtpProblem {
+      _last = null;
+      if (isClosed) rethrow;
+      return ask(null);
+    }
   }
 
   void _verified(int attempt, PhoneProof proof) {
@@ -126,6 +150,7 @@ class LoginController extends GetxController {
       final body = FirebaseLoginBody(idToken: idToken, client: ClientKind.app);
       final session = await call(() => shopApi.auth.authFirebasePost(firebaseLoginBody: body));
       if (isClosed) return; // they left before it was done, so they stay logged out
+      rememberCustomer(session.user.id); // first: pages start asking once someone is logged in
       await signInCustomer(session);
       Shop.to.me.set(session.user);
       if (isClosed) return;

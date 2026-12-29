@@ -14,7 +14,6 @@ import '../../../core/widgets/states.dart';
 import '../../../go.dart';
 import '../cart/bill.dart';
 import '../cart/cart_page.dart';
-import '../cart/cart_quoter.dart';
 import '../orders/login_invite.dart';
 import '../orders/polling.dart';
 import 'address_picker.dart';
@@ -43,6 +42,7 @@ class CheckoutPage extends StatelessWidget {
           controller.addresses,
           controller.options,
           Shop.to.settings,
+          Shop.to.me,
         ].firstWhereOrNull((resource) => resource.data.value == null);
         if (!shopApi.session.loggedIn.value) {
           body = const LoginInvite(message: 'Log in to place your order. Your cart is saved.');
@@ -102,7 +102,7 @@ class _Form extends StatelessWidget {
               for (final blocker in current.blockers)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: _Blocker(blocker: blocker, quote: current, place: controller.place),
+                  child: _Blocker(blocker, controller.blockerOf(blocker, current)),
                 ),
             if (problem != null && !quoter.loading.value)
               Padding(
@@ -117,50 +117,31 @@ class _Form extends StatelessWidget {
   });
 }
 
-String _blockerText(QuoteBlocker blocker, CartQuote quote, String place) =>
-    blockerText(blocker, quote, place, elsewhere: 'Choose or add another address.');
-
 class _Blocker extends StatelessWidget {
-  const _Blocker({required this.blocker, required this.quote, required this.place});
+  const _Blocker(this.blocker, this.text);
   final QuoteBlocker blocker;
-  final CartQuote quote;
-  final String place;
+  final String text;
 
   @override
   Widget build(BuildContext context) => Notice(
     tone: NoticeTone.warning,
     icon: Icons.warning_amber_rounded,
-    message: _blockerText(blocker, quote, place),
+    message: text,
     child: blocker == QuoteBlocker.itemsNeedAttention
         ? OutlinedButton(onPressed: () => Get.back<void>(), child: const Text('Review cart'))
         : null,
   );
 }
 
-/// The button, and above it the first reason why it can't be pressed: the notices are far below
-/// the first step.
+/// The button, and above it what the customer has to know before pressing it.
 class _PlaceOrder extends StatelessWidget {
   const _PlaceOrder(this.controller);
   final CheckoutController controller;
 
-  String? _reason() {
-    if (controller.ready || controller.sending.value || !controller.quoter.settled) return null;
-    if (controller.addresses.loading.value) return null;
-    if (controller.address == null) return 'Add a delivery address to place your order.';
-    if (controller.delivery.value == null) {
-      return firstChoice(controller.options.data.value!) == null
-          ? 'There are no delivery times left right now.'
-          : 'Choose a delivery time.';
-    }
-    final quote = controller.quoter.current;
-    final blocker = quote?.blockers.firstOrNull;
-    if (blocker != null) return _blockerText(blocker, quote!, controller.place);
-    return controller.quoter.problem.value?.message;
-  }
-
   @override
   Widget build(BuildContext context) => Obx(() {
-    final reason = _reason();
+    final reason = controller.reason;
+    final refused = controller.refused.value;
     final quote = controller.quoter.current;
     final total = quote?.canOrder ?? false ? quote!.total : null;
     final sending = controller.sending.value;
@@ -168,13 +149,27 @@ class _PlaceOrder extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 10,
         children: [
-          if (controller.unconfirmed.value && !sending) const UnconfirmedNotice(),
+          const UnansweredOrderNotice(padding: EdgeInsets.only(bottom: 10)),
+          if (refused != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Semantics(
+                liveRegion: true,
+                child: Notice(
+                  tone: NoticeTone.error,
+                  icon: Icons.error_outline_rounded,
+                  message: refused,
+                ),
+              ),
+            ),
           if (reason != null)
-            Semantics(
-              liveRegion: true,
-              child: Text(reason, style: const TextStyle(fontWeight: FontWeight.w600)),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(reason, style: const TextStyle(fontWeight: FontWeight.w600)),
+              ),
             ),
           BusyButton(
             label: sending ? 'Placing your order…' : placeLabel(controller.payment.value, total),

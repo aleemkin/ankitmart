@@ -29,17 +29,27 @@ class AddressesController extends GetxController {
   }
 
   Future<void> makeDefault(Address address) async {
-    await call(
-      () => shopApi.account.addressesIdPatch(
-        id: address.id,
-        addressesIdPatchRequest: AddressesIdPatchRequest(isDefault: true),
-      ),
-    );
+    try {
+      await call(
+        () => shopApi.account.addressesIdPatch(
+          id: address.id,
+          addressesIdPatchRequest: AddressesIdPatchRequest(isDefault: true),
+        ),
+      );
+    } on ApiProblem catch (problem) {
+      if (problem.status == 404) await list.load(); // deleted on another device
+      rethrow;
+    }
     await list.load();
   }
 
+  /// An address that's gone already, such as deleted on another device, counts as done.
   Future<void> delete(Address address) async {
-    await call(() => shopApi.account.addressesIdDelete(id: address.id));
+    try {
+      await call(() => shopApi.account.addressesIdDelete(id: address.id));
+    } on ApiProblem catch (problem) {
+      if (problem.status != 404) rethrow;
+    }
     await list.load();
   }
 }

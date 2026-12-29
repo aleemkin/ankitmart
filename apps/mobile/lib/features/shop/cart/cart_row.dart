@@ -28,6 +28,7 @@ class CartRow extends StatelessWidget {
     final problem = tooMany || blocked ? lineProblemText(line!, pincode) : null;
     final label = line == null || line.variantLabel.isEmpty ? item.variantLabel : line.variantLabel;
 
+    void open() => Go.product(item.slug, item.variantId);
     void remove() => Cart.to.remove(item.variantId);
 
     final Widget action;
@@ -43,100 +44,120 @@ class CartRow extends StatelessWidget {
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ExcludeSemantics(
-            child: GestureDetector(
-              onTap: () => Go.product(item.slug),
-              child: Opacity(
-                opacity: blocked ? 0.5 : 1,
-                child: Container(
-                  width: 72,
-                  height: 72,
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(14)),
-                  child: NetImage(line?.image ?? item.image),
+    final name = line?.name ?? item.name;
+    final price = (line?.price ?? item.price) * item.qty;
+    // A screen reader says the price with the product, so it's clear which one it belongs to.
+    final spoken = [name, label, problem ?? formatPaise(price)].join(', ');
+
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ExcludeSemantics(
+              child: GestureDetector(
+                onTap: open,
+                child: Opacity(
+                  opacity: blocked ? 0.5 : 1,
+                  child: Container(
+                    width: 72,
+                    height: 72,
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: c.tile,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: NetImage(line?.image ?? item.image),
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        onTap: () => Go.product(item.slug),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              line?.name ?? item.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w700, height: 1.3),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          button: true,
+                          label: spoken,
+                          excludeSemantics: true,
+                          onTap: open,
+                          child: InkWell(
+                            onTap: open,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontWeight: FontWeight.w700, height: 1.3),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(label, style: Theme.of(context).textTheme.bodySmall),
+                              ],
                             ),
-                            const SizedBox(height: 2),
-                            Text(label, style: Theme.of(context).textTheme.bodySmall),
-                          ],
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: remove,
-                      tooltip: 'Remove ${item.name}',
-                      icon: Icon(Icons.delete_outline_rounded, size: 20, color: c.ink3),
-                    ),
-                  ],
-                ),
-                if (problem != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Row(
-                      spacing: 6,
-                      children: [
-                        Icon(Icons.warning_amber_rounded, size: 18, color: c.danger),
-                        Expanded(
-                          child: Text(
-                            problem,
-                            style: TextStyle(color: c.danger, fontWeight: FontWeight.w700),
                           ),
                         ),
+                      ),
+                      IconButton(
+                        onPressed: remove,
+                        tooltip: 'Remove ${item.name}',
+                        icon: Icon(Icons.delete_outline_rounded, size: 20, color: c.ink3),
+                      ),
+                    ],
+                  ),
+                  if (problem != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Row(
+                        spacing: 6,
+                        children: [
+                          Icon(Icons.warning_amber_rounded, size: 18, color: c.danger),
+                          Expanded(
+                            child: Text(
+                              problem,
+                              style: TextStyle(color: c.danger, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(
+                          child: problem == null
+                              ? ExcludeSemantics(
+                                  child: _LinePrice(
+                                    price: price,
+                                    mrp: (line?.mrp ?? item.mrp) * item.qty,
+                                  ),
+                                )
+                              : Text(
+                                  tooMany ? 'Not in the bill yet' : '',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                        ),
+                        action,
                       ],
                     ),
                   ),
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Row(
-                    spacing: 8,
-                    children: [
-                      Expanded(
-                        child: problem == null
-                            ? _LinePrice(
-                                price: (line?.price ?? item.price) * item.qty,
-                                mrp: (line?.mrp ?? item.mrp) * item.qty,
-                              )
-                            : Text(
-                                tooMany ? 'Not in the bill yet' : '',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                      ),
-                      action,
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -164,7 +185,6 @@ class _LinePrice extends StatelessWidget {
       if (mrp > price)
         Text(
           formatPaise(mrp),
-          semanticsLabel: 'MRP ${formatPaise(mrp)}',
           style: TextStyle(
             color: context.colors.ink3,
             fontSize: 13,

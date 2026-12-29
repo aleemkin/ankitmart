@@ -25,7 +25,7 @@ class SavedPlaces extends StatelessWidget {
             icon: Icons.home_outlined,
             title: address.label,
             detail: '${address.line1}, ${address.pincode}',
-            onTap: checking ? null : () => controller.choose(address.pincode),
+            onTap: checking ? null : () => controller.choose(address.pincode, address: address),
           ),
       ],
     );
@@ -97,13 +97,15 @@ class _AreaListState extends State<AreaList> {
         if (canCheck)
           _TextRow(
             checking ? 'Checking…' : 'Check pincode $query',
-            onTap: checking ? null : () => controller.choose(query),
+            onTap: checking ? null : () => controller.choose(query, typed: true),
           )
         else if (unlisted)
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              loaded != null
+              controller.pincodeMistake != null
+                  ? controller.pincodeMistake!
+                  : loaded != null
                   ? 'No area by that name. Try your 6-digit pincode.'
                   : loading
                   ? 'Loading areas…'

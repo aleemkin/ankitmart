@@ -99,21 +99,21 @@ class _Title extends StatelessWidget {
   );
 }
 
-/// The pincode they asked for isn't one of ours. The search stays below it, to try another.
+/// The shop doesn't deliver to the place they chose. The search stays below it, to try another.
 class _NotServed extends StatelessWidget {
   const _NotServed(this.controller);
   final LocationController controller;
 
   @override
   Widget build(BuildContext context) => Obx(() {
-    final pincode = controller.notServed.value;
-    if (pincode == null) return const SizedBox.shrink();
+    final title = controller.notServed.value;
+    if (title == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Notice(
         tone: NoticeTone.warning,
         icon: Icons.location_off_outlined,
-        title: "We don't deliver to $pincode yet",
+        title: title,
         message:
             "We're a local shop and deliver to a few areas nearby. Try another pincode, such as "
             'where you work or a family member lives.',

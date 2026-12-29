@@ -1,13 +1,9 @@
+import 'package:ankitmart/core/text/format.dart';
+import 'package:ankitmart/features/shop/orders/order_details.dart';
 import 'package:ankitmart/features/shop/orders/order_page.dart';
-import 'package:ankitmart/features/shop/orders/orders_page.dart';
-import 'package:ankitmart/features/shop/orders/payment/utr_form.dart';
-import 'package:ankitmart/core/api/api.dart';
-import 'package:ankitmart/core/device/push.dart';
-import 'package:ankitmart/go.dart';
-import 'package:ankitmart/features/shop/layout/shop_shell.dart';
+import 'package:ankitmart_api/ankitmart_api.dart' show Order;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 
 import '../../fakes/orders.dart';
 import '../../helpers.dart';
@@ -26,72 +22,73 @@ void main() {
     return api;
   }
 
-  test('a UTR number is exactly 12 digits', () {
-    expect(utrProblem('123456789012'), isNull);
-    expect(utrProblem('12345678901'), isNotNull);
-    expect(utrProblem('1234567890123'), isNotNull);
-    expect(utrHint('123'), '3 of 12 digits');
-    expect(utrHint('1234567890123'), "That's 13 digits. The UTR number has exactly 12.");
-  });
-
-  testWidgets('the UTR number is confirmed first and sent once', (tester) async {
-    final api = await open(tester, orderJson(payment: _upi, upiLink: _link));
-    api.on('POST /orders/o1/payment', (body) {
-      final paid = orderJson(payment: {..._upi, 'status': 'submitted', 'utr': body['utr']});
-      api.on('GET /orders/o1', (_) => (200, paid));
-      return (200, paid);
-    });
-    final send = find.text('Send UTR number');
-    await tester.enterText(find.byType(TextField), '12345');
-    await tester.tap(send);
+  testWidgets('a failed refresh says the page may be old, until the next good one', (tester) async {
+    const stale = "Couldn't refresh. This may be out of date.";
+    final api = await open(tester, orderJson());
+    expect(find.text(stale), findsNothing);
+    api.on('GET /orders/o1', (_) => noAnswer);
+    await tester.pump(const Duration(seconds: 31));
     await settle(tester);
-    expect(find.text('The UTR is the 12-digit number in your UPI app'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextField), '123456789012');
-    await tester.tap(send);
+    expect(find.text(stale), findsOneWidget);
+    expect(find.text('Placed'), findsOneWidget);
+    api.on('GET /orders/o1', (_) => (200, orderJson(status: 'packed')));
+    await tester.pump(const Duration(seconds: 30));
     await settle(tester);
-    expect(find.textContaining('1234 5678 9012'), findsOneWidget);
-    await tester.tap(find.text('Check again'));
-    await settle(tester);
-    expect(api.sent('POST /orders/o1/payment'), isEmpty);
-
-    await tester.tap(send);
-    await settle(tester);
-    await tester.tap(find.text('Yes, send it'));
-    await settle(tester);
-    expect(api.sent('POST /orders/o1/payment'), [
-      {'utr': '123456789012'},
-    ]);
-    expect(find.byType(UtrForm), findsNothing);
-    expect(find.textContaining('We got your UTR number 123456789012'), findsOneWidget);
+    expect(find.text(stale), findsNothing);
     await closePage(tester);
   });
 
-  testWidgets('without a UPI app it says what to do instead', (tester) async {
-    await open(tester, orderJson(payment: _upi, upiLink: _link));
-    // No plugin answers in tests, just as no app answers on such a phone.
-    await tester.tap(find.text('Pay with a UPI app'));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-    await settle(tester);
-    expect(find.textContaining('No UPI app was found on this phone'), findsWidgets);
-    expect(find.textContaining('pay when your order is delivered'), findsOneWidget);
-    expect(find.text('shop@okaxis'), findsNothing);
+  Map<String, Object?> slotOn(DateTime start) {
+    final india = toIndia(start).toIso8601String();
+    return {
+      'type': 'slot',
+      'slot': {
+        'date': india.substring(0, 10),
+        'label': '7–9 AM',
+        'startTime': india.substring(11, 16),
+      },
+    };
+  }
+
+  test('an order is overdue 3 hours after its slot started, on that day', () {
+    final now = DateTime.now();
+    bool overdue(String status, Duration after) =>
+        isOverdue(Order.fromJson(orderJson(status: status, delivery: slotOn(now))), now.add(after));
+    expect(overdue('confirmed', const Duration(hours: 2, minutes: 55)), isFalse);
+    expect(overdue('confirmed', const Duration(hours: 3, minutes: 1)), isTrue);
+    expect(overdue('delivered', const Duration(hours: 5)), isFalse);
+    final express = Order.fromJson(orderJson(delivery: expressDelivery));
+    expect(isOverdue(express), isFalse);
+  });
+
+  testWidgets(
+    "today's slot is long over: asks to call, and promises no time",
+    (tester) async {
+      final start = DateTime.now().subtract(const Duration(hours: 4));
+      await open(tester, orderJson(status: 'confirmed', delivery: slotOn(start)));
+      expect(find.text("Not here yet? Please call the shop to ask when it's coming."), findsOne);
+      expect(find.textContaining('Comes'), findsNothing);
+      expect(find.text('Due ${formatDay(indiaDay())}, 7–9 AM'), findsOneWidget);
+      await closePage(tester);
+    },
+    skip: toIndia(DateTime.now()).hour < 4, // the slot would be yesterday's
+  );
+
+  testWidgets('a late order says when it was due, instead of when it comes', (tester) async {
+    const due = {
+      'type': 'slot',
+      'slot': {'date': '2026-12-20', 'label': '7–9 AM', 'startTime': '07:00'},
+    };
+    await open(tester, orderJson(status: 'confirmed', delivery: due));
+    expect(find.text('This order is late. It was due Sun, 20 Dec, 7–9 AM.'), findsOneWidget);
+    expect(find.textContaining('Comes'), findsNothing);
     await closePage(tester);
   });
 
-  testWidgets('a UTR number that was already used can be corrected', (tester) async {
-    final api = await open(tester, orderJson(payment: _upi, upiLink: _link));
-    api.on(
-      'POST /orders/o1/payment',
-      (_) => refused('UTR_ALREADY_USED', 'This UTR was already used for another order.'),
-    );
-    await tester.enterText(find.byType(TextField), '123456789012');
-    await tester.tap(find.text('Send UTR number'));
-    await settle(tester);
-    await tester.tap(find.text('Yes, send it'));
-    await settle(tester);
-    expect(find.text('This UTR was already used for another order.'), findsOneWidget);
-    expect(find.text('123456789012'), findsOneWidget, reason: 'what was typed stays');
+  testWidgets('a late Express order says so', (tester) async {
+    await open(tester, orderJson(delivery: expressDelivery));
+    expect(find.text('This order is late.'), findsOneWidget);
+    expect(find.textContaining('as soon as possible'), findsNothing);
     await closePage(tester);
   });
 
@@ -129,16 +126,6 @@ void main() {
     await closePage(tester);
   });
 
-  testWidgets('a rejected payment asks to call, with one call button', (tester) async {
-    await open(
-      tester,
-      orderJson(payment: {'method': 'upi', 'status': 'rejected', 'utr': '123456789012'}),
-    );
-    expect(find.textContaining('or pay when your order is delivered'), findsOneWidget);
-    expect(find.text('Call the shop'), findsOneWidget);
-    await closePage(tester);
-  });
-
   testWidgets('follows an open order, and stops when it is over or closed', (tester) async {
     final api = await open(tester, orderJson());
     int asked() => api.sent('GET /orders/o1').length;
@@ -154,79 +141,6 @@ void main() {
     await closePage(tester);
     await tester.pump(const Duration(minutes: 3));
     expect(asked(), 3);
-  });
-
-  testWidgets('the list loads more at its end, and is empty after logging out', (tester) async {
-    final api = await start();
-    var page = 0;
-    api.on('GET /orders', (_) {
-      page++;
-      return (
-        200,
-        {
-          'items': [orderJson(id: 'o$page')],
-          'page': page,
-          'hasMore': page < 3,
-          'total': 3,
-        },
-      );
-    });
-    await pumpPage(tester, const OrdersPage(), size: tall);
-    await settle(tester);
-    expect(api.sent('GET /orders'), isEmpty, reason: 'the tab is not open yet');
-    ShopShell.tab.value = ShopTab.orders;
-    await settle(tester, 15);
-    expect(find.text('AM-7K3F9Q'), findsNWidgets(3));
-    expect(api.sent('GET /orders'), hasLength(3));
-    await shopApi.session.clear();
-    await settle(tester);
-    expect(find.text('AM-7K3F9Q'), findsNothing);
-    expect(find.text('Log in'), findsOneWidget);
-    await closePage(tester);
-  });
-
-  testWidgets('the list is loaded again after an order page and after a push', (tester) async {
-    final api = await start();
-    var order = orderJson(payment: _upi, upiLink: _link);
-    api
-      ..on('GET /orders/o1', (_) => (200, order))
-      ..on(
-        'GET /orders',
-        (_) => (
-          200,
-          {
-            'items': [order],
-            'page': 1,
-            'hasMore': false,
-            'total': 1,
-          },
-        ),
-      );
-    ShopShell.tab.value = ShopTab.orders;
-    await pumpPage(tester, const OrdersPage(), size: tall);
-    await settle(tester);
-    expect(find.text('Waiting for your UPI payment'), findsOneWidget);
-
-    // Opened as checkout and notifications do, not by a tap in the list.
-    Go.order('o1').ignore();
-    await settle(tester);
-    order = orderJson(payment: {..._upi, 'status': 'submitted', 'utr': '123456789012'});
-    final asked = api.sent('GET /orders/o1').length;
-    Push.to.received.value++;
-    await settle(tester);
-    expect(api.sent('GET /orders/o1'), hasLength(asked + 1));
-    Get.back<void>();
-    await settle(tester);
-    expect(find.text('Payment being checked'), findsOneWidget);
-
-    order = orderJson(status: 'cancelled');
-    Push.to.received.value++;
-    await settle(tester);
-    expect(find.text('Payment being checked'), findsNothing);
-    final lists = api.sent('GET /orders').length;
-    await tester.pump(const Duration(minutes: 5));
-    expect(api.sent('GET /orders'), hasLength(lists), reason: 'never on a timer');
-    await closePage(tester);
   });
 
   testWidgets('fits a small phone with large text', (tester) async {

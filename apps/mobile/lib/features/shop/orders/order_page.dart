@@ -9,6 +9,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/order_progress.dart';
 import '../../../core/widgets/scoped.dart';
 import '../../../core/widgets/shop_bar.dart';
+import '../../../core/widgets/stale_notice.dart';
 import '../../../core/widgets/states.dart';
 import '../../../go.dart';
 import '../layout/shop_shell.dart';
@@ -55,10 +56,20 @@ class OrderPage extends StatelessWidget {
               onAction: () => Go.shop(tab: ShopTab.orders),
             );
           }
-          return ResourceView<Order>(
-            resource: controller.order,
-            skeleton: const _Loading(),
-            builder: (context, order) => _Details(controller, order),
+          // Shown anew after every refresh, also when the order is the same: whether it's late
+          // depends on the time.
+          controller.order.loading.value;
+          return Column(
+            children: [
+              StaleNotice(controller.order, padding: const EdgeInsets.fromLTRB(16, 0, 16, 12)),
+              Expanded(
+                child: ResourceView<Order>(
+                  resource: controller.order,
+                  skeleton: const _Loading(),
+                  builder: (context, order) => _Details(controller, order),
+                ),
+              ),
+            ],
           );
         }),
       ),
@@ -73,9 +84,8 @@ class _Details extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final link = order.upiLink;
-    // Not a lazy list: what was typed in the UTR form must survive scrolling. The keys keep it
-    // when a notice above it comes or goes.
+    // Not a lazy list, so nothing loads again while scrolling. The keys keep each part's state when
+    // a notice above it comes or goes.
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       child: SafeArea(
@@ -95,20 +105,16 @@ class _Details extends StatelessWidget {
                 tone: NoticeTone.success,
                 icon: Icons.celebration_outlined,
                 title: 'Your order is placed.',
-                message: link == null
+                message: order.upiLink == null
                     ? "We'll keep you posted here."
-                    : 'Please pay below, or the shop may cancel it.',
+                    : 'Please pay below.',
               ),
             if (order.status == OrderStatus.outForDelivery)
               TrackingCard(key: const ValueKey('tracking'), id: order.id, onEnded: controller.load),
-            if (link != null)
-              UpiPayment(
-                key: const ValueKey('upi'),
-                controller: controller,
-                order: order,
-                link: link,
-              ),
-            if (order.payment.method == PaymentMethod.upi && link == null) PaymentNotice(order),
+            if (canSendUtr(order))
+              UpiPayment(key: const ValueKey('upi'), controller: controller, order: order)
+            else if (order.payment.method == PaymentMethod.upi)
+              PaymentNotice(order),
             OrderReceipt(order),
             OrderDeliveryPanel(order),
             if (!PaymentNotice.asksToCall(order)) const CallShopButton(),
@@ -132,21 +138,21 @@ String _detail(Order order) {
   final slot = order.delivery.slot;
   switch (order.status) {
     case OrderStatus.cancelled:
-      final by = order.statusHistory
-          .firstWhereOrNull((change) => change.status == OrderStatus.cancelled)
-          ?.by;
+      final by = changeTo(order, OrderStatus.cancelled)?.by;
       final who = by == StatusChangeByEnum.customer ? 'You' : 'The shop';
       final reason = order.cancelReason ?? '';
       return '$who cancelled this order${reason.isEmpty ? '.' : ': $reason'}';
     case OrderStatus.delivered:
-      final at = order.statusHistory
-          .firstWhereOrNull((change) => change.status == OrderStatus.delivered)
-          ?.at;
+      final at = changeTo(order, OrderStatus.delivered)?.at;
       return at == null ? 'Thank you for shopping with us.' : formatDateTime(at);
     default:
-      return slot == null
-          ? 'Express delivery, as soon as possible'
-          : 'Comes ${formatDay(slot.date)}, ${slot.label}';
+      final late = isLate(order);
+      if (slot == null) {
+        return late ? 'This order is late.' : 'Express delivery, as soon as possible';
+      }
+      final time = '${formatDay(slot.date)}, ${slot.label}';
+      if (late) return 'This order is late. It was due $time.';
+      return isOverdue(order) ? 'Due $time' : 'Comes $time';
   }
 }
 
