@@ -35,7 +35,7 @@ The server can run Windows, macOS or Linux, on an Intel or AMD processor (not AR
 
 3. Run setup: double-click `setup.bat`, or run `bash setup.sh` in a terminal. It downloads the server, starts it and asks for the admin login. **Choose your own username and password: this login opens every customer's details.**
 
-`https://api.ankitmart.in/health` answers `{"status":"ok"}` when the API and its database work. The database starts empty: open `/admin` and fill in the settings (UPI ID, shop phone, fees), pincodes, slots, categories and products.
+`https://api.ankitmart.in/health` answers `{"status":"ok"}` when the API and its database work. The database starts empty: open `/admin` and fill in the settings (UPI ID, shop phone, fees), pincodes, slots, categories and products. Don't open without the shop phone: customers are told to call it when something goes wrong.
 
 ### To update
 

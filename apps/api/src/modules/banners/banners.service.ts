@@ -46,7 +46,7 @@ function assertBannerPlace(input: BannerInput, others: BannerDoc[]): void {
   if (takesPlace(input) && others.filter(takesPlace).length >= MAX_BANNERS) {
     throw invalidField(
       "isActive",
-      `${MAX_BANNERS} banners are already on. Switch one off to show this one.`,
+      `All ${MAX_BANNERS} places are taken. Switch a banner off to show this one.`,
     );
   }
 }

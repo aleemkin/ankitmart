@@ -149,7 +149,10 @@ describe("banners", () => {
     const ninth = await add();
     expect(ninth.status).toBe(400);
     expect(ninth.body.error.issues).toEqual([
-      { path: "isActive", message: "8 banners are already on. Switch one off to show this one." },
+      {
+        path: "isActive",
+        message: "All 8 places are taken. Switch a banner off to show this one.",
+      },
     ]);
     // Neither can come on by being edited, and nothing was changed by trying.
     const save = (id: string, more: object = {}) =>

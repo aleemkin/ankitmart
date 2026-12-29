@@ -233,7 +233,7 @@ export async function placeOrder(userId: Types.ObjectId, body: PlaceOrderBody): 
     throw new AppError(404, "NOT_FOUND", "This address was deleted. Please choose another one.");
   }
   if (!(await isServed(address.pincode))) {
-    throw refused("PINCODE_NOT_SERVED", "We don't deliver to this address yet.");
+    throw refused("PINCODE_NOT_SERVED", "We're not delivering to this address right now.");
   }
   // Saving an address checks this too, but the area may have got its pin after that.
   const distance = await pinTooFar(address.pincode, fromGeoPoint(address.location));
