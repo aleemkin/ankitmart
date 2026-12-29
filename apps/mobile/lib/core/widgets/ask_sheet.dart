@@ -44,41 +44,45 @@ class AskSheet extends StatelessWidget {
     final c = context.colors;
     return SafeArea(
       top: false,
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(20, 24, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CircleAvatar(
-              radius: 29,
-              backgroundColor: danger ? c.dangerSoft : c.soft,
-              child: Icon(icon, size: 28, color: danger ? c.danger : c.primary),
-            ),
-            const SizedBox(height: 14),
-            Semantics(
-              header: true,
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
+      // Outside the scroll view, so that what is typed scrolls to above the keyboard.
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CircleAvatar(
+                radius: 29,
+                backgroundColor: danger ? c.dangerSoft : c.soft,
+                child: Icon(icon, size: 28, color: danger ? c.danger : c.primary),
               ),
-            ),
-            if (message != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                message!,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: c.ink2, height: 1.45),
+              const SizedBox(height: 14),
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
+                ),
               ),
+              if (message != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  message!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: c.ink2, height: 1.45),
+                ),
+              ],
+              const SizedBox(height: 20),
+              for (final (index, child) in children.indexed) ...[
+                if (index > 0) const SizedBox(height: 10),
+                child,
+              ],
             ],
-            const SizedBox(height: 20),
-            for (final (index, child) in children.indexed) ...[
-              if (index > 0) const SizedBox(height: 10),
-              child,
-            ],
-          ],
+          ),
         ),
       ),
     );

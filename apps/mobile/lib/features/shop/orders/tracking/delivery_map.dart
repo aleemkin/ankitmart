@@ -76,6 +76,7 @@ class _DeliveryMapState extends State<DeliveryMap> {
               if (byHand && !_moved) setState(() => _moved = true);
             },
             interactionOptions: InteractionOptions(
+              keyboardOptions: const KeyboardOptions.disabled(),
               flags: widget.interactive
                   ? InteractiveFlag.all & ~InteractiveFlag.rotate
                   : InteractiveFlag.none,

@@ -165,6 +165,8 @@ class _AddressMapState extends State<AddressMap> {
                       maxZoom: 19,
                       backgroundColor: c.tile,
                       interactionOptions: InteractionOptions(
+                        // It would take the focus from the field that is being filled in.
+                        keyboardOptions: const KeyboardOptions.disabled(),
                         // Only ways of zooming that keep the middle, where the pin is.
                         flags: _movable
                             ? InteractiveFlag.drag |

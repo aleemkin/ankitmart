@@ -12,6 +12,10 @@ class Shop extends GetxService {
   final settings = Resource<Settings>(() => call(shopApi.catalog.settingsPublicGet));
   final me = Resource<Me>(() => call(shopApi.account.meGet));
 
+  /// Why a UTR number wasn't taken, by order, when it was paid at the door meanwhile. Here, so that
+  /// it's still on the order's page when they come back to it.
+  final refusedUtrs = <String, String>{}.obs;
+
   /// The delivery times on offer. Only [noSlots] is read from them: checkout loads its own.
   final _slots = Resource<DeliveryOptions>(() => call(shopApi.catalog.slotsGet));
 

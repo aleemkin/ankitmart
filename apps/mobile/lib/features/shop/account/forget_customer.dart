@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:get/get.dart';
 
 import '../../../core/state/delivery_location.dart';
+import '../../../core/state/shop.dart';
 import '../../../core/state/store.dart';
 import '../checkout/order_sender.dart';
 
@@ -16,6 +17,7 @@ const _key = 'customer';
 void forgetCustomer() {
   OrderSender.to.forget();
   DeliveryLocation.to.forgetAddress();
+  Shop.to.refusedUtrs.clear();
   final store = Get.find<Store>();
   unawaited(store.write('recent_searches', null)); // ProductSearchController
   unawaited(store.write(_key, null));

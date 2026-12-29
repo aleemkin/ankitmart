@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:ankitmart_api/ankitmart_api.dart' hide LatLng;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -118,9 +119,34 @@ class DeliveriesController extends GetxController with Watches, KeepsFresh {
     ];
   }
 
+  /// True for a second after orders changed places, so that a tap meant for one of them doesn't
+  /// land on another.
+  final settling = false.obs;
+  List<String> _places = const [];
+  Timer? _settled;
+
+  void _checkPlaces(Object? _) {
+    final before = _places;
+    _places = [for (final order in orders) order.id];
+    final stayed =
+        _places.length >= before.length && listEquals(_places.sublist(0, before.length), before);
+    if (stayed) return;
+    settling.value = true;
+    _settled?.cancel();
+    _settled = Timer(const Duration(seconds: 1), () => settling.value = false);
+  }
+
+  @override
+  void onClose() {
+    _settled?.cancel();
+    super.onClose();
+  }
+
   @override
   void onInit() {
     super.onInit();
+    watch(ever(open.data, _checkPlaces));
+    watch(ever(_sortedFrom, _checkPlaces));
     watch(ever(OrderActions.changed, _changed));
     watch(ever(OrderActions.refused, (_) => refreshNow()));
     watch(

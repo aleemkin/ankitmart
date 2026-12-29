@@ -54,7 +54,7 @@ class UtrForm extends StatelessWidget {
       } else if (order?.payment.status == PaymentStatus.collected) {
         // They may have paid twice, and nothing else says so. It stays on the page; the message is
         // for who has scrolled away or left.
-        controller.utrRefused.value = problem.message;
+        Shop.to.refusedUtrs[controller.id] = problem.message;
         final phone = Shop.to.phone;
         showOrderMessage(
           problem.message,

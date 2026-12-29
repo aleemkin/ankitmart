@@ -54,11 +54,12 @@ class DeliveriesList extends StatelessWidget {
           ]),
           _SortLine(controller),
           for (final (index, order) in orders.indexed)
-            DeliveryCard(
+            Obx(
               key: ValueKey(order.id),
-              order: order,
-              number: index + 1,
-              metres: metresTo(order, here),
+              () => AbsorbPointer(
+                absorbing: controller.settling.value,
+                child: DeliveryCard(order: order, number: index + 1, metres: metresTo(order, here)),
+              ),
             ),
         ],
       ];

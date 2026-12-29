@@ -3,6 +3,13 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../labeled_field.dart';
 
+/// The picture of an address with this [label], the same everywhere.
+IconData addressIcon(String label) => switch (label.trim().toLowerCase()) {
+  'home' => Icons.home_rounded,
+  'work' => Icons.work_rounded,
+  _ => Icons.location_on_rounded,
+};
+
 /// "Save as" on the address form: Home, Work, or a name the customer types.
 class AddressLabelField extends StatefulWidget {
   const AddressLabelField({

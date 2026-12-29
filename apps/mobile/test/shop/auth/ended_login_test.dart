@@ -92,6 +92,27 @@ void main() {
     expect(find.text('Bina Shah'), findsOneWidget);
   });
 
+  testWidgets('a new customer who logs in over the form finds their name in it', (tester) async {
+    FakeGeolocator();
+    final shop = await startEnded(const {
+      'location': '{"pincode":"400001","area":"Fort"}',
+      'customer': '"u1"',
+    });
+    serveAreas(shop);
+    shop
+      ..onGet('/me', (s) => s.reply(200, {...meJson, 'id': 'u2', 'name': ''}))
+      ..onGet('/addresses', (s) => s.reply(200, {'items': <Object>[]}));
+    await openPage(tester, const AddressFormPage());
+    tester.view.physicalSize = const Size(400, 2400);
+    await settle(tester);
+    expect(find.text('Bina Shah'), findsNothing);
+    // The login page saves the name last.
+    shop.onGet('/me', (s) => s.reply(200, {...meJson, 'id': 'u2', 'name': 'Bina Shah'}));
+    unawaited(Shop.to.me.load());
+    await settle(tester);
+    expect(find.text('Bina Shah'), findsOneWidget);
+  });
+
   testWidgets('an address opened with an ended login asks to log in, then loads', (tester) async {
     final shop = await startEnded(const {'location': '{"pincode":"400001","area":"Fort"}'});
     serveAreas(shop);

@@ -101,6 +101,9 @@ class FakeLocation implements LocationSource {
   LocationAccess allowed = LocationAccess.ready;
   LatLng? at;
   bool precise = true;
+
+  /// Set to let the position take its time.
+  Future<LatLng?>? finding;
   int listeners = 0;
   int opened = 0;
 
@@ -117,7 +120,7 @@ class FakeLocation implements LocationSource {
   @override
   Future<bool> isPrecise() async => precise;
   @override
-  Future<LatLng?> current() async => at;
+  Future<LatLng?> current() async => finding ?? at;
   @override
   Stream<LatLng> positions({bool gpsOnly = false}) {
     this.gpsOnly.add(gpsOnly);

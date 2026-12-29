@@ -6,6 +6,7 @@ import 'package:get/get.dart' hide Response;
 import '../../../core/api/api.dart';
 import '../../../core/api/resource.dart';
 import '../../../core/device/push.dart';
+import '../../../core/state/shop.dart';
 import '../../../core/state/watches.dart';
 import '../../../core/text/labels.dart';
 
@@ -25,7 +26,7 @@ class OrderController extends GetxController with Watches {
   final utrError = RxnString();
 
   /// Why a UTR number wasn't taken, when the order was paid at the door meanwhile.
-  final utrRefused = RxnString();
+  String? get utrRefused => Shop.to.refusedUtrs[id];
 
   @override
   void onInit() {

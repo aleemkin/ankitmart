@@ -12,6 +12,7 @@ import '../../../../core/widgets/shop_bar.dart';
 import '../../../../core/widgets/states.dart';
 import '../../../../go.dart';
 import '../../location/area_list.dart';
+import 'address_label.dart';
 import 'addresses_controller.dart';
 
 /// The customer's saved addresses: add, edit, delete, or choose the default one.
@@ -114,11 +115,6 @@ class AddressCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final icon = switch (address.label.toLowerCase()) {
-      'home' => Icons.home_rounded,
-      'work' => Icons.work_rounded,
-      _ => Icons.location_on_rounded,
-    };
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
@@ -131,7 +127,7 @@ class AddressCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(9),
                   decoration: BoxDecoration(color: c.soft, borderRadius: BorderRadius.circular(12)),
-                  child: Icon(icon, color: c.onSoft, size: 20),
+                  child: Icon(addressIcon(address.label), color: c.onSoft, size: 20),
                 ),
                 Expanded(
                   child: Text(address.label, style: Theme.of(context).textTheme.titleMedium),

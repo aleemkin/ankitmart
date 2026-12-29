@@ -67,7 +67,7 @@ class OrderPage extends StatelessWidget {
                   resource: controller.order,
                   skeleton: const _Loading(),
                   builder: (context, order) =>
-                      _Details(controller, order, utrRefused: controller.utrRefused.value),
+                      _Details(controller, order, utrRefused: controller.utrRefused),
                 ),
               ),
             ],

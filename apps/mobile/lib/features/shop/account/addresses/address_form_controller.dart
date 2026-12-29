@@ -9,6 +9,7 @@ import '../../../../core/api/api.dart';
 import '../../../../core/env.dart';
 import '../../../../core/state/delivery_location.dart';
 import '../../../../core/state/shop.dart';
+import '../../../../core/state/watches.dart';
 import '../../../../core/widgets/feedback.dart';
 import '../../../../go.dart';
 import '../forget_customer.dart';
@@ -85,7 +86,7 @@ class AddressDraft {
 enum AddressField { location, line1, landmark, pincode, name, phone, label }
 
 /// The address form: what's typed, what's wrong with it, and saving it.
-class AddressFormController extends GetxController {
+class AddressFormController extends GetxController with Watches {
   AddressFormController(this.draft, {required this.onSaved, required this.onInvalid});
 
   final AddressDraft draft;
@@ -117,6 +118,10 @@ class AddressFormController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    // A new customer who logs in over the open form gives their name only after it has loaded.
+    follow(Shop.to.me.data, (me) {
+      if (isNew && name.text.isEmpty) name.text = me?.name ?? '';
+    });
     unawaited(checkPincode());
   }
 

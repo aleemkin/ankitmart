@@ -241,6 +241,32 @@ void main() {
       }
     });
 
+    testWidgets('a tap while the orders change places does nothing', (tester) async {
+      final far = orderJson(id: 'far')..['orderNo'] = 'AM-FAR';
+      final near = orderJson(id: 'near')..['orderNo'] = 'AM-NEAR';
+      (far['address'] as Map)['location'] = {'lat': 19.2, 'lng': 72.8};
+      (near['address'] as Map)['location'] = {'lat': 19.0, 'lng': 72.8};
+      shop.orders = {'far': far, 'near': near};
+      final found = Completer<LatLng?>();
+      shop.location.finding = found.future;
+      await shop.open(tester, const AdminHome());
+      found.complete(const LatLng(19, 72.8));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        tester.getTopLeft(find.text('AM-NEAR')).dy,
+        lessThan(tester.getTopLeft(find.text('AM-FAR')).dy),
+      );
+      await tester.tapAt(tester.getCenter(find.text('Confirm order').first));
+      await wait(tester);
+      expect(shop.orders.values.map((order) => order['status']), everyElement('placed'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tapAt(tester.getCenter(find.text('Confirm order').first));
+      await wait(tester);
+      expect(shop.orders['near']!['status'], 'confirmed');
+      expect(shop.orders['far']!['status'], 'placed');
+    });
+
     testWidgets('forgets the distances once the location is gone', (tester) async {
       shop.location.at = const LatLng(19, 72.8);
       await shop.open(tester, const AdminHome());

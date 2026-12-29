@@ -82,6 +82,7 @@ class _DeliveriesMapState extends State<DeliveriesMap> {
                   maxZoom: 19,
                   backgroundColor: c.tile,
                   interactionOptions: const InteractionOptions(
+                    keyboardOptions: KeyboardOptions.disabled(),
                     flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                   ),
                   onTap: (_, _) => setState(() => _selected = const {}),

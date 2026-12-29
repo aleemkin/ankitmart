@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/state/delivery_location.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/common.dart';
+import '../account/addresses/address_label.dart';
 import '../account/rules.dart';
 import 'location_controller.dart';
 
@@ -22,7 +23,7 @@ class SavedPlaces extends StatelessWidget {
       children: [
         for (final address in addresses)
           PlaceRow(
-            icon: Icons.home_outlined,
+            icon: addressIcon(address.label),
             title: address.label,
             detail: '${address.line1}, ${address.pincode}',
             onTap: checking ? null : () => controller.choose(address.pincode, address: address),

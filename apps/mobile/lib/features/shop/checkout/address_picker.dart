@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/text/format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/states.dart';
+import '../account/addresses/address_label.dart';
 import 'checkout_controller.dart';
 import 'choice_card.dart';
 
@@ -45,7 +46,7 @@ class AddressPicker extends StatelessWidget {
             key: ValueKey(a.id),
             selected: a.id == chosen,
             onSelect: () => controller.chooseAddress(a.id),
-            icon: Icons.home_outlined,
+            icon: addressIcon(a.label),
             title: a.label,
             detail: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
