@@ -65,7 +65,7 @@ apps/web/    the website and the admin panel
 apps/mobile/ the Android app: the shop and admin mode
 shared/      zod schemas, types and money helpers used by both: import them from "#shared"
 seed/        the sample shop for development: a data file, pictures and one script that sends them to the API
-deploy/      the live API: MongoDB, MinIO, the API and the Cloudflare Tunnel in Docker Compose
+deploy/      the live API: MongoDB, MinIO, the API and the Cloudflare Tunnel in Docker Compose, and the setup scripts
 docs/        requirements, tech stack and deployment
 ```
 
@@ -114,3 +114,4 @@ defineRoute(router, {
 - Schemas the website or app also use go in `shared/`. Give each one a name with `.meta({ id: "Product" })`, so it becomes a named type in the spec.
 - Throw `AppError` (or `notFound()`, `conflict()`, …) from `apps/api/src/lib/errors.ts` for errors the client should see. Anything else becomes a 500 and is logged.
 - Business rules live in the feature's service file, not in the route.
+- Phones keep old versions of the app for months: never remove or rename something the API already returns, and never make a new request field required.

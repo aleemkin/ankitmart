@@ -96,7 +96,7 @@ ankitmart/
 │   └── mobile/       Flutter app: shop + admin mode
 ├── shared/           zod schemas, types and constants (order statuses, money helpers), a plain folder
 ├── seed/             the sample shop for development
-├── deploy/           the live API: Docker Compose file and its settings
+├── deploy/           the live API: Docker Compose file, its settings and the setup scripts
 ├── docs/             requirements, tech stack and deployment
 ├── docker-compose.yml    MongoDB (single-node replica set) and MinIO for development
 ├── biome.json
@@ -117,4 +117,4 @@ ankitmart/
 
 ## Not Using
 
-Translations (English only), `mongodb-memory-server` (its MongoDB binaries need OpenSSL 3; tests use the Docker MongoDB instead), Firebase App Check (no Play Integrity or reCAPTCHA setup), Cloudflare cache rules, Kubernetes, Workers VPC, Redis, message queues, microservices, multi-node DB/storage, Next.js, global state libraries on web, GetConnect / GetStorage, web push, backups, Google Maps (no SDKs, APIs or links), `flutter_background_geolocation` (needs a paid licence on Android), websockets for tracking (polling is enough).
+Translations (English only), `mongodb-memory-server` (its MongoDB binaries need OpenSSL 3; tests use the Docker MongoDB instead), Firebase App Check (no Play Integrity or reCAPTCHA setup), Cloudflare cache rules, Kubernetes, Workers VPC, Redis, message queues, microservices, multi-node DB/storage, Next.js, global state libraries on web, GetConnect / GetStorage, web push, automatic backups (a weekly copy by hand is in [deployment.md](deployment.md)), Google Maps (no SDKs, APIs or links), `flutter_background_geolocation` (needs a paid licence on Android), websockets for tracking (polling is enough).
