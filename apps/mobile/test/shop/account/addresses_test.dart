@@ -174,6 +174,81 @@ void main() {
     expect(map.camera.center, before);
   });
 
+  const lockedHint = 'Tap the button on the map, then move the map until the pin is on your door.';
+  const unlockedHint = 'Move the map until the pin is on your door.';
+  const rough = 'We can only see roughly where you are.';
+
+  testWidgets('after the current location the map is locked, so scrolling keeps the pin', (
+    tester,
+  ) async {
+    FakeGeolocator();
+    final (fakes, results) = await _openNew(tester);
+    final map = tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!;
+    fakes.shop.onPost(
+      '/addresses',
+      (s) => s.reply(201, addressJson()),
+      data: _body(location: {'lat': 18.94, 'lng': 72.83}),
+    );
+    // Locked again too when it was unlocked before.
+    await tapText(tester, 'Set the pin on the map');
+    await tapText(tester, 'Use my current location');
+    expect(find.text('Move the pin'), findsOneWidget);
+    expect(find.text('Set the pin on the map'), findsNothing);
+    final here = map.camera.center;
+    expect((here.latitude, here.longitude), (18.94, 72.83));
+    await swipeMap(tester);
+    expect(map.camera.center, here);
+    await tester.enterText(field('House / flat'), '12 Church Street');
+    await tapText(tester, 'Save address');
+    expect(results, [_id]);
+
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a rough position only moves the map: the pin still has to be placed', (
+    tester,
+  ) async {
+    FakeGeolocator(accuracy: 3000);
+    final (_, results) = await _openNew(tester);
+    final map = tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!;
+    // A pin placed before doesn't count any more either: the map has left it.
+    await tapText(tester, 'Set the pin on the map');
+    await swipeMap(tester);
+    await tapText(tester, 'Use my current location');
+    expect(find.text('$rough $lockedHint'), findsOneWidget);
+    expect(map.camera.center.latitude, 18.94);
+    await swipeMap(tester);
+    expect(map.camera.center.latitude, 18.94);
+    await tapText(tester, 'Save address');
+    expect(find.textContaining('Move the map so the pin'), findsOneWidget);
+    expect(results, isEmpty);
+
+    await tapText(tester, 'Move the pin');
+    expect(find.text('$rough $unlockedHint'), findsOneWidget);
+    await swipeMap(tester);
+    expect(find.textContaining(rough), findsNothing);
+    expect(find.text(unlockedHint), findsOneWidget);
+    expect(find.textContaining('Move the map so the pin'), findsNothing);
+  });
+
+  testWidgets('the words under the map follow what can be done', (tester) async {
+    _Tiles.fails = true;
+    FakeGeolocator(serviceOn: false);
+    await _openNew(tester);
+    expect(find.text(lockedHint), findsNothing, reason: 'there is no such button');
+    _Tiles.fails = false;
+    await tapText(tester, 'Try again');
+    expect(find.text(lockedHint), findsOneWidget);
+    await tapText(tester, 'Use my current location');
+    const problem = 'You can also move the map.';
+    expect(find.textContaining(problem), findsOneWidget);
+    await tapText(tester, 'Set the pin on the map');
+    expect(find.text(lockedHint), findsNothing);
+    expect(find.text(unlockedHint), findsOneWidget);
+    await swipeMap(tester);
+    expect(find.textContaining(problem), findsNothing);
+  });
+
   testWidgets('without its pictures the map says so and stays locked', (tester) async {
     _Tiles.fails = true;
     FakeGeolocator();

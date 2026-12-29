@@ -62,6 +62,7 @@ class EmptyState extends StatelessWidget {
     this.lottie,
     this.action,
     this.onAction,
+    this.above,
   });
 
   final String title;
@@ -71,6 +72,9 @@ class EmptyState extends StatelessWidget {
   final String? action;
   final VoidCallback? onAction;
 
+  /// Over the picture, such as a notice. It scrolls with the rest.
+  final Widget? above;
+
   @override
   Widget build(BuildContext context) => Center(
     child: SingleChildScrollView(
@@ -79,6 +83,7 @@ class EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          ?above,
           if (lottie != null)
             Lottie.asset(
               'assets/lottie/$lottie.json',

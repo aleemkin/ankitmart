@@ -131,6 +131,11 @@ const refundTo =
     'Find the payment by its UTR in your bank or UPI app to see who paid, or call the customer '
     'for their UPI ID.';
 
+/// The same once nobody is left to call.
+const refundToDeleted =
+    'This customer deleted their account. Find the payment by its UTR in your bank or UPI app, and '
+    'send the money back to whoever paid.';
+
 /// How the customer learns of a change, and a space after it. Only the app gets push messages; on
 /// the website they have to open the order, which a blocked customer can't. Empty once the account
 /// is deleted.

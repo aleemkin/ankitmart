@@ -22,9 +22,17 @@ import 'unconfirmed.dart';
 
 /// One visit to checkout: what's chosen, what it costs, and placing the order.
 class CheckoutController extends GetxController with Watches, CheckoutChoices {
+  CheckoutController({required this.onScreen});
+
+  /// Whether no other page, such as the login, is open over checkout.
+  final bool Function() onScreen;
+
   /// Where the shop delivers. Without the list, any address can be chosen: the API decides.
   final served = Resource<ServedAreaList>(() => call(shopApi.catalog.pincodesGet));
   final sending = false.obs;
+
+  /// An order whose answer got lost, found while another page was open over checkout.
+  Order? _found;
 
   /// The last try was refused because of new prices, and the page says so.
   bool _pricesRefused = false;
@@ -55,6 +63,7 @@ class CheckoutController extends GetxController with Watches, CheckoutChoices {
   void onInit() {
     super.onInit();
     startChoices();
+    OrderSender.to.goOn = _goOn;
     follow(addresses.data, (_) {
       quoter.changed();
       checkAddress();
@@ -74,11 +83,29 @@ class CheckoutController extends GetxController with Watches, CheckoutChoices {
     });
     follow(shopApi.session.loggedIn, (loggedIn) {
       if (loggedIn) return refreshAll();
+      _found = null; // the next login may be somebody else's
       addresses.reset();
       addressId.value = null;
       addressGone.value = false;
     });
     refreshAll();
+  }
+
+  /// Every few minutes, and when the customer comes back to checkout.
+  void tick() {
+    if (_found case final order?) return _goOn(order);
+    refreshAll();
+  }
+
+  /// The last order did go through, and may have to be paid: go on as after placing it.
+  void _goOn(Order order) {
+    if (!onScreen()) {
+      _found = order; // not while they are typing on the page above
+      return;
+    }
+    _found = null;
+    sending.value = true; // so the page doesn't show an empty cart while it closes
+    unawaited(_placed(order, asSent: true));
   }
 
   void refreshAll() {
@@ -192,6 +219,7 @@ class CheckoutController extends GetxController with Watches, CheckoutChoices {
 
   @override
   void onClose() {
+    if (OrderSender.to.goOn == _goOn) OrderSender.to.goOn = null;
     quoter.close();
     super.onClose();
   }

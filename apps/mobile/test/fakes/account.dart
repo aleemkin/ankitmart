@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ankitmart/features/shop/auth/phone_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +19,7 @@ class FakeGeolocator extends GeolocatorPlatform {
     this.reduced = false,
     this.canBePrecise = false,
     this.declinesAccuracy = false,
+    this.accuracy = 5,
   }) {
     GeolocatorPlatform.instance = this;
   }
@@ -31,6 +34,9 @@ class FakeGeolocator extends GeolocatorPlatform {
 
   /// The customer says no to Google's "Turn on Location Accuracy".
   final bool declinesAccuracy;
+
+  /// How far off the position can be, in metres.
+  double accuracy;
   int asked = 0;
   int settingsOpened = 0;
 
@@ -56,11 +62,13 @@ class FakeGeolocator extends GeolocatorPlatform {
   Future<Position> getCurrentPosition({LocationSettings? locationSettings}) async {
     final byGps = locationSettings is AndroidSettings && locationSettings.forceLocationManager;
     if (declinesAccuracy && !byGps) throw const LocationServiceDisabledException();
+    // Android leaves the GPS off for anything less than the best.
+    if (byGps && locationSettings.accuracy != LocationAccuracy.best) throw TimeoutException('GPS');
     return Position(
       latitude: lat,
       longitude: lng,
       timestamp: DateTime.now(),
-      accuracy: 5,
+      accuracy: accuracy,
       altitude: 0,
       altitudeAccuracy: 0,
       heading: 0,

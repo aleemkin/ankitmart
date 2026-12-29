@@ -16,7 +16,8 @@ import 'utr_form.dart';
 
 /// Paying a UPI order: pay the shop, then send the 12-digit UTR number from the UPI app. The shop
 /// checks it against its bank account. What the UPI app itself reports back is never used.
-/// On a cancelled order only the UTR can be sent, for someone who had paid already.
+/// On a cancelled order, or once the shop has removed its UPI ID, only the UTR can be sent, for
+/// someone who had paid already.
 class UpiPayment extends StatefulWidget {
   const UpiPayment({super.key, required this.controller, required this.order});
   final OrderController controller;
@@ -34,28 +35,34 @@ class _UpiPaymentState extends State<UpiPayment> {
     if (mounted) setState(() => _noApp = !opened);
   }
 
+  Widget _alreadyPaid(String text) => Panel(
+    title: 'Already paid?',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [Text(text), UtrForm(widget.controller)],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    if (widget.order.status == OrderStatus.cancelled) {
-      return Panel(
-        title: 'Already paid?',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 16,
-          children: [
-            const Text("Send us the UTR number, and we'll send your money back once we find it."),
-            UtrForm(widget.controller),
-          ],
-        ),
+    final status = widget.order.status;
+    if (status == OrderStatus.cancelled) {
+      return _alreadyPaid(
+        "Send us the UTR number, and we'll send your money back once we find it.",
       );
     }
     final link = Uri.tryParse(widget.order.upiLink ?? '');
-    if (link == null || !link.hasScheme) return const SizedBox.shrink();
+    if (link == null || !link.hasScheme) {
+      return isOpen(status)
+          ? _alreadyPaid("Send us the UTR number, and we'll check your payment.")
+          : const SizedBox.shrink();
+    }
     final c = context.colors;
     final total = formatPaise(widget.order.amounts.total);
     // The same ID as the button pays to, never another one from the shop's settings.
     final upiId = link.queryParameters['pa'] ?? '';
-    final onItsWay = widget.order.status == OrderStatus.outForDelivery;
+    final onItsWay = status == OrderStatus.outForDelivery;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(

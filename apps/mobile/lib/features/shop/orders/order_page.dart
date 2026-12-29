@@ -66,7 +66,8 @@ class OrderPage extends StatelessWidget {
                 child: ResourceView<Order>(
                   resource: controller.order,
                   skeleton: const _Loading(),
-                  builder: (context, order) => _Details(controller, order),
+                  builder: (context, order) =>
+                      _Details(controller, order, utrRefused: controller.utrRefused.value),
                 ),
               ),
             ],
@@ -78,9 +79,10 @@ class OrderPage extends StatelessWidget {
 }
 
 class _Details extends StatelessWidget {
-  const _Details(this.controller, this.order);
+  const _Details(this.controller, this.order, {required this.utrRefused});
   final OrderController controller;
   final Order order;
+  final String? utrRefused;
 
   @override
   Widget build(BuildContext context) {
@@ -113,11 +115,18 @@ class _Details extends StatelessWidget {
               TrackingCard(key: const ValueKey('tracking'), id: order.id, onEnded: controller.load),
             if (canSendUtr(order))
               UpiPayment(key: const ValueKey('upi'), controller: controller, order: order)
+            else if (utrRefused != null)
+              Notice(
+                tone: NoticeTone.warning,
+                icon: Icons.warning_amber_rounded,
+                message: utrRefused,
+                child: const CallShopButton(),
+              )
             else if (order.payment.method == PaymentMethod.upi)
               PaymentNotice(order),
             OrderReceipt(order),
             OrderDeliveryPanel(order),
-            if (!PaymentNotice.asksToCall(order)) const CallShopButton(),
+            if (utrRefused == null && !PaymentNotice.asksToCall(order)) const CallShopButton(),
             if (order.canCancel)
               CancelOrder(controller: controller, order: order)
             else if (isOpen(order.status))

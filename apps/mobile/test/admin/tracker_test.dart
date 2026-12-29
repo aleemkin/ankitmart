@@ -386,6 +386,23 @@ void main() {
       expect(server.sent('DELETE', path), hasLength(1));
     });
 
+    testWidgets('a logout forgets it, so the next login hears nothing old', (tester) async {
+      await restart(tester, orders: () => refusal(500, 'INTERNAL'));
+      await adminApi.session.clear();
+      await settle(tester);
+      server.requests.clear();
+      server.answer = (request) => request.method == 'GET'
+          ? out([orderJson(status: 'out_for_delivery')])
+          : (status: 200, body: {'ok': true});
+      AppResume.to.count.value++;
+      await settle(tester);
+      expect(server.sent('DELETE', path), isEmpty, reason: 'nobody is logged in');
+      await adminApi.session.signIn(accessToken: 'token', refreshToken: 'refresh');
+      AppResume.to.count.value++;
+      await settle(tester);
+      expect(tracker.note.value, isNull);
+    });
+
     testWidgets('asks again when it had no internet', (tester) async {
       await restart(tester, orders: () => refusal(500, 'INTERNAL'));
       expect(tracker.note.value, isNull);

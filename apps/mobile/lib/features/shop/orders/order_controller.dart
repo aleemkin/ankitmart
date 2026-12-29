@@ -24,6 +24,9 @@ class OrderController extends GetxController with Watches {
   final utr = TextEditingController();
   final utrError = RxnString();
 
+  /// Why a UTR number wasn't taken, when the order was paid at the door meanwhile.
+  final utrRefused = RxnString();
+
   @override
   void onInit() {
     super.onInit();

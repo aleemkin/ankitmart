@@ -1,5 +1,7 @@
 import 'package:ankitmart/features/admin/order/admin_order_page.dart';
+import 'package:ankitmart/features/admin/deliveries/order_text.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes/admin.dart';
@@ -60,6 +62,25 @@ void main() {
     await wait(tester);
     expect(find.textContaining("You can't undo this."), findsOneWidget);
     expect(find.textContaining("Don't write the customer's name"), findsOneWidget);
+  });
+
+  testWidgets('the hint under the cancel reason is whole with very large text', (tester) async {
+    for (final width in [320.0, 360.0]) {
+      shop.orders = {'o1': orderJson()};
+      await shop.open(
+        tester,
+        const AdminOrderPage(id: 'o1'),
+        size: Size(width, 3000),
+        textScale: 2,
+      );
+      await tester.tap(find.text('Cancel order'));
+      await wait(tester);
+      final hint = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.byType(TextField), matching: find.text(staysWithOrder)),
+      );
+      expect(hint.didExceedMaxLines, isFalse);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('"not received" no longer says that it is for ever', (tester) async {

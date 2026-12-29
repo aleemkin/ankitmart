@@ -73,7 +73,7 @@ class _ConfirmSheetState extends State<ConfirmSheet> {
             labelText: widget.field,
             hintText: widget.hint,
             helperText: widget.help,
-            helperMaxLines: 3,
+            helperMaxLines: 10, // room for the whole sentence with very large text
           ),
         ),
       ValueListenableBuilder(

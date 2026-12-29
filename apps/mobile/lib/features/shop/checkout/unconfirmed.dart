@@ -33,10 +33,12 @@ void showOrderMessage(String text, {String? action, VoidCallback? onAction}) =>
 /// For a customer who has left checkout.
 void showUnconfirmed() => showOrderMessage(_unknown, action: 'Your orders', onAction: _openOrders);
 
-/// Asks what became of the order without an answer, and says so if it went through.
+/// Asks what became of the order without an answer. If it went through, checkout goes on with it,
+/// and any other page says so.
 Future<void> askAboutLostOrder() async {
   final order = await OrderSender.to.ask();
   if (order == null) return;
+  if (OrderSender.to.goOn case final goOn?) return goOn(order);
   showOrderMessage(
     'Your order went through',
     action: 'See order',

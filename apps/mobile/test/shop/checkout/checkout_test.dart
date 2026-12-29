@@ -6,7 +6,11 @@ import 'package:ankitmart/core/api/api.dart';
 import 'package:ankitmart/core/state/cart.dart';
 import 'package:ankitmart/core/state/delivery_location.dart';
 import 'package:ankitmart/features/shop/checkout/checkout_page.dart';
+import 'package:ankitmart/core/state/shop.dart';
+import 'package:ankitmart/features/shop/checkout/order_sender.dart';
 import 'package:ankitmart/features/shop/layout/shop_shell.dart';
+import 'package:ankitmart/features/shop/orders/order_page.dart';
+import 'package:ankitmart_api/ankitmart_api.dart' hide OrderPage;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -336,7 +340,101 @@ void main() {
     await closePage(tester);
   });
 
-  testWidgets('a lost order that went through is found on the page itself', (tester) async {
+  group('an order that got no answer and was not placed, after a restart', () {
+    // Not the address, time and way of paying that checkout starts with by itself.
+    Future<void> lose(WidgetTester tester, {bool areaFollows = false}) async {
+      await prepare(
+        addresses: [
+          addressJson('home', isDefault: true),
+          addressJson('mom', pincode: '400002'),
+        ],
+      );
+      // The shop follows to the address's area, unless the internet fails here too.
+      api.on(
+        'GET /pincodes/check/400002',
+        (_) => areaFollows
+            ? (200, {'code': '400002', 'serviceable': true, 'area': 'Kalbadevi'})
+            : noAnswer,
+      );
+      api.on('POST /orders', (body) {
+        final key = body['idempotencyKey'];
+        api.on('GET /orders/by-key/$key', (_) => refused('NOT_FOUND', 'Order not found', 404));
+        return noAnswer;
+      });
+      await open(tester);
+      await tester.tap(find.text('Home mom'));
+      await tester.tap(find.text('5–7 PM'));
+      await tester.tap(find.text('Pay on delivery'));
+      await settle(tester);
+      await tester.tap(place);
+      await settle(tester);
+      Get.back<void>();
+      await settle(tester);
+      // The app was closed: only what is kept on the phone is left.
+      await Get.delete<OrderSender>(force: true);
+    }
+
+    testWidgets('starts with what was sent', (tester) async {
+      await lose(tester);
+      await open(tester);
+      expect(find.textContaining("doesn't seem to have been placed"), findsOneWidget);
+      await tester.tap(place);
+      await settle(tester);
+      final [first, second] = api.sent('POST /orders');
+      expect(second['addressId'], 'mom');
+      expect(second, first);
+      await closePage(tester);
+    });
+
+    testWidgets('what is gone meanwhile has to be chosen again', (tester) async {
+      await lose(tester);
+      final slots = jsonEncode(slotsJson).replaceAll('5–7 PM', '9–11 PM');
+      api
+        ..on(
+          'GET /addresses',
+          (_) => (
+            200,
+            {
+              'items': [addressJson('home', isDefault: true)],
+            },
+          ),
+        )
+        ..on('GET /slots', (_) => (200, jsonDecode(slots) as Object))
+        ..settings['codEnabled'] = false;
+      unawaited(Shop.to.settings.load());
+      await settle(tester);
+      await open(tester);
+      expect(find.textContaining('The address you chose was deleted'), findsOneWidget);
+      expect(find.textContaining("The time you chose isn't available any more"), findsOneWidget);
+      expect(find.textContaining("Pay on delivery isn't available any more"), findsOneWidget);
+      await tester.tap(place);
+      await settle(tester);
+      expect(keys(), hasLength(1));
+      await closePage(tester);
+    });
+
+    testWidgets('another area chosen since counts instead', (tester) async {
+      await lose(tester, areaFollows: true);
+      expect(DeliveryLocation.to.pincode, '400002');
+      DeliveryLocation.to.choose('400001', 'Fort');
+      await open(tester);
+      await tester.tap(place);
+      await settle(tester);
+      expect(api.sent('POST /orders').last['addressId'], 'home');
+      await closePage(tester);
+    });
+
+    testWidgets('is nothing to somebody else', (tester) async {
+      await lose(tester);
+      Shop.to.me.set(Me.fromJson({...meJson, 'id': 'b' * 24}));
+      await open(tester);
+      expect(find.textContaining('last order'), findsNothing);
+      expect(find.text('Place order · pay ₹200 by UPI'), findsOneWidget);
+      await closePage(tester);
+    });
+  });
+
+  testWidgets('a lost order that went through is opened, as after placing it', (tester) async {
     await prepare();
     api.on('POST /orders', (body) {
       api.on('GET /orders/by-key/${body['idempotencyKey']}', (_) => noAnswer);
@@ -349,11 +447,41 @@ void main() {
     api.on('GET /orders/by-key/${keys().single}', (_) => (200, orderJson()));
     await tester.pump(const Duration(seconds: 16));
     await settle(tester);
-    expect(find.text('Your order went through'), findsOneWidget);
     expect(Cart.to.items, isEmpty);
-    await tester.tap(find.text('See order'));
+    expect(find.byType(OrderPage), findsOneWidget);
+    expect(find.text('Your order is placed.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(ShopShell.tab.value, ShopTab.orders);
+    Get.back<void>();
     await settle(tester);
-    expect(find.textContaining('AM-7K3F9Q'), findsWidgets);
+    expect(find.byType(CheckoutPage), findsNothing);
+    expect(find.text('Shop'), findsOneWidget);
+    await closePage(tester);
+  });
+
+  testWidgets('a lost order found while another page is open waits for coming back', (
+    tester,
+  ) async {
+    await prepare();
+    final found = Completer<(int, Object)>();
+    api.on('POST /orders', (body) {
+      api.on('GET /orders/by-key/${body['idempotencyKey']}', (_) => found.future);
+      return noAnswer;
+    });
+    await open(tester);
+    await tester.tap(place);
+    await settle(tester);
+    unawaited(Get.to<void>(() => const Scaffold(body: Text('Above'))));
+    await settle(tester);
+    found.complete((200, orderJson()));
+    await settle(tester);
+    expect(find.text('Above'), findsOneWidget);
+    expect(find.byType(OrderPage), findsNothing);
+    Get.back<void>();
+    await settle(tester);
+    await settle(tester);
+    expect(find.byType(OrderPage), findsOneWidget);
+    expect(find.text('Your order is placed.'), findsOneWidget);
     await closePage(tester);
   });
 

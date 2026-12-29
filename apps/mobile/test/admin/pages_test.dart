@@ -90,7 +90,8 @@ void main() {
     shop.server.answer = offline;
     await tester.tap(find.text('Cash'));
     await wait(tester);
-    expect(find.textContaining("Can't reach AnkitMart"), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining("We couldn't confirm that it was saved"), findsOneWidget);
     expect(find.text('Cash'), findsOneWidget);
   });
 

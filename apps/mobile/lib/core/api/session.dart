@@ -86,7 +86,8 @@ class Session {
   static void _askToLogIn(Session session) {
     // Later than the page's own message about the refused request, which this one replaces.
     Timer.run(() {
-      if (session.endedByItself.value) {
+      // In admin mode the customer's login doesn't matter. Their next login page still says it.
+      if (session.endedByItself.value && !adminApi.session.loggedIn.value) {
         showMessage(endedText, action: 'Log in', onAction: Go.login);
       }
     });

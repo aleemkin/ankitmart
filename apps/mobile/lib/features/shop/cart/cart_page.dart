@@ -29,23 +29,16 @@ class CartPage extends StatelessWidget {
       final empty = Cart.to.items.isEmpty;
       return Scaffold(
         appBar: ShopBar(title: Text(empty ? 'Cart' : 'Cart (${plural(Cart.to.count, 'item')})')),
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const UnansweredOrderNotice(padding: EdgeInsets.fromLTRB(16, 0, 16, 12)),
-            Expanded(
-              child: empty
-                  ? EmptyState(
-                      lottie: 'empty-cart',
-                      title: 'Your cart is empty',
-                      message: "Add groceries and daily needs, and we'll bring them to your door.",
-                      action: 'Start shopping',
-                      onAction: Go.shop,
-                    )
-                  : _Lines(controller),
-            ),
-          ],
-        ),
+        body: empty
+            ? const EmptyState(
+                above: UnansweredOrderNotice(padding: EdgeInsets.only(bottom: 24)),
+                lottie: 'empty-cart',
+                title: 'Your cart is empty',
+                message: "Add groceries and daily needs, and we'll bring them to your door.",
+                action: 'Start shopping',
+                onAction: Go.shop,
+              )
+            : _Lines(controller),
         bottomNavigationBar: empty ? null : _CheckoutBar(controller),
       );
     }),
@@ -73,6 +66,8 @@ class _Lines extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Scrolls with the rest: with very large text it would leave no room for the cart.
+            const UnansweredOrderNotice(padding: EdgeInsets.only(bottom: 12)),
             _DeliverTo(area),
             const SizedBox(height: 12),
             if (area != null && current != null)

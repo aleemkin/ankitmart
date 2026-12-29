@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -26,9 +25,14 @@ const _turnedOff = PositionProblem(
   openSettings: Geolocator.openLocationSettings,
 );
 
+/// [accuracy]: how far off it can be, in metres.
+typedef PhonePosition = ({double lat, double lng, double accuracy});
+
+PhonePosition _read(Position at) => (lat: at.latitude, lng: at.longitude, accuracy: at.accuracy);
+
 /// Where the phone is now, asking for permission when needed. [precise] is for the pin on a door;
 /// finding the area can use a position from a minute ago. Throws only [PositionProblem].
-Future<LatLng> phonePosition({bool precise = false}) async {
+Future<PhonePosition> phonePosition({bool precise = false}) async {
   try {
     if (!await Geolocator.isLocationServiceEnabled()) throw _turnedOff;
     var permission = await Geolocator.checkPermission();
@@ -47,11 +51,10 @@ Future<LatLng> phonePosition({bool precise = false}) async {
     } else {
       final last = await Geolocator.getLastKnownPosition();
       if (last != null && DateTime.now().difference(last.timestamp).inSeconds.abs() < 60) {
-        return LatLng(lat: last.latitude, lng: last.longitude);
+        return _read(last);
       }
     }
-    final here = await _current(precise ? LocationAccuracy.best : LocationAccuracy.medium);
-    return LatLng(lat: here.latitude, lng: here.longitude);
+    return _read(await _current(precise ? LocationAccuracy.best : LocationAccuracy.medium));
   } on PositionProblem {
     rethrow;
   } catch (_) {
@@ -86,7 +89,8 @@ Future<Position> _current(LocationAccuracy accuracy) async {
     if (!await Geolocator.isLocationServiceEnabled()) throw _turnedOff;
     return Geolocator.getCurrentPosition(
       locationSettings: AndroidSettings(
-        accuracy: accuracy,
+        // Always the best: for anything less, Android leaves the GPS off.
+        accuracy: LocationAccuracy.best,
         forceLocationManager: true,
         timeLimit: const Duration(seconds: 30),
       ),

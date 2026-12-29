@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api.dart';
 import '../../../core/state/cart.dart';
+import '../../../core/state/delivery_location.dart';
 import '../../../core/state/shop.dart';
 import '../../../core/state/store.dart';
 import 'sent_order.dart';
@@ -58,10 +59,7 @@ class OrderSender extends GetxService {
   /// After this long, an order the API doesn't have isn't coming any more.
   static const _giveUp = Duration(hours: 24);
 
-  /// What the customer picked, kept while they leave checkout, such as to change the cart.
-  String? pickedAddress;
-  DeliveryChoice? pickedDelivery;
-  PaymentMethod? pickedPayment;
+  Picks _picks = const Picks();
 
   final _store = Get.find<Store>();
   final _unanswered = Rxn<UnansweredOrder>();
@@ -72,6 +70,9 @@ class OrderSender extends GetxService {
   /// Goes up when an order that got no answer turns out to have been placed.
   final found = 0.obs;
 
+  /// Set while checkout is open: it goes on with the order that was found, as after placing it.
+  void Function(Order order)? goOn;
+
   @override
   void onInit() {
     super.onInit();
@@ -81,14 +82,22 @@ class OrderSender extends GetxService {
     );
   }
 
-  /// The customer's order without an answer. While their account hasn't loaded, any is taken for
-  /// theirs: it's forgotten at every logout.
-  UnansweredOrder? get _waiting {
+  /// The customer's order without an answer, also while it's being sent. While their account hasn't
+  /// loaded, any is taken for theirs: it's forgotten at every logout.
+  UnansweredOrder? get _theirs {
     final saved = _unanswered.value;
     final me = Shop.to.me.data.value;
-    if (saved == null || _sending.value > 0 || !shopApi.session.loggedIn.value) return null;
+    if (saved == null || !shopApi.session.loggedIn.value) return null;
     return me == null || me.id == saved.userId ? saved : null;
   }
+
+  UnansweredOrder? get _waiting => _sending.value > 0 ? null : _theirs;
+
+  /// What the customer picked, kept while they leave checkout, such as to change the cart. After a
+  /// restart, what the order without an answer was sent with.
+  Picks get picks => _picks.or(_theirs?.picks);
+
+  void pick(Picks picked) => _picks = picked.or(_picks);
 
   /// What to tell the customer about it, or null when there's nothing to tell. Read it inside Obx.
   LostOrder? get lost => switch (_state.value) {
@@ -103,16 +112,10 @@ class OrderSender extends GetxService {
     unawaited(_store.write(_key, order?.toJson()));
   }
 
-  void _forgetPicked() {
-    pickedAddress = null;
-    pickedDelivery = null;
-    pickedPayment = null;
-  }
-
   /// Call it when the customer logs out or deletes the account. Not when a login ends by itself:
   /// the same customer could then order twice after logging in again.
   void forget() {
-    _forgetPicked();
+    _picks = const Picks();
     _save(null);
   }
 
@@ -125,7 +128,7 @@ class OrderSender extends GetxService {
       for (final item in order.items)
         CartItemInput(productId: item.productId, variantId: item.variantId, qty: item.qty),
     ]);
-    _forgetPicked();
+    _picks = const Picks();
     return true;
   }
 
@@ -164,6 +167,15 @@ class OrderSender extends GetxService {
 
   /// Places [order] for the customer with this id.
   Future<SendResult> send(NewOrder order, {required String userId}) {
+    // Also what was only preselected: they have seen it, and the next try must be the same order.
+    pick(
+      Picks(
+        addressId: order.address.id,
+        area: DeliveryLocation.to.pincode,
+        delivery: order.delivery,
+        payment: order.payment,
+      ),
+    );
     final saved = _unanswered.value;
     // An earlier try may have gone through, also when the customer has changed something since.
     final retry = saved != null && saved.userId == userId;
@@ -177,7 +189,7 @@ class OrderSender extends GetxService {
     required bool retry,
   }) async {
     // Saved before sending: the app may be closed before the answer comes.
-    _save(UnansweredOrder(key: key, userId: userId, sentAt: DateTime.now()));
+    _save(UnansweredOrder(key: key, userId: userId, sentAt: DateTime.now(), picks: _picks));
     _sending.value++;
     final Order placed;
     try {

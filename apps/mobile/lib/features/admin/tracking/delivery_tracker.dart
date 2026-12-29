@@ -74,9 +74,11 @@ class DeliveryTracker extends GetxService {
     _session = ever(adminApi.session.loggedIn, (loggedIn) {
       if (loggedIn) {
         note.value = null; // it was about the login before
-      } else if (isActive) {
-        _end(loginEnded);
+        return;
       }
+      if (isActive) _end(loginEnded);
+      // The API ends the sharing with the login, so the next one has nothing to hear about it.
+      unawaited(_store.write(_sharingKey, null));
     });
     // Only once the app is on screen: Android may refuse to start the location service before.
     _resumed = ever(AppResume.to.count, (_) {
@@ -98,6 +100,7 @@ class DeliveryTracker extends GetxService {
   /// Sharing ends with the app, also when Android closes it in the middle of a round. Then this says
   /// so, and takes the old position away from the customers. Tried again until the API answers.
   Future<void> _afterClosing() async {
+    if (!adminApi.session.loggedIn.value) return;
     if (state.value != Sharing.off || _store.read(_sharingKey, (json) => json) == null) return;
     try {
       await call(adminApi.adminDelivery.adminLocationDelete);

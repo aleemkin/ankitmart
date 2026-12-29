@@ -157,7 +157,7 @@ class LocationController extends GetxController {
         _fail("Couldn't load the areas we deliver to. Check your internet and try again.");
       } else if (served.isEmpty) {
         _fail("We're not delivering anywhere right now. Please check back later.");
-      } else if (nearestArea(here, served) case final area?) {
+      } else if (nearestArea(LatLng(lat: here.lat, lng: here.lng), served) case final area?) {
         await choose(area.code, detected: true);
       } else {
         // Not "we don't deliver there": the area may just have no pin on the map yet.

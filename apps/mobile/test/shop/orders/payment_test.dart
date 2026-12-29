@@ -138,7 +138,37 @@ void main() {
     });
     await sendUtr(tester);
     expect(find.byType(UtrForm), findsNothing);
-    expect(find.descendant(of: find.byType(SnackBar), matching: find.text(why)), findsOneWidget);
+    final message = find.descendant(of: find.byType(SnackBar), matching: find.text(why));
+    expect(message, findsOneWidget);
+    expect(find.widgetWithText(SnackBarAction, 'Call the shop'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+    await settle(tester);
+    expect(message, findsOneWidget, reason: "it's about money, so it stays longer");
+    await tester.pump(const Duration(seconds: 11));
+    await settle(tester);
+    expect(message, findsNothing);
+    // Nothing else on the page says it.
+    expect(find.text(why), findsOneWidget);
+    expect(find.text('Call the shop'), findsOneWidget);
+    await closePage(tester);
+  });
+
+  testWidgets('without the UPI ID of the shop, who has paid can still send the UTR', (
+    tester,
+  ) async {
+    const text = "Send us the UTR number, and we'll check your payment.";
+    final api = await open(tester, orderJson(payment: _upi));
+    expect(find.text('Already paid?'), findsOneWidget);
+    expect(find.text(text), findsOneWidget);
+    expect(find.text('Pay with a UPI app'), findsNothing);
+    api.on('POST /orders/o1/payment', (body) {
+      final sent = orderJson(payment: {..._upi, 'status': 'submitted', 'utr': body['utr']});
+      api.on('GET /orders/o1', (_) => (200, sent));
+      return (200, sent);
+    });
+    await sendUtr(tester);
+    expect(api.sent('POST /orders/o1/payment'), hasLength(1));
+    expect(find.text('Already paid?'), findsNothing);
     await closePage(tester);
   });
 

@@ -1,4 +1,5 @@
 import 'package:ankitmart_api/ankitmart_api.dart';
+import 'package:get/get.dart';
 
 /// What the customer orders. The idempotency key is added when it's sent.
 typedef NewOrder = ({
@@ -9,14 +10,57 @@ typedef NewOrder = ({
   int total,
 });
 
+/// What the customer picked at checkout. Null is what they haven't picked.
+class Picks {
+  const Picks({this.addressId, this.area, this.delivery, this.payment});
+
+  factory Picks.fromJson(Map<String, dynamic> json) => Picks(
+    addressId: json['addressId'] as String?,
+    area: json['area'] as String?,
+    delivery: json['delivery'] == null
+        ? null
+        : DeliveryChoice.fromJson(json['delivery'] as Map<String, dynamic>),
+    payment: PaymentMethod.values.firstWhereOrNull((method) => method.value == json['payment']),
+  );
+
+  final String? addressId;
+
+  /// The pincode they shopped in when they picked the address. Choosing another area counts instead.
+  final String? area;
+  final DeliveryChoice? delivery;
+  final PaymentMethod? payment;
+
+  /// These, and from [other] what isn't picked here.
+  Picks or(Picks? other) => Picks(
+    addressId: addressId ?? other?.addressId,
+    area: addressId == null ? other?.area : area,
+    delivery: delivery ?? other?.delivery,
+    payment: payment ?? other?.payment,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'addressId': ?addressId,
+    'area': ?area,
+    'delivery': ?delivery?.toJson(),
+    'payment': ?payment?.value,
+  };
+}
+
 /// The last order sent that has no clear answer yet, so it may exist.
 class UnansweredOrder {
-  const UnansweredOrder({required this.key, required this.userId, required this.sentAt});
+  const UnansweredOrder({
+    required this.key,
+    required this.userId,
+    required this.sentAt,
+    this.picks = const Picks(),
+  });
 
   factory UnansweredOrder.fromJson(Map<String, dynamic> json) => UnansweredOrder(
     key: json['key'] as String,
     userId: json['userId'] as String,
     sentAt: DateTime.fromMillisecondsSinceEpoch(json['sentAt'] as int),
+    // Not there when an older version of the app kept it.
+    picks: Picks.fromJson(json['picks'] as Map<String, dynamic>? ?? const {}),
   );
 
   /// Its idempotency key.
@@ -24,10 +68,14 @@ class UnansweredOrder {
   final String userId;
   final DateTime sentAt;
 
+  /// What it was sent with, so that the next try doesn't go somewhere else.
+  final Picks picks;
+
   Map<String, dynamic> toJson() => {
     'key': key,
     'userId': userId,
     'sentAt': sentAt.millisecondsSinceEpoch,
+    'picks': picks.toJson(),
   };
 }
 

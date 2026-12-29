@@ -6,6 +6,7 @@ import 'package:ankitmart/core/state/store.dart';
 import 'package:ankitmart/features/shop/cart/cart_bar.dart';
 import 'package:ankitmart/features/shop/cart/cart_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
@@ -202,6 +203,46 @@ void main() {
     expect(find.text('Your cart is empty'), findsOneWidget);
     expect(find.textContaining('Your last order'), findsNothing);
     await tester.pump(const Duration(seconds: 21));
+    await closePage(tester);
+  });
+
+  testWidgets('with very large text the notice about a lost order scrolls with the cart', (
+    tester,
+  ) async {
+    // The test's own font is about twice as wide as the app's.
+    await tester.runAsync(
+      () => (FontLoader(
+        'PlusJakartaSans',
+      )..addFont(rootBundle.load('assets/fonts/PlusJakartaSans.ttf'))).load(),
+    );
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final api = await start(items: [cartItem('a', qty: 2)]);
+    api
+      ..on('POST /cart/quote', (body) => quoteFor(body, blockers: ['store_closed']))
+      ..on('GET /orders/by-key/lost', (_) => noAnswer);
+    await Get.find<Store>().write('unanswered_order', {
+      'key': 'lost',
+      'userId': meJson['id'],
+      'sentAt': DateTime.now().millisecondsSinceEpoch,
+    });
+    await pumpPage(tester, const CartPage(), size: const Size(360, 640));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    final notice = find.textContaining("We couldn't confirm your order");
+    expect(notice, findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Remove Basmati Rice'));
+    await settle(tester);
+    expect(find.byTooltip('Remove Basmati Rice').hitTestable(), findsOneWidget);
+    expect(notice.hitTestable(), findsNothing);
+
+    Cart.to.items.clear();
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(notice, findsOneWidget);
+    await tester.ensureVisible(find.text('Start shopping'));
+    await settle(tester);
+    expect(find.text('Start shopping').hitTestable(), findsOneWidget);
     await closePage(tester);
   });
 

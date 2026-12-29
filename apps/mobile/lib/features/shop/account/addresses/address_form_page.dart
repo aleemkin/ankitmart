@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import '../../../../core/api/api.dart';
 import '../../../../core/api/resource.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/common.dart';
 import '../../../../core/widgets/scoped.dart';
 import '../../../../core/widgets/shop_bar.dart';
 import '../../../../core/widgets/states.dart';
+import '../../orders/login_invite.dart';
 import '../close_page.dart';
 import '../labeled_field.dart';
 import 'address_form_controller.dart';
@@ -29,37 +31,60 @@ class AddressFormPage extends StatefulWidget {
 class _AddressFormPageState extends State<AddressFormPage> {
   late final _start = Resource<_Loaded>(() async => (draft: await AddressDraft.load(widget.id)));
 
+  late final Worker _login;
+
   @override
   void initState() {
     super.initState();
     _start.load();
+    // A form that is open keeps what was typed, unless somebody else logs in.
+    _login = ever(shopApi.session.loggedIn, (loggedIn) {
+      if (!loggedIn) return;
+      if (_start.data.value?.draft?.isSomebodyElses ?? false) _start.reset();
+      if (_start.data.value == null) _start.load();
+    });
+  }
+
+  @override
+  void dispose() {
+    _login.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: ShopBar(title: Text(widget.id == null ? 'Add address' : 'Edit address')),
     body: SafeArea(
-      child: ResourceView(
-        resource: _start,
-        refresh: false,
-        builder: (context, loaded) {
-          final draft = loaded.draft;
-          if (draft != null) return _AddressForm(draft);
-          return EmptyState(
-            icon: Icons.location_off_outlined,
-            title: 'Address not found',
-            message: 'It may have been deleted.',
-            action: 'Go back',
-            onAction: () => closePage<String>(context),
+      child: Obx(() {
+        if (_start.data.value == null && !shopApi.session.loggedIn.value) {
+          return LoginInvite(
+            message: widget.id == null
+                ? 'Log in to add an address.'
+                : 'Log in to edit your address.',
           );
-        },
-      ),
+        }
+        return ResourceView(
+          resource: _start,
+          refresh: false,
+          builder: (context, loaded) {
+            final draft = loaded.draft;
+            if (draft != null) return _AddressForm(draft, key: ObjectKey(draft));
+            return EmptyState(
+              icon: Icons.location_off_outlined,
+              title: 'Address not found',
+              message: 'It may have been deleted.',
+              action: 'Go back',
+              onAction: () => closePage<String>(context),
+            );
+          },
+        );
+      }),
     ),
   );
 }
 
 class _AddressForm extends StatefulWidget {
-  const _AddressForm(this.draft);
+  const _AddressForm(this.draft, {super.key});
   final AddressDraft draft;
 
   @override
@@ -109,19 +134,20 @@ class _AddressFormState extends State<_AddressForm> {
                   'Pin your door on the map',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-                Text(
-                  pinError ??
-                      'Tap the button on the map, then move the map until the pin is on your door.',
-                  style: TextStyle(
-                    height: 1.4,
-                    color: pinError == null ? context.colors.ink2 : context.colors.danger,
-                    fontWeight: pinError == null ? null : FontWeight.w600,
+                if (pinError != null)
+                  Text(
+                    pinError,
+                    style: TextStyle(
+                      height: 1.4,
+                      color: context.colors.danger,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
                 AddressMap(
                   start: widget.draft.pin,
                   unlock: form.isNew ? 'Set the pin on the map' : 'Move the pin',
                   onPlaced: form.placePin,
+                  onRough: form.unplacePin,
                 ),
               ],
             ),

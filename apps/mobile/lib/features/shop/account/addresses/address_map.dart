@@ -10,18 +10,27 @@ import '../../../../core/env.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/common.dart';
 import '../../location/phone_position.dart';
+import 'map_failed.dart';
 
 /// The customer moves the map until the pin in the middle is on their door. Free OpenStreetMap
 /// tiles, no API key. "Use my current location" asks the phone where it is.
 ///
-/// The map is locked until its button is tapped, so scrolling the page never moves the pin.
+/// The map is locked until its button is tapped, so scrolling the page never moves the pin. A
+/// rough position only moves the map: [onRough] says that the pin still has to be placed.
 class AddressMap extends StatefulWidget {
-  const AddressMap({super.key, required this.start, required this.unlock, required this.onPlaced});
+  const AddressMap({
+    super.key,
+    required this.start,
+    required this.unlock,
+    required this.onPlaced,
+    required this.onRough,
+  });
   final LatLng start;
 
   /// The words on the button that unlocks the map.
   final String unlock;
   final ValueChanged<LatLng> onPlaced;
+  final VoidCallback onRough;
 
   /// Where the map's pictures come from. Tests have no internet.
   @visibleForTesting
@@ -33,15 +42,19 @@ class AddressMap extends StatefulWidget {
 
 enum _Tiles { loading, failed, loaded }
 
+/// What "Use my current location" found.
+enum _Found { nothing, door, roughly }
+
+/// Further off than this, in metres, a position can't be somebody's door. As on the website.
+const _exact = 100;
+
 class _AddressMapState extends State<AddressMap> {
   final _map = MapController();
   late map.LatLng _pin = _point(widget.start);
   PositionProblem? _problem;
   bool _locating = false;
   bool _unlocked = false;
-
-  /// The pin was set by the phone's position.
-  bool _located = false;
+  _Found _found = _Found.nothing;
   _Tiles _tiles = _Tiles.loading;
   int _attempt = 0;
 
@@ -64,10 +77,15 @@ class _AddressMapState extends State<AddressMap> {
     try {
       final here = await phonePosition(precise: true);
       if (!mounted) return;
-      _pin = _point(here);
-      setState(() => _unlocked = _located = true);
-      _map.move(_pin, 18);
-      _place(_pin);
+      final rough = here.accuracy > _exact;
+      _pin = map.LatLng(here.lat, here.lng);
+      // Locked again, also when it was unlocked before: the next swipe is often meant for the page.
+      setState(() {
+        _unlocked = false;
+        _found = rough ? _Found.roughly : _Found.door;
+      });
+      _map.move(_pin, rough ? 16 : 18);
+      rough ? widget.onRough() : _place(_pin);
     } on PositionProblem catch (problem) {
       if (mounted) setState(() => _problem = problem.followedBy('You can also move the map.'));
     } finally {
@@ -89,17 +107,32 @@ class _AddressMapState extends State<AddressMap> {
     _attempt++;
   });
 
-  /// Zooming on the spot moves the centre by almost nothing, and leaves the pin where it was.
+  /// Zooming on the spot moves the centre by almost nothing, and leaves the pin where it was. While
+  /// the map is locked, it's never the customer who moves it.
   void _moved(MapEvent event) {
-    if (event is! MapEventWithMove) return;
+    if (event is! MapEventWithMove || !_movable) return;
     final center = event.camera.center;
     if (const map.Distance().as(map.LengthUnit.Meter, _pin, center) <= 5) return;
     _pin = center;
+    // They have done what these words ask for.
+    if (_problem != null || _found == _Found.roughly) {
+      setState(() {
+        _problem = null;
+        _found = _Found.nothing;
+      });
+    }
     _place(center);
   }
 
   void _place(map.LatLng at) =>
       widget.onPlaced(LatLng(lat: _round(at.latitude), lng: _round(at.longitude)));
+
+  /// What to do with the map now, or null when it didn't load: that is said on the map.
+  String? get _hint => switch (_tiles) {
+    _Tiles.failed => null,
+    _ when _unlocked => 'Move the map until the pin is on your door.',
+    _ => 'Tap the button on the map, then move the map until the pin is on your door.',
+  };
 
   /// More digits than this say nothing about a door.
   static double _round(double degrees) => (degrees * 1e6).round() / 1e6;
@@ -175,7 +208,13 @@ class _AddressMapState extends State<AddressMap> {
                 ),
                 if (_tiles == _Tiles.failed)
                   Positioned.fill(
-                    child: _Failed(located: _located, onRetry: _tryAgain),
+                    child: MapFailed(switch (_found) {
+                      _Found.nothing =>
+                        "The map didn't load. Check your internet, or use your current location.",
+                      _Found.door =>
+                        "The map didn't load, but the pin is set to your current location.",
+                      _Found.roughly => "The map didn't load. Check your internet, then try again.",
+                    }, onRetry: _tryAgain),
                   )
                 else if (!_unlocked)
                   Positioned(
@@ -188,7 +227,11 @@ class _AddressMapState extends State<AddressMap> {
                             ? () => setState(() => _unlocked = true)
                             : null,
                         icon: const Icon(Icons.open_with_rounded, size: 20),
-                        label: Text(_tiles == _Tiles.loaded ? widget.unlock : 'Loading the map…'),
+                        label: Text(switch (_tiles) {
+                          _Tiles.loaded when _found == _Found.nothing => widget.unlock,
+                          _Tiles.loaded => 'Move the pin',
+                          _ => 'Loading the map…',
+                        }),
                       ),
                     ),
                   ),
@@ -196,6 +239,12 @@ class _AddressMapState extends State<AddressMap> {
             ),
           ),
         ),
+        if (_found == _Found.roughly)
+          PositionProblemText(
+            PositionProblem(['We can only see roughly where you are.', ?_hint].join(' ')),
+          )
+        else if (_hint case final hint?)
+          Text(hint, style: TextStyle(height: 1.4, color: c.ink2)),
         BusyButton(
           outlined: true,
           icon: Icons.my_location_rounded,
@@ -206,39 +255,4 @@ class _AddressMapState extends State<AddressMap> {
       ],
     );
   }
-}
-
-/// Over the map when none of its pictures loaded.
-class _Failed extends StatelessWidget {
-  const _Failed({required this.located, required this.onRetry});
-  final bool located;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: context.colors.tile,
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        spacing: 12,
-        children: [
-          Flexible(
-            child: Semantics(
-              liveRegion: true,
-              child: Text(
-                located
-                    ? "The map didn't load, but the pin is set to your current location."
-                    : "The map didn't load. Check your internet, or use your current location.",
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.fade,
-                style: const TextStyle(fontWeight: FontWeight.w600, height: 1.4),
-              ),
-            ),
-          ),
-          OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
-        ],
-      ),
-    ),
-  );
 }

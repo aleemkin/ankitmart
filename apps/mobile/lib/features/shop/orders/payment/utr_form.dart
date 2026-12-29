@@ -1,11 +1,15 @@
+import 'package:ankitmart_api/ankitmart_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../../core/api/api.dart';
+import '../../../../core/device/links.dart';
+import '../../../../core/state/shop.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/common.dart';
 import '../../../../core/widgets/feedback.dart';
+import '../../checkout/unconfirmed.dart';
 import '../order_controller.dart';
 
 /// Null when it's a UTR number: exactly 12 digits.
@@ -47,6 +51,16 @@ class UtrForm extends StatelessWidget {
       final formStays = !controller.isClosed && order != null && canSendUtr(order);
       if (formStays) {
         controller.utrError.value = problem.message;
+      } else if (order?.payment.status == PaymentStatus.collected) {
+        // They may have paid twice, and nothing else says so. It stays on the page; the message is
+        // for who has scrolled away or left.
+        controller.utrRefused.value = problem.message;
+        final phone = Shop.to.phone;
+        showOrderMessage(
+          problem.message,
+          action: phone == null ? null : 'Call the shop',
+          onAction: phone == null ? null : () => callPhone(phone),
+        );
       } else {
         showProblem(problem);
       }

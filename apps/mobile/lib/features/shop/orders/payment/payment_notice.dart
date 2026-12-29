@@ -55,7 +55,9 @@ class PaymentNotice extends StatelessWidget {
     return switch (status) {
       PaymentStatus.collected when utr != null => Notice(
         message:
-            'You paid when your order was delivered. You had also sent us the UTR number $utr. If '
+            'You paid the shop for this order '
+            '${order.payment.collectedVia == CollectedVia.upi ? 'with another UPI payment' : 'in cash'}. '
+            'You had also sent us the UTR number $utr. If '
             'that payment left your account too, please call the shop to get it back.',
         child: const CallShopButton(),
       ),

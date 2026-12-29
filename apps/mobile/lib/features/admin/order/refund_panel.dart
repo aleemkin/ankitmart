@@ -19,6 +19,7 @@ class RefundPanel extends StatelessWidget {
     final refund = order.payment.refund;
     if (refund == null) return const SizedBox.shrink();
     final total = formatPaise(order.amounts.total);
+    final gone = order.customer.id == null;
     final unchecked = order.payment.status == PaymentStatus.submitted;
     if (refund.status == RefundStatus.done) {
       final at = refund.doneAt;
@@ -43,7 +44,7 @@ class RefundPanel extends StatelessWidget {
               : 'Send $total back to the customer by UPI, then tap Mark refund sent.',
           style: const TextStyle(height: 1.4),
         ),
-        Text(refundTo, style: Theme.of(context).textTheme.bodySmall),
+        Text(gone ? refundToDeleted : refundTo, style: Theme.of(context).textTheme.bodySmall),
         FilledButton(
           onPressed: () => showActionSheet(
             context,
@@ -51,7 +52,8 @@ class RefundPanel extends StatelessWidget {
               title: 'Refund $total sent?',
               message:
                   "${unchecked ? "You haven't checked that this payment reached you. " : ''}"
-                  "The customer sees this note, such as the refund's UTR. You can't undo this.",
+                  "${gone ? '' : "The customer sees this note, such as the refund's UTR. "}"
+                  "You can't undo this.",
               confirm: 'Yes, refund sent',
               field: 'Note (optional)',
               hint: 'Refund UTR 123456789012',

@@ -10,12 +10,15 @@ import '../../../../core/env.dart';
 import '../../../../core/state/delivery_location.dart';
 import '../../../../core/state/shop.dart';
 import '../../../../core/widgets/feedback.dart';
+import '../../../../go.dart';
+import '../forget_customer.dart';
 import '../rules.dart';
 
 /// What the form opens with: the saved address, or for a new one what's already known.
 class AddressDraft {
   const AddressDraft({
     this.saved,
+    required this.owner,
     required this.name,
     required this.phone,
     required this.pincode,
@@ -24,11 +27,17 @@ class AddressDraft {
   });
 
   final Address? saved;
+
+  /// The id of the customer who opened the form; null if it isn't known.
+  final String? owner;
   final String name, phone, pincode;
 
   /// Where the map opens.
   final LatLng pin;
   final bool isDefault;
+
+  /// Whether somebody else has logged in over the open form. What's in it isn't theirs then.
+  bool get isSomebodyElses => owner != null && lastCustomer != null && lastCustomer != owner;
 
   /// Null when the address [id] doesn't exist any more.
   static Future<AddressDraft?> load(String? id) async {
@@ -38,6 +47,7 @@ class AddressDraft {
       if (saved == null) return null;
       return AddressDraft(
         saved: saved,
+        owner: Shop.to.me.data.value?.id ?? lastCustomer,
         name: saved.name,
         phone: saved.phone,
         pincode: saved.pincode,
@@ -49,6 +59,7 @@ class AddressDraft {
     final me = Shop.to.me.data.value;
     final chosen = DeliveryLocation.to.pincode;
     return AddressDraft(
+      owner: me?.id ?? lastCustomer,
       name: me?.name ?? '',
       phone: me?.phone ?? '',
       pincode: chosen ?? '',
@@ -123,6 +134,9 @@ class AddressFormController extends GetxController {
     clearError(AddressField.location);
   }
 
+  /// The map went to a place that is too rough for a door, so the pin has to be placed (again).
+  void unplacePin() => _pinPlaced = false;
+
   void clearError(AddressField field) => errors.remove(field);
 
   Future<void> checkPincode() async {
@@ -158,6 +172,9 @@ class AddressFormController extends GetxController {
     final wrong = _check();
     if (wrong.isNotEmpty) return _show(wrong);
     errors.clear();
+    // The message that the login has ended is easily missed, and without one nothing can be saved.
+    if (!shopApi.session.loggedIn.value && (!await Go.login() || isClosed)) return;
+    if (draft.isSomebodyElses) return; // the page starts again for them
     saving.value = true;
     try {
       final address = await call(isNew ? _create : _update);

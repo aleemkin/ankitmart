@@ -21,10 +21,12 @@ void forgetCustomer() {
   unawaited(store.write(_key, null));
 }
 
+/// The id of the customer who logged in last; null if that isn't known.
+String? get lastCustomer => Get.find<Store>().read(_key, (json) => json as String);
+
 /// After a login. Whatever was kept for somebody else goes, if their login ended by itself.
 void rememberCustomer(String id) {
-  final store = Get.find<Store>();
-  final last = store.read(_key, (json) => json as String);
+  final last = lastCustomer;
   if (last != null && last != id) forgetCustomer();
-  unawaited(store.write(_key, id));
+  unawaited(Get.find<Store>().write(_key, id));
 }

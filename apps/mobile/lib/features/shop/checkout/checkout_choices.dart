@@ -11,6 +11,7 @@ import '../../../core/widgets/feedback.dart';
 import '../../../go.dart';
 import 'offers.dart';
 import 'order_sender.dart';
+import 'sent_order.dart';
 
 /// What's chosen at checkout: where to, when, and how to pay. Something the customer chose that
 /// isn't there any more is never swapped for something else: they choose again.
@@ -39,13 +40,13 @@ mixin CheckoutChoices on GetxController {
   late bool _preselected;
   String? _shownFor;
 
-  static OrderSender get _picked => OrderSender.to;
+  static Picks get _picked => OrderSender.to.picks;
 
   Address? get address =>
       addresses.data.value?.items.firstWhereOrNull((a) => a.id == addressId.value);
 
   void startChoices() {
-    delivery.value = _picked.pickedDelivery;
+    delivery.value = _picked.delivery;
     _preselected = delivery.value != null;
     checkPayment();
   }
@@ -57,7 +58,7 @@ mixin CheckoutChoices on GetxController {
     if (all == null) return;
     bool has(String? id) => all.any((a) => a.id == id);
     if (!addressGone.value && !has(addressId.value)) {
-      final picked = _picked.pickedAddress;
+      final picked = _picked.addressId;
       final deletedMeanwhile =
           picked != null && !has(picked) && !has(DeliveryLocation.to.addressId.value);
       addressGone.value = addressId.value != null || deletedMeanwhile;
@@ -66,23 +67,29 @@ mixin CheckoutChoices on GetxController {
     addressChanged();
   }
 
-  /// The one tapped in the location sheet, else one in the area the customer shops in.
+  /// The one tapped in the location sheet, else the one picked or sent before, else one in the area
+  /// the customer shops in.
   Address? _firstAddress(List<Address> all) {
     final location = DeliveryLocation.to;
+    final Picks(:addressId, :area) = _picked;
+    final picked = all.firstWhereOrNull((a) => a.id == addressId);
+    // The shop may not have followed to its area yet, such as without internet.
+    final sameArea = [picked?.pincode, area].contains(location.pincode);
     final here = [
       for (final a in all)
         if (a.pincode == location.pincode) a,
     ];
     return here.firstWhereOrNull((a) => a.id == location.addressId.value) ??
-        here.firstWhereOrNull((a) => a.id == _picked.pickedAddress) ??
+        (sameArea ? picked : null) ??
         here.firstWhereOrNull((a) => a.isDefault) ??
         here.firstOrNull ??
+        picked ??
         all.firstWhereOrNull((a) => a.isDefault) ??
         all.firstOrNull;
   }
 
   void chooseAddress(String id) {
-    _picked.pickedAddress = id;
+    OrderSender.to.pick(Picks(addressId: id, area: DeliveryLocation.to.pincode));
     // Picked later than the one in the location sheet, so it counts instead.
     DeliveryLocation.to.forgetAddress();
     refused.value = null;
@@ -145,7 +152,7 @@ mixin CheckoutChoices on GetxController {
   }
 
   void chooseDelivery(DeliveryChoice choice) {
-    _picked.pickedDelivery = choice;
+    OrderSender.to.pick(Picks(delivery: choice));
     _preselected = true;
     refused.value = null;
     choiceGone.value = false;
@@ -159,7 +166,7 @@ mixin CheckoutChoices on GetxController {
     if (settings == null) return;
     PaymentMethod? offered(PaymentMethod? method) =>
         method != null && methodOffered(method, settings) ? method : null;
-    final picked = _picked.pickedPayment;
+    final picked = _picked.payment;
     paymentGone.value = offered(picked) == null ? picked : null;
     payment.value = picked == null
         ? offered(payment.value) ?? firstMethod(settings)
@@ -167,7 +174,7 @@ mixin CheckoutChoices on GetxController {
   }
 
   void choosePayment(PaymentMethod method) {
-    _picked.pickedPayment = method;
+    OrderSender.to.pick(Picks(payment: method));
     refused.value = null;
     checkPayment();
   }

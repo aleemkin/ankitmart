@@ -30,11 +30,11 @@ class CheckoutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scoped<CheckoutController>(
-    create: CheckoutController.new,
+    create: () => CheckoutController(onScreen: () => ModalRoute.of(context)?.isCurrent ?? true),
     // Today's slots close as the day goes on.
     builder: (context, controller) => Polling(
       every: const Duration(minutes: 5),
-      onTick: controller.refreshAll,
+      onTick: controller.tick,
       child: Obx(() {
         final Widget body;
         var form = false;
