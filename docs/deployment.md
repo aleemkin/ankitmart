@@ -19,7 +19,7 @@ The server can run Windows, macOS or Linux, on an Intel or AMD processor (not AR
 **Docker must start with the computer**, or the shop stays offline after a power cut:
 
 - Windows and macOS: turn on "Start Docker Desktop when you sign in", and turn off sleep. Docker starts only after someone signs in.
-- Linux: run `sudo systemctl enable --now docker` once.
+- Linux: run `sudo systemctl enable --now docker` once. With a desktop, also turn off automatic suspend in the power settings. A laptop sleeps when its lid is closed too, and the shop is offline while it does.
 
 ### First start
 
