@@ -182,6 +182,8 @@ class _AddressMapState extends State<AddressMap> {
                         key: ValueKey(_attempt),
                         urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                         userAgentPackageName: Env.appId,
+                        // A piece that didn't load is tried again once the map has moved away and back.
+                        evictErrorTileStrategy: EvictErrorTileStrategy.notVisibleRespectMargin,
                         tileProvider: AddressMap.tiles(),
                         tileBuilder: (_, picture, tile) {
                           if (tile.loadFinishedAt != null) _tilesAre(_Tiles.loaded);

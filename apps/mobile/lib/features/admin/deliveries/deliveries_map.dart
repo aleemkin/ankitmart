@@ -91,6 +91,8 @@ class _DeliveriesMapState extends State<DeliveriesMap> {
                   TileLayer(
                     urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                     userAgentPackageName: Env.appId,
+                    // A piece that didn't load is tried again once the map has moved away and back.
+                    evictErrorTileStrategy: EvictErrorTileStrategy.notVisibleRespectMargin,
                     maxNativeZoom: 19,
                     tileProvider: widget.tiles,
                   ),
