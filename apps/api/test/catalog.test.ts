@@ -217,7 +217,9 @@ describe("admin catalog", () => {
 
     expect(res.status).toBe(201);
     expect(await Product.countDocuments({ pincodes: "400005" })).toBe(3);
-    expect(duplicate.status).toBe(409);
+    // With the field, so that the form shows it at the box and clears it once it's corrected.
+    expect(duplicate.status).toBe(400);
+    expect(duplicate.body.error.issues).toMatchObject([{ path: "code" }]);
   });
 
   test("a pincode pinned on the map is offered for Detect my location", async () => {
