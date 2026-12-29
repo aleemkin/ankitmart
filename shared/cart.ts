@@ -2,11 +2,16 @@ import { z } from "zod";
 import { Id, Paise, PincodeCode, Quantity } from "./common.ts";
 import { DeliveryType } from "./order-states.ts";
 
+/** The most of one product size in one order. */
+export const MAX_ITEM_QTY = 50;
+/** The most different product sizes in one cart or order. */
+export const MAX_CART_LINES = 300;
+
 export const CartItemInput = z
   .object({
     productId: Id,
     variantId: Id,
-    qty: z.number().int().min(1).max(50),
+    qty: z.number().int().min(1).max(MAX_ITEM_QTY),
   })
   .meta({ id: "CartItemInput" });
 export type CartItemInput = z.infer<typeof CartItemInput>;
@@ -14,7 +19,7 @@ export type CartItemInput = z.infer<typeof CartItemInput>;
 export const CartQuoteBody = z
   .object({
     pincode: PincodeCode,
-    items: z.array(CartItemInput).min(1).max(100),
+    items: z.array(CartItemInput).min(1).max(MAX_CART_LINES),
     deliveryType: DeliveryType.default("slot"),
   })
   .meta({ id: "CartQuoteBody" });

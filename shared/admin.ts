@@ -9,6 +9,8 @@ export const AdminOrder = Order.extend({
     id: Id.nullable(),
     name: z.string(),
     phone: z.string(),
+    /** Blocked customers can't log in, so they can't send a UTR or cancel. */
+    isBlocked: z.boolean(),
   }),
 }).meta({ id: "AdminOrder" });
 export type AdminOrder = z.infer<typeof AdminOrder>;
@@ -21,11 +23,22 @@ export const AdminOrderList = z
   .meta({ id: "AdminOrderList" });
 export type AdminOrderList = z.infer<typeof AdminOrderList>;
 
+export const TodaysDeliveries = z
+  .object({
+    items: z.array(AdminOrder),
+    /** How many open orders are due tomorrow. */
+    tomorrow: z.number().int(),
+  })
+  .meta({ id: "TodaysDeliveries" });
+export type TodaysDeliveries = z.infer<typeof TodaysDeliveries>;
+
 export const AdminOrderQuery = PageQuery.extend({
   status: OrderStatus.optional(),
   /** Delivery date, in India time. */
   date: DateOnly.optional(),
-  /** Search by order number, name or phone. */
+  /** The day it was delivered, in India time, whatever day it was due. */
+  deliveredOn: DateOnly.optional(),
+  /** Search by order number, name, phone or UTR. */
   q: z.string().trim().max(60).optional(),
 });
 export type AdminOrderQuery = z.infer<typeof AdminOrderQuery>;

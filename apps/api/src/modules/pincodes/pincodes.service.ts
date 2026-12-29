@@ -50,7 +50,12 @@ export async function createPincode(input: CreatePincodeBody): Promise<PincodeDo
       const [pincode] = await Pincode.create([{ code: input.code, area: input.area }], { session });
       if (!pincode) throw new Error("Pincode wasn't created");
       if (input.addToAllProducts) {
-        await Product.updateMany({}, { $addToSet: { pincodes: input.code } }, { session });
+        // A product form that is open now doesn't have the new pincode and would remove it again.
+        await Product.updateMany(
+          {},
+          { $addToSet: { pincodes: input.code }, $inc: { revision: 1 } },
+          { session },
+        );
       }
       return pincode.toObject();
     });

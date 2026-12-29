@@ -3,6 +3,7 @@ import { istDate } from "../src/lib/time.ts";
 import { Order } from "../src/modules/orders/order.model.ts";
 import { Pincode } from "../src/modules/pincodes/pincode.model.ts";
 import { SettingsModel } from "../src/modules/settings/settings.model.ts";
+import { Slot } from "../src/modules/slots/slot.model.ts";
 import { AdminLocation } from "../src/modules/tracking/location.model.ts";
 import {
   addAddress,
@@ -65,6 +66,63 @@ describe("POST /cart/quote", () => {
 
     expect(res.body.canOrder).toBe(false);
     expect(res.body.blockers).toEqual(["store_closed", "pincode_not_served"]);
+  });
+});
+
+describe("limits of a cart", () => {
+  test("at most 50 of one item, also when it's spread over several lines", async () => {
+    const { shop, addressId, place } = await customer();
+    const thrice = [shop.salt1kg(50), shop.salt1kg(50), shop.salt1kg(50)];
+
+    const quote = await api().post("/cart/quote").send({ pincode: PINCODE, items: thrice });
+    const order = await place(orderBody(addressId, String(shop.slot._id), thrice));
+
+    for (const res of [quote, order]) {
+      expect(res.status).toBe(400);
+      expect(res.body.error).toEqual({
+        code: "VALIDATION_FAILED",
+        message: "You can order up to 50 of one item",
+        issues: [{ path: "items", message: "You can order up to 50 of one item" }],
+      });
+    }
+    // The same item twice still counts as one line.
+    const twice = [shop.salt1kg(2), shop.salt1kg(1)];
+    const placed = await place(orderBody(addressId, String(shop.slot._id), twice));
+    expect(placed.body.items).toEqual([expect.objectContaining({ qty: 3 })]);
+  });
+
+  test("at most 300 lines", async () => {
+    const { shop } = await customer();
+    const lines = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        ...shop.salt1kg(),
+        variantId: i.toString(16).padStart(24, "0"),
+      }));
+    const quote = (n: number) =>
+      api()
+        .post("/cart/quote")
+        .send({ pincode: PINCODE, items: lines(n) });
+
+    expect((await quote(300)).body.lines).toHaveLength(300);
+    expect((await quote(301)).status).toBe(400);
+  });
+});
+
+describe("GET /orders/by-key/:idempotencyKey", () => {
+  test("gives a customer their own order, and nobody else's", async () => {
+    const { shop, user, addressId, place } = await customer();
+    const body = orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]);
+    const find = (token: string) =>
+      api().get(`/orders/by-key/${body.idempotencyKey}`).set(bearer(token));
+
+    expect((await find(user.token)).status).toBe(404);
+    const placed = await place(body);
+    expect((await find(user.token)).body).toEqual(placed.body);
+
+    const other = await loginUser("+919811111111");
+    expect((await find(other.token)).status).toBe(404);
+    expect((await api().get(`/orders/by-key/${body.idempotencyKey}`)).status).toBe(401);
+    expect((await api().get("/orders/by-key/abc").set(bearer(user.token))).status).toBe(400);
   });
 });
 
@@ -214,6 +272,38 @@ describe("POST /orders", () => {
     expect(res.body.error.code).toBe("SLOT_UNAVAILABLE");
   });
 
+  test("refuses a slot whose time isn't the one the customer saw", async () => {
+    const { shop, addressId, place } = await customer();
+    const body = orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]);
+    const seen = { ...body, delivery: { ...body.delivery, slotLabel: "5–7 PM" } };
+    await Slot.updateOne({ _id: shop.slot._id }, { label: "9–11 PM", startTime: "21:00" });
+
+    expect((await place(seen)).body.error.code).toBe("SLOT_UNAVAILABLE");
+    expect(await stockOf(shop.salt._id)).toBe(5);
+
+    const chosen = { ...body, delivery: { ...body.delivery, slotLabel: "9–11 PM" } };
+    const placed = await place(chosen);
+    expect(placed.body.delivery.slot.label).toBe("9–11 PM");
+    // Sent again after another change, it's still the same order.
+    await Slot.updateOne({ _id: shop.slot._id }, { label: "7–9 AM" });
+    expect((await place(chosen)).body.id).toBe(placed.body.id);
+    // Older apps don't send the label.
+    const older = orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]);
+    expect((await place(older)).status).toBe(201);
+  });
+
+  test("says when the chosen address was deleted", async () => {
+    const { shop, user, addressId, place } = await customer();
+    await api().delete(`/addresses/${addressId}`).set(bearer(user.token));
+
+    const res = await place(orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]));
+    expect(res.status).toBe(404);
+    expect(res.body.error).toEqual({
+      code: "NOT_FOUND",
+      message: "This address was deleted. Please choose another one.",
+    });
+  });
+
   test("refuses an address in a pincode the shop doesn't deliver to", async () => {
     const { shop, user } = await customer();
     const addressId = await addAddress(user.token, "110001");
@@ -234,6 +324,7 @@ describe("POST /orders", () => {
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe("PINCODE_NOT_SERVED");
     expect(res.body.error.message).toContain(`(${PINCODE})`);
+    expect(res.body.error.message).toMatch(/If your pin is right, please contact the shop\.$/);
     expect(await stockOf(shop.salt._id)).toBe(5);
 
     await Pincode.updateOne({ code: PINCODE }, { pin: { lat: 18.9322, lng: 72.8347 } });
@@ -282,6 +373,35 @@ describe("cancelling", () => {
 
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe("INVALID_STATE");
+  });
+
+  test("a refused cancellation says where the order really is", async () => {
+    const { shop, user, addressId, place } = await customer();
+    const admin = await loginAdmin();
+    const order = await place(orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]));
+    const refusal = async (status: string) => {
+      await Order.updateOne({ _id: order.body.id }, { $set: { status } });
+      const mine = await api()
+        .post(`/orders/${order.body.id}/cancel`)
+        .set(bearer(user.token))
+        .send({});
+      return mine.body.error.message;
+    };
+
+    expect(await refusal("packed")).toBe(
+      "This order is already packed, so it can't be cancelled now. Please call the shop.",
+    );
+    expect(await refusal("out_for_delivery")).toBe(
+      "This order is already on its way, so it can't be cancelled now. Please call the shop.",
+    );
+    expect(await refusal("delivered")).toBe(
+      "This order was already delivered, so it can't be cancelled.",
+    );
+    const byAdmin = await api()
+      .patch(`/admin/orders/${order.body.id}/status`)
+      .set(bearer(admin.token))
+      .send({ status: "cancelled", reason: "Too late" });
+    expect(byAdmin.body.error.message).toBe("A delivered order can't be cancelled.");
   });
 
   test("customers can't see or cancel someone else's order", async () => {
@@ -357,46 +477,6 @@ describe("admin order flow", () => {
       express.body.id,
       slotOrder.body.id,
     ]);
-  });
-
-  test("the admin is notified of new orders, and can dismiss notices", async () => {
-    const { shop, addressId, place } = await customer();
-    const admin = await loginAdmin();
-    const order = await place(orderBody(addressId, String(shop.slot._id), [shop.salt1kg()]));
-
-    const list = await api().get("/admin/notifications").set(bearer(admin.token));
-    expect(list.body.items).toEqual([
-      expect.objectContaining({
-        type: "new_order",
-        orderId: order.body.id,
-        message: `New order ${order.body.orderNo}`,
-      }),
-    ]);
-
-    await api().delete(`/admin/notifications/${list.body.items[0].id}`).set(bearer(admin.token));
-    const after = await api().get("/admin/notifications").set(bearer(admin.token));
-    expect(after.body.items).toEqual([]);
-  });
-
-  test("a sent UTR and a customer's cancel are noticed too, and Remove all clears the list", async () => {
-    const { shop, user, addressId, place } = await customer();
-    const admin = await loginAdmin();
-    const order = await place(
-      orderBody(addressId, String(shop.slot._id), [shop.salt1kg()], { paymentMethod: "upi" }),
-    );
-    await api()
-      .post(`/orders/${order.body.id}/payment`)
-      .set(bearer(user.token))
-      .send({ utr: "123412341234" });
-    await api().post(`/orders/${order.body.id}/cancel`).set(bearer(user.token)).send({});
-    const notices = async () =>
-      (await api().get("/admin/notifications").set(bearer(admin.token))).body.items.map(
-        (n: { type: string }) => n.type,
-      );
-
-    expect(await notices()).toEqual(["customer_cancelled", "utr_submitted", "new_order"]);
-    await api().delete("/admin/notifications").set(bearer(admin.token));
-    expect(await notices()).toEqual([]);
   });
 });
 

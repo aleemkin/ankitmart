@@ -1,7 +1,7 @@
 import type { ClientSession, Types } from "mongoose";
 import type { Category as CategoryDto, CategoryInput } from "#shared";
-import { notFound } from "../../lib/errors.ts";
-import { inTransaction, saveUnique, slugify, uniqueSlug } from "../../lib/mongo.ts";
+import { conflict, invalidField, notFound } from "../../lib/errors.ts";
+import { inTransaction, sameText, saveUnique, slugify, uniqueSlug } from "../../lib/mongo.ts";
 import { place } from "../../lib/position.ts";
 import { assertImages, singleImage } from "../media/media.service.ts";
 import { Category, type CategoryDoc } from "./category.model.ts";
@@ -31,12 +31,23 @@ export async function listAllCategories(): Promise<CategoryDoc[]> {
   return Category.find().sort(CATEGORY_ORDER).lean();
 }
 
+const slugTaken = () => conflict("This link name is already used by another category");
+
+/** Two categories with one name would be two tiles that look the same on the home page. */
+function checkName(name: string, others: CategoryDoc[]): void {
+  const same = others.find((c) => sameText(name).test(c.name));
+  if (!same) return;
+  const hidden = same.isActive ? "" : " It's hidden.";
+  throw invalidField("name", `You already have a category with this name.${hidden}`);
+}
+
 export async function createCategory(input: CategoryInput): Promise<CategoryDoc> {
   if (input.imageId) await assertImages([input.imageId], "category");
   const slug = input.slug ?? (await uniqueSlug(slugify(input.name), categorySlugTaken));
-  return saveUnique("This link name is already used by another category", () =>
+  return saveUnique(slugTaken(), () =>
     inTransaction(async (session) => {
       const list = await Category.find().sort(CATEGORY_ORDER).session(session).lean();
+      checkName(input.name, list);
       const [created] = await Category.create(
         [{ ...input, slug, imageId: input.imageId ?? null }],
         { session },
@@ -54,9 +65,14 @@ export async function updateCategory(
 ): Promise<CategoryDoc> {
   if (input.imageId) await assertImages([input.imageId], "category");
   const { sortOrder: position, ...fields } = input;
-  return saveUnique("This link name is already used by another category", () =>
+  return saveUnique(slugTaken(), () =>
     inTransaction(async (session) => {
       const list = await Category.find().sort(CATEGORY_ORDER).session(session).lean();
+      const saved = list.find((c) => c._id.equals(id));
+      // Only a changed name: two that are the same already can still be edited and hidden.
+      if (saved && fields.name && !sameText(fields.name).test(saved.name)) {
+        checkName(fields.name, list);
+      }
       const category = await Category.findByIdAndUpdate(
         id,
         { $set: fields },

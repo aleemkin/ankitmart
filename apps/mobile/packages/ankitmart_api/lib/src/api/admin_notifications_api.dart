@@ -108,10 +108,11 @@ class AdminNotificationsApi {
     );
   }
 
-  /// Remove all notices
+  /// Remove all notices, or only those up to the newest one the admin saw
   ///
   ///
   /// Parameters:
+  /// * [upTo]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -122,6 +123,7 @@ class AdminNotificationsApi {
   /// Returns a [Future] containing a [Response] with a [Ok] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Ok>> adminNotificationsDelete({
+    String? upTo,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -142,9 +144,12 @@ class AdminNotificationsApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{if (upTo != null) r'upTo': upTo};
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,

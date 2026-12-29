@@ -45,6 +45,12 @@ const DEV_SECRETS = [DEV_JWT_SECRET, DEV_MINIO_PASSWORD];
 
 type Config = z.infer<typeof Env>;
 
+/** An address exactly as browsers send it in Origin, such as https://ankitmart.in. */
+function isPublicOrigin(address: string): boolean {
+  const url = URL.parse(address);
+  return url?.origin === address && url.hostname.includes(".");
+}
+
 /** Checks the environment variables. Throws an error that names every missing or wrong one. */
 export function readConfig(vars: Record<string, string | undefined>): Config {
   if (vars.NODE_ENV === "production") {
@@ -56,6 +62,17 @@ export function readConfig(vars: Record<string, string | undefined>): Config {
   }
   const result = Env.safeParse(vars);
   if (!result.success) throw new Error(z.prettifyError(result.error));
+  if (vars.NODE_ENV === "production") {
+    // With a wrong address the API starts, but browsers can't call it from the website.
+    const { CORS_ORIGINS, PUBLIC_API_URL } = result.data;
+    const wrong = [...CORS_ORIGINS, PUBLIC_API_URL].filter((address) => !isPublicOrigin(address));
+    if (wrong.length) {
+      throw new Error(
+        "DOMAIN and API_DOMAIN in .env must be only the name, such as ankitmart.in, in small " +
+          `letters, without https:// and without a slash. This can't be used: ${wrong.join(", ")}`,
+      );
+    }
+  }
   return result.data;
 }
 

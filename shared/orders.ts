@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CartItemInput } from "./cart.ts";
+import { CartItemInput, MAX_CART_LINES } from "./cart.ts";
 import {
   DateOnly,
   Id,
@@ -25,6 +25,8 @@ export const DeliveryChoice = z
     /** For a slot delivery: which slot, on which day. */
     slotId: Id.optional(),
     date: DateOnly.optional(),
+    /** The slot's label the customer saw. The order is refused if it's different by now. */
+    slotLabel: z.string().optional(),
   })
   .refine((d) => d.type === "express" || (d.slotId && d.date), {
     message: "Choose a delivery slot",
@@ -38,7 +40,7 @@ export const PlaceOrderBody = z
     /** A UUID made when checkout opens. Sending the same one again returns the same order. */
     idempotencyKey: z.uuid(),
     addressId: Id,
-    items: z.array(CartItemInput).min(1).max(100),
+    items: z.array(CartItemInput).min(1).max(MAX_CART_LINES),
     delivery: DeliveryChoice,
     paymentMethod: PaymentMethod,
     /** The total the customer saw. The order is refused if the real total is different by now. */

@@ -1,17 +1,18 @@
 import { randomInt } from "node:crypto";
 import { type ClientSession, Types } from "mongoose";
-import type {
-  CartItemInput,
-  CartLine,
-  CartLineProblem,
-  CartQuote,
-  DeliveryChoice,
-  DeliveryType,
-  PlaceOrderBody,
-  QuoteBlocker,
-  Settings,
+import {
+  type CartItemInput,
+  type CartLine,
+  type CartLineProblem,
+  type CartQuote,
+  type DeliveryChoice,
+  type DeliveryType,
+  MAX_ITEM_QTY,
+  type PlaceOrderBody,
+  type QuoteBlocker,
+  type Settings,
 } from "#shared";
-import { type AppError, conflict, notFound, refused, unauthorized } from "../../lib/errors.ts";
+import { AppError, conflict, invalidField, refused, unauthorized } from "../../lib/errors.ts";
 import { inTransaction, isDuplicateKey } from "../../lib/mongo.ts";
 import { istDate } from "../../lib/time.ts";
 import { hiddenCategories } from "../categories/categories.service.ts";
@@ -33,7 +34,11 @@ function mergeItems(items: CartItemInput[]): CartItemInput[] {
     if (existing) existing.qty += item.qty;
     else merged.set(item.variantId, { ...item });
   }
-  return [...merged.values()];
+  const lines = [...merged.values()];
+  if (lines.some((line) => line.qty > MAX_ITEM_QTY)) {
+    throw invalidField("items", `You can order up to ${MAX_ITEM_QTY} of one item`);
+  }
+  return lines;
 }
 
 /** Whether the product is in one of these categories. */
@@ -158,7 +163,9 @@ async function resolveDelivery(
 
   const slot =
     choice.slotId && choice.date ? await findBookableSlot(choice.slotId, choice.date) : null;
-  if (!slot || !choice.date) {
+  // The admin may have changed the slot's time while the customer was at checkout.
+  const changed = choice.slotLabel !== undefined && choice.slotLabel !== slot?.label;
+  if (!slot || !choice.date || changed) {
     throw refused(
       "SLOT_UNAVAILABLE",
       "This delivery slot can't be chosen any more. Please choose another one.",
@@ -222,7 +229,9 @@ export async function placeOrder(userId: Types.ObjectId, body: PlaceOrderBody): 
   checkPaymentMethod(settings, body.paymentMethod);
 
   const address = await Address.findOne({ _id: body.addressId, userId }).lean();
-  if (!address) throw notFound("Address");
+  if (!address) {
+    throw new AppError(404, "NOT_FOUND", "This address was deleted. Please choose another one.");
+  }
   if (!(await isServed(address.pincode))) {
     throw refused("PINCODE_NOT_SERVED", "We don't deliver to this address yet.");
   }
@@ -231,7 +240,7 @@ export async function placeOrder(userId: Types.ObjectId, body: PlaceOrderBody): 
   if (distance) {
     throw refused(
       "PINCODE_NOT_SERVED",
-      `This address's map pin is ${distance}. Edit the address in your account, or choose another.`,
+      `This address's map pin is ${distance}. Edit the address in your account, or choose another. If your pin is right, please contact the shop.`,
     );
   }
   const { delivery, deliveryDate } = await resolveDelivery(body.delivery, settings);

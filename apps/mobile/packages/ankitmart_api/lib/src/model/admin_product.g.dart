@@ -21,6 +21,7 @@ AdminProduct _$AdminProductFromJson(
       'variants',
       'pincodes',
       'isActive',
+      'revision',
       'createdAt',
       'updatedAt',
     ],
@@ -48,6 +49,7 @@ AdminProduct _$AdminProductFromJson(
       (v) => (v as List<dynamic>).map((e) => e as String).toList(),
     ),
     isActive: $checkedConvert('isActive', (v) => v as bool),
+    revision: $checkedConvert('revision', (v) => (v as num).toInt()),
     createdAt: $checkedConvert('createdAt', (v) => DateTime.parse(v as String)),
     updatedAt: $checkedConvert('updatedAt', (v) => DateTime.parse(v as String)),
   );
@@ -65,6 +67,7 @@ Map<String, dynamic> _$AdminProductToJson(AdminProduct instance) =>
       'variants': instance.variants.map((e) => e.toJson()).toList(),
       'pincodes': instance.pincodes,
       'isActive': instance.isActive,
+      'revision': instance.revision,
       'createdAt': instance.createdAt.toIso8601String(),
       'updatedAt': instance.updatedAt.toIso8601String(),
     };

@@ -666,12 +666,16 @@
               },
               "phone": {
                 "type": "string"
+              },
+              "isBlocked": {
+                "type": "boolean"
               }
             },
             "required": [
               "id",
               "name",
-              "phone"
+              "phone",
+              "isBlocked"
             ]
           }
         },
@@ -950,6 +954,24 @@
           "by"
         ]
       },
+      "TodaysDeliveries": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminOrder"
+            }
+          },
+          "tomorrow": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "tomorrow"
+        ]
+      },
       "AdminOrderList": {
         "type": "object",
         "properties": {
@@ -1152,7 +1174,7 @@
               "$ref": "#/components/schemas/CartItemInput"
             },
             "minItems": 1,
-            "maxItems": 100
+            "maxItems": 300
           },
           "deliveryType": {
             "$ref": "#/components/schemas/DeliveryType"
@@ -1268,7 +1290,7 @@
               "$ref": "#/components/schemas/CartItemInput"
             },
             "minItems": 1,
-            "maxItems": 100
+            "maxItems": 300
           },
           "delivery": {
             "$ref": "#/components/schemas/DeliveryChoice"
@@ -1302,6 +1324,9 @@
           "date": {
             "type": "string",
             "format": "date"
+          },
+          "slotLabel": {
+            "type": "string"
           }
         },
         "required": [
@@ -1613,6 +1638,9 @@
           "isActive": {
             "type": "boolean"
           },
+          "revision": {
+            "type": "integer"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1632,6 +1660,7 @@
           "variants",
           "pincodes",
           "isActive",
+          "revision",
           "createdAt",
           "updatedAt"
         ]
@@ -1741,6 +1770,9 @@
             },
             "minItems": 1,
             "maxItems": 20
+          },
+          "revision": {
+            "type": "integer"
           }
         },
         "required": [
@@ -1764,11 +1796,13 @@
           },
           "mrp": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 10000000
           },
           "price": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 10000000
           },
           "isActive": {
             "type": "boolean",
@@ -1776,7 +1810,8 @@
           },
           "stock": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 10000
           }
         },
         "required": [
@@ -1801,13 +1836,18 @@
         "type": "object",
         "properties": {
           "change": {
-            "type": "integer"
+            "type": "integer",
+            "maximum": 10000
           },
           "setToZero": {
             "type": "boolean",
             "enum": [
               true
             ]
+          },
+          "expectedStock": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },
@@ -2019,15 +2059,18 @@
           },
           "minOrderValue": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 1000000
           },
           "deliveryFee": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 1000000
           },
           "expressFee": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 1000000
           },
           "storeOpen": {
             "type": "boolean"
@@ -3135,13 +3178,24 @@
         }
       },
       "delete": {
-        "summary": "Remove all notices",
+        "summary": "Remove all notices, or only those up to the newest one the admin saw",
         "tags": [
           "Admin: notifications"
         ],
         "security": [
           {
             "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            },
+            "required": false,
+            "name": "upTo",
+            "in": "query"
           }
         ],
         "responses": {
@@ -3216,7 +3270,7 @@
     },
     "/admin/orders": {
       "get": {
-        "summary": "All orders, newest first, by status, delivery date, or a search for the order number, name or phone",
+        "summary": "All orders, newest first, by status, the day due or delivered, or a search for the order number, name, phone or UTR",
         "tags": [
           "Admin: orders"
         ],
@@ -3256,6 +3310,15 @@
           {
             "schema": {
               "type": "string",
+              "format": "date"
+            },
+            "required": false,
+            "name": "deliveredOn",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "maxLength": 60
             },
             "required": false,
@@ -3289,7 +3352,42 @@
     },
     "/admin/deliveries/today": {
       "get": {
-        "summary": "Open orders due today or earlier: Express first, then by slot",
+        "summary": "Open orders due today or earlier, Express first, then by slot, and how many are due tomorrow",
+        "tags": [
+          "Admin: orders"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodaysDeliveries"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/payments/unsettled": {
+      "get": {
+        "summary": "Delivered orders whose UPI payment is still to check, or wasn't found, oldest first",
         "tags": [
           "Admin: orders"
         ],
@@ -3515,7 +3613,7 @@
     },
     "/admin/orders/{id}/payment/verify": {
       "post": {
-        "summary": "The UPI payment arrived",
+        "summary": "The UPI payment arrived, also after it was marked as not found",
         "tags": [
           "Admin: orders"
         ],
@@ -3889,9 +3987,55 @@
         }
       }
     },
+    "/orders/by-key/{idempotencyKey}": {
+      "get": {
+        "summary": "The order placed with this idempotency key, for a client that never got the answer",
+        "tags": [
+          "Orders"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "idempotencyKey",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/orders/{id}/payment": {
       "post": {
-        "summary": "Send the UPI reference (UTR). Once per order",
+        "summary": "Send the UPI reference (UTR). Once per order, also after it was cancelled",
         "tags": [
           "Orders"
         ],

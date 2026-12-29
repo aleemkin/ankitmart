@@ -22,11 +22,15 @@ try {
 try {
   await checkFirebaseKey();
 } catch (err) {
-  logger.fatal({ err }, "Can't read the Firebase key file in GOOGLE_APPLICATION_CREDENTIALS");
+  logger.fatal({ err }, `Can't use the Firebase key file: ${(err as Error).message}`);
   process.exit(1);
 }
 
-const server = createApp().listen(config.PORT, () => {
+const server = createApp().listen(config.PORT, (err) => {
+  if (err) {
+    logger.fatal({ err }, `Can't start on port ${config.PORT}. Is it already in use?`);
+    process.exit(1);
+  }
   logger.info(`API ready on http://localhost:${config.PORT}`);
 });
 

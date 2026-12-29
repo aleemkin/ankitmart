@@ -14,6 +14,7 @@ import { iso } from "../../lib/mongo.ts";
 import { adminLoginLimit, loginLimit, refreshLimit } from "../../lib/rate-limit.ts";
 import { defineRoute } from "../../lib/route.ts";
 import { removePushTokens } from "../notifications/notifications.service.ts";
+import { stopSharingLocation } from "../tracking/tracking.service.ts";
 import { toMe } from "../users/users.service.ts";
 import {
   type ActiveSession,
@@ -131,8 +132,12 @@ for (const { ownerType, path, tags } of [
     body: SessionBody,
     response: Ok,
     handler: async ({ body, req, res }) => {
-      const ownerId = await endSession(ownerType, refreshTokenOf(req, ownerType, body));
-      if (ownerId && body.fcmToken) await removePushTokens(ownerType, ownerId, [body.fcmToken]);
+      const ended = await endSession(ownerType, refreshTokenOf(req, ownerType, body));
+      if (ended && body.fcmToken) {
+        await removePushTokens(ownerType, ended.ownerId, [body.fcmToken]);
+      }
+      // The app stops sharing before it logs out, but that request can get lost.
+      if (ended && ownerType === "admin") await stopSharingLocation(ended.sessionId);
       res.clearCookie(COOKIE[ownerType], baseCookie);
       return { ok: true };
     },

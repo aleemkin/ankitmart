@@ -20,6 +20,7 @@ DeliveryChoice _$DeliveryChoiceFromJson(Map<String, dynamic> json) =>
         ),
         slotId: $checkedConvert('slotId', (v) => v as String?),
         date: $checkedConvert('date', (v) => v as String?),
+        slotLabel: $checkedConvert('slotLabel', (v) => v as String?),
       );
       return val;
     });
@@ -29,6 +30,7 @@ Map<String, dynamic> _$DeliveryChoiceToJson(DeliveryChoice instance) =>
       'type': _$DeliveryTypeEnumMap[instance.type]!,
       'slotId': ?instance.slotId,
       'date': ?instance.date,
+      'slotLabel': ?instance.slotLabel,
     };
 
 const _$DeliveryTypeEnumMap = {

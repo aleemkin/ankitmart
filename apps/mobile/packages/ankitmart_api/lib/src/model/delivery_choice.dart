@@ -16,7 +16,7 @@ part 'delivery_choice.g.dart';
 )
 class DeliveryChoice {
   /// Returns a new [DeliveryChoice] instance.
-  DeliveryChoice({required this.type, this.slotId, this.date});
+  DeliveryChoice({required this.type, this.slotId, this.date, this.slotLabel});
 
   @JsonKey(
     name: r'type',
@@ -32,16 +32,21 @@ class DeliveryChoice {
   @JsonKey(name: r'date', required: false, includeIfNull: false)
   final String? date;
 
+  @JsonKey(name: r'slotLabel', required: false, includeIfNull: false)
+  final String? slotLabel;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is DeliveryChoice &&
           other.type == type &&
           other.slotId == slotId &&
-          other.date == date;
+          other.date == date &&
+          other.slotLabel == slotLabel;
 
   @override
-  int get hashCode => type.hashCode + slotId.hashCode + date.hashCode;
+  int get hashCode =>
+      type.hashCode + slotId.hashCode + date.hashCode + slotLabel.hashCode;
 
   factory DeliveryChoice.fromJson(Map<String, dynamic> json) =>
       _$DeliveryChoiceFromJson(json);

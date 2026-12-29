@@ -32,6 +32,8 @@ class ProductInput {
     this.isActive = true,
 
     required this.variants,
+
+    this.revision,
   });
 
   @JsonKey(name: r'name', required: true, includeIfNull: false)
@@ -73,6 +75,9 @@ class ProductInput {
   @JsonKey(name: r'variants', required: true, includeIfNull: false)
   final List<VariantInput> variants;
 
+  @JsonKey(name: r'revision', required: false, includeIfNull: false)
+  final int? revision;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -84,7 +89,8 @@ class ProductInput {
           other.imageIds == imageIds &&
           other.pincodes == pincodes &&
           other.isActive == isActive &&
-          other.variants == variants;
+          other.variants == variants &&
+          other.revision == revision;
 
   @override
   int get hashCode =>
@@ -95,7 +101,8 @@ class ProductInput {
       imageIds.hashCode +
       pincodes.hashCode +
       isActive.hashCode +
-      variants.hashCode;
+      variants.hashCode +
+      revision.hashCode;
 
   factory ProductInput.fromJson(Map<String, dynamic> json) =>
       _$ProductInputFromJson(json);

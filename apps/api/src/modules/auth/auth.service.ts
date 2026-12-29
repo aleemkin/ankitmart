@@ -59,17 +59,17 @@ export async function refreshSession(
   return { sessionId: String(session._id), ownerId: session.ownerId };
 }
 
-/** Deletes the session of this refresh token. Returns whose it was. */
+/** Deletes the session of this refresh token. Returns which it was. */
 export async function endSession(
   ownerType: OwnerType,
   refreshToken: string | undefined,
-): Promise<Types.ObjectId | undefined> {
+): Promise<{ sessionId: Types.ObjectId; ownerId: Types.ObjectId } | undefined> {
   if (!refreshToken) return undefined;
   const session = await Session.findOneAndDelete({
     refreshTokenHash: hashToken(refreshToken),
     ownerType,
   }).lean();
-  return session?.ownerId;
+  return session ? { sessionId: session._id, ownerId: session.ownerId } : undefined;
 }
 
 /** Logs a customer in with a Firebase phone-login token, creating their account if new. */
@@ -110,7 +110,8 @@ async function createUser(firebaseUid: string, phone: string): Promise<UserDoc> 
 let dummyHash: Promise<string> | undefined;
 
 export async function loginAdmin(username: string, password: string): Promise<AdminDoc> {
-  const admin = await Admin.findOne({ username }).lean();
+  // Phones like to start with a capital letter: "Ankit" is "ankit".
+  const admin = await Admin.findOne({ username }).collation({ locale: "en", strength: 2 }).lean();
   dummyHash ??= argon2.hash("not-the-password");
   const ok = admin
     ? await argon2.verify(admin.passwordHash, password)

@@ -1,6 +1,7 @@
 import { Router } from "express";
+import { z } from "zod";
 import { AdminNotificationList, FcmTokenBody, Ok } from "#shared";
-import { ById, defineRoute } from "../../lib/route.ts";
+import { ById, defineRoute, IdParam } from "../../lib/route.ts";
 import {
   addPushToken,
   clearAdminNotifications,
@@ -54,12 +55,13 @@ defineRoute(notificationsRouter, {
 defineRoute(notificationsRouter, {
   method: "delete",
   path: "/admin/notifications",
-  summary: "Remove all notices",
+  summary: "Remove all notices, or only those up to the newest one the admin saw",
   tags: ["Admin: notifications"],
   auth: "admin",
+  query: z.object({ upTo: IdParam.optional() }),
   response: Ok,
-  handler: async () => {
-    await clearAdminNotifications();
+  handler: async ({ query }) => {
+    await clearAdminNotifications(query.upTo);
     return { ok: true };
   },
 });

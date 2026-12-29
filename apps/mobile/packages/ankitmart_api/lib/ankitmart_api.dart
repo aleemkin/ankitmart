@@ -113,6 +113,7 @@ export 'package:ankitmart_api/src/model/status_change.dart';
 export 'package:ankitmart_api/src/model/stock_adjust_body.dart';
 export 'package:ankitmart_api/src/model/stock_result.dart';
 export 'package:ankitmart_api/src/model/submit_payment_body.dart';
+export 'package:ankitmart_api/src/model/todays_deliveries.dart';
 export 'package:ankitmart_api/src/model/tracking.dart';
 export 'package:ankitmart_api/src/model/update_customer_body.dart';
 export 'package:ankitmart_api/src/model/update_me_body.dart';

@@ -39,5 +39,14 @@ export const Settings = z
   .meta({ id: "Settings" });
 export type Settings = z.infer<typeof Settings>;
 
-export const UpdateSettingsBody = Settings.partial().meta({ id: "UpdateSettingsBody" });
+/** At most ₹10,000. Only for what is typed: a higher amount that is saved already can be read. */
+const Fee = Paise.max(10_000_00, "Enter an amount up to ₹10,000");
+
+export const UpdateSettingsBody = Settings.extend({
+  minOrderValue: Fee,
+  deliveryFee: Fee,
+  expressFee: Fee,
+})
+  .partial()
+  .meta({ id: "UpdateSettingsBody" });
 export type UpdateSettingsBody = z.infer<typeof UpdateSettingsBody>;

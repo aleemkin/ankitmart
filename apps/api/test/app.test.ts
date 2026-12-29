@@ -49,6 +49,22 @@ describe("errors", () => {
     expect(res.body.error.code).toBe("INVALID_JSON");
   });
 
+  test("a broken URL or an unknown charset is the client's fault, not a server error", async () => {
+    const url = await request(app).get("/products/%E0%A4%A");
+    const charset = await request(app)
+      .post("/cart/quote")
+      .set("Content-Type", "application/json; charset=foo")
+      .send("{}");
+
+    for (const res of [url, charset]) {
+      expect(res.status).toBe(400);
+      expect(res.body.error).toEqual({
+        code: "BAD_REQUEST",
+        message: "This request isn't valid",
+      });
+    }
+  });
+
   test("security headers are set", async () => {
     const res = await request(app).get("/health");
 

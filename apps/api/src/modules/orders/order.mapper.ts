@@ -74,7 +74,7 @@ export async function toAdminOrders(orders: OrderDoc[]): Promise<AdminOrder[]> {
   const shop = await getSettings();
   const users = await User.find(
     { _id: { $in: orders.flatMap((o) => o.userId ?? []) } },
-    { name: 1, phone: 1 },
+    { name: 1, phone: 1, isBlocked: 1 },
   ).lean();
   const byId = new Map(users.map((u) => [String(u._id), u]));
 
@@ -83,8 +83,13 @@ export async function toAdminOrders(orders: OrderDoc[]): Promise<AdminOrder[]> {
     return {
       ...mapOrder(o, shop),
       customer: user
-        ? { id: String(user._id), name: user.name || o.address.name, phone: user.phone }
-        : { id: null, name: o.address.name, phone: o.address.phone },
+        ? {
+            id: String(user._id),
+            name: user.name || o.address.name,
+            phone: user.phone,
+            isBlocked: user.isBlocked,
+          }
+        : { id: null, name: o.address.name, phone: o.address.phone, isBlocked: false },
     };
   });
 }

@@ -18,6 +18,7 @@ const product: AdminProduct = {
   images: [],
   variants: [{ id: id(7), label: "1 kg", mrp: 3000, price: 2800, stock: 5, isActive: true }],
   pincodes: ["400001"],
+  revision: 0,
   isActive: true,
   createdAt: AT,
   updatedAt: AT,

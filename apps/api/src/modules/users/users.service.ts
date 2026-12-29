@@ -76,10 +76,13 @@ async function assertPinMatches(pincode: string, pin: LatLng): Promise<void> {
   if (distance) {
     throw invalidField(
       "location",
-      `The pin is ${distance}. Move the map to your door, or correct the pincode.`,
+      `The pin is ${distance}. Move the map to your door, or correct the pincode. If your pin is right, please contact the shop.`,
     );
   }
 }
+
+/** More than anyone needs. Without a limit, one person could fill the database. */
+const MAX_ADDRESSES = 20;
 
 export async function createAddress(
   userId: Types.ObjectId,
@@ -87,8 +90,11 @@ export async function createAddress(
 ): Promise<AddressDoc> {
   await assertPinMatches(input.pincode, input.location);
   return inTransaction(async (session) => {
-    const isFirst = !(await Address.exists({ userId }).session(session));
-    const makeDefault = isFirst || input.isDefault === true;
+    const count = await Address.countDocuments({ userId }).session(session);
+    if (count >= MAX_ADDRESSES) {
+      throw refused("CONFLICT", `You can save up to ${MAX_ADDRESSES} addresses. Delete one first.`);
+    }
+    const makeDefault = count === 0 || input.isDefault === true;
     if (makeDefault) {
       await Address.updateMany({ userId }, { $set: { isDefault: false } }, { session });
     }

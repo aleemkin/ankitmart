@@ -33,7 +33,9 @@ The tech stack is in [tech-stack.md](tech-stack.md).
 - It's allowed only when the customer has **no orders in progress**: every order is `delivered` or `cancelled`, no refund is pending, and no delivered order has a UPI payment the admin still has to check. A payment that wasn't found doesn't stop it, or a customer who never pays could never delete their account. Until then, the button explains why it can't delete yet.
 - After the customer confirms, the account is deleted straight away:
   - their profile, addresses, sessions and FCM tokens are deleted, and so is their Firebase user (with `firebase-admin`), so the same phone number can later sign up as a new customer;
-  - their past orders stay for the shop's records, with the name, phone, address, `userId` and any reason the customer typed when cancelling removed. Reasons the admin typed stay.
+  - their past orders stay for the shop's records, with the name, phone, address, `userId` and any reason the customer typed when cancelling removed. The pincode, the UTR and the notes the admin typed stay.
+- A **blocked** customer can't log in, so they can't delete their account themselves. They're told to contact the shop, which unblocks them for it.
+- A customer can save up to 20 addresses.
 - The privacy policy (`ankitmart.in/privacy`) states all of this: what is collected, when an account can be deleted, and what is kept afterwards.
 
 ## Pincodes
@@ -41,7 +43,7 @@ The tech stack is in [tech-stack.md](tech-stack.md).
 - The admin manages a list of pincodes the shop delivers to.
 - Each product is tied to one or more pincodes. When adding a product, the default will select all pincodes.
 - When adding a pincode, the admin chooses either **add it to all products** or **add it to none** (then ties products to it one by one).
-- **No location set (website):** on arrival a "Welcome to Ankitmart" dialog asks for the delivery location and can't be closed until one is set, like Blinkit. Customers tap **Detect my location** (the phone's GPS, matched to the nearest area the shop serves within 6 km), search the areas by name or pincode (`GET /pincodes`), or pick a saved address. The admin pins each area on the map once (Pincodes page, free OpenStreetMap); no geocoding service is used. Only shopping needs a location: the customer's orders and account, the privacy page and the account deletion page open without one.
+- **No location set (website):** on arrival a "Welcome to Ankitmart" dialog asks for the delivery location and can't be closed until one is set, like Blinkit. Customers tap **Detect my location** (the phone's GPS, matched to the nearest area the shop serves within 6 km), search the areas by name or pincode (`GET /pincodes`), or pick a saved address, which checkout then starts with. The admin pins each area on the map once (Pincodes page, free OpenStreetMap); no geocoding service is used. Only shopping needs a location: the customer's orders and account, the privacy page and the account deletion page open without one.
 - **No location set (app):** the same question, in a sheet over the home page. It can't be closed, but the Orders and Account tabs stay in reach. Changing the location later opens the same sheet, with a close button.
 - **Location set:** customers see only products for their pincode, taken from the selected address or entered before login, and can add them to the cart.
 - If they enter a pincode the shop doesn't deliver to, the dialog says "We don't deliver to <pincode> yet" and asks for another location. Checkout needs an address in an active pincode, and `POST /orders` refuses any other pincode.
@@ -49,6 +51,7 @@ The tech stack is in [tech-stack.md](tech-stack.md).
 - Stock and price are the **same in every pincode**.
 - A **switched-off category** works the same way: its products aren't listed, found by search or sold, and those already in a cart are marked. Orders already placed go on. Switching it on brings everything back.
 - Pincodes are **deactivated, never deleted**. A switched-off pincode lists no products, so nothing is sold there and no product has to be updated. Customers who had chosen it are told, and asked for another location.
+- **Search** looks for every word in the product's name and its sizes, in any order. Only when that finds nothing are the names of the categories searched too.
 - A new product is tied to switched-off pincodes too (unless the admin unticks them), so it's there when they're switched on again.
 
 ## Stock
@@ -58,7 +61,10 @@ The tech stack is in [tech-stack.md](tech-stack.md).
 - Placing an order takes the ordered quantity out of stock straight away. This applies to every payment method, including UPI prepaid, where stock is taken before the admin checks the payment.
 - Cancelling an order, by the customer or the admin, puts its quantities back into stock.
 - The admin edits only the available stock: they can add units, reduce them or set the stock to 0. Units already in orders can't be taken back; the only way to free them is to cancel the order.
-- The product edit form never overwrites `stock`. Stock is changed with a separate +/− adjustment that applies only where the result stays ≥ 0, so it can't undo an order placed at the same moment.
+- The product edit form never overwrites `stock`. Stock is changed with a separate +/− adjustment that applies only where the result stays ≥ 0, so it can't undo an order placed at the same moment. The website also sends the stock the admin saw (`expectedStock`): if it's different by then, nothing changes and the admin is told, so tapping again after a lost answer can't add the units twice.
+- **Two devices:** the product form sends the `revision` it was opened with. If the product was saved elsewhere since, the save is refused, so an old price can't come back.
+- **No doubles:** two products, two categories, two slots or two sizes of one product can't have the same name, ignoring capitals and spaces.
+- **Limits against typing mistakes:** 10,000 units in stock, ₹1,00,000 for a price or MRP, ₹10,000 for a fee or the minimum order. An order can have up to 50 of one size and 300 different ones.
 
 ## Carousel (banners)
 
@@ -78,13 +84,15 @@ The client doesn't want a gateway because of its ~2% fee.
 1. **Pay on delivery:** the customer pays cash or scans the shop's UPI QR at the door. The admin records which one.
 2. **UPI prepaid with manual check (default):**
    - Build a UPI link `upi://pay?pa=<shopVPA>&pn=AnkitMart&am=<amount>&tn=<orderNo>&cu=INR`. The app opens it so the customer can choose a UPI app; the website shows it as a QR code.
-   - The customer submits the **UTR** (12 digits) **once per order**. `POST /orders/:id/payment` is accepted only while the payment is `pending`.
+   - The customer submits the **UTR** (12 digits) **once per order**. `POST /orders/:id/payment` is accepted only while the payment is `pending`. A customer who paid just before the order was cancelled can still send it once afterwards: the payment then appears under Refunds, and the admin checks it before sending anything back.
    - The admin checks it against the bank or merchant app and marks it Verified or Rejected.
    - Never trust the result the UPI app reports back. Only the admin's check counts.
    - Put a unique index on the UTR so one payment can't be reused.
    - Stock is taken when the order is placed, not when the payment is verified.
    - If the UTR is rejected, the customer **can't submit another one**. They're told that the payment wasn't found, and to call the shop or pay when the order is delivered. The order goes on: the admin collects the money at the door (cash or UPI), or cancels the order.
-   - An order can be delivered while its UTR is still unchecked. The payment then stays `submitted`, so the admin can still verify or reject it afterwards, unless they record that they collected the money at the door instead.
+   - If the money turns up after all, the admin can change a UTR that wasn't found to received ("I found the payment"). On a cancelled order it then appears under Refunds. No other step goes backwards.
+   - An order can be delivered while its UTR is still unchecked. The payment then stays `submitted`, so the admin can still verify or reject it afterwards, unless they record that they collected the money at the door instead. Delivered orders with a UTR still to check are listed on Today until it's done (`GET /admin/payments/unsettled`).
+   - Once the UTR is verified, the admin can't record money collected at the door as well.
    - If a UTR is rejected after the delivery, the admin records the money once the customer has paid (`POST /admin/orders/:id/payment/collect`).
    - If no UTR has been sent by the time the order is out for delivery, the customer can still pay at the door (cash or UPI), and the page tells them so. Before that, the admin may cancel it.
    - The admin cancels unpaid prepaid orders by hand. There is no background job for this.
@@ -97,13 +105,13 @@ The client doesn't want a gateway because of its ~2% fee.
 - **Order status doesn't wait for the UPI check.** The admin can confirm, pack and deliver an order while its payment is still `submitted`; the order status and the payment status move separately.
 - Every status change is added to `statusHistory`, which shows as a timeline to the customer, and sends an FCM push notification to the customer's Android app (except when the customer cancelled the order themselves).
 - **Push notifications go to the Android app only:** to customers, and to the admin in admin mode. The website gets no push.
-- The admin is notified of **new orders, submitted UTRs and orders the customer cancels**. Each one is pushed to the app and also saved in the database (`AdminNotification`). The website admin panel shows the saved ones while it's open, checking about every 30 seconds. Each has a **Dismiss** button, and a **Remove all** button clears the list; both delete them from the database.
-- The admin panel has a "Today's deliveries" list with a call button (`tel:`), a Navigate button (a `geo:` link that opens the phone's map app) and Mark delivered + Collected (cash/UPI) buttons. The Android app's admin mode has the same list plus a map and live tracking (see below).
-- Addresses store a map pin (`lat`/`lng`) along with the text address. The customer sets the pin from the phone's GPS or by dragging it on the map. The pin has to be within 6 km of the pincode's area pin, the same distance as "Detect my location": otherwise the address isn't saved, and `POST /orders` refuses one saved earlier. Areas the admin hasn't pinned can't be checked.
-- **Delivery slots** are simple labels such as "7–9 AM" and "5–7 PM", which the admin switches on or off. Customers can pick today's slots that haven't started yet, or tomorrow's. There are no capacity limits or cutoffs.
-- **Express delivery:** at checkout the customer picks either a slot or Express. Express costs extra: the admin sets and changes the charge (`expressFee` in Settings), and it is added on top of the delivery fee. The admin has one switch (`expressEnabled` in Settings) that turns Express on or off for everyone, and the option is hidden while it's off. `POST /orders` checks the switch too, so if Express was turned off after the customer opened checkout, the order is refused and they're asked to pick a slot. Express orders are marked as Express in "Today's deliveries".
+- The admin is notified of **new orders, submitted UTRs and orders the customer cancels**. Each one is pushed to the app and also saved in the database (`AdminNotification`). The website admin panel shows the saved ones while it's open, checking about every 30 seconds. Each has a **Dismiss** button, and a **Remove all** button clears the ones on screen; both delete them from the database. A notice also goes by itself once its work is done: the order is confirmed, or its payment checked. A cancellation stays until it's dismissed.
+- The admin panel has a "Today's deliveries" list with a call button (`tel:`), a Navigate button (a `geo:` link that opens the phone's map app) and Mark delivered + Collected (cash/UPI) buttons. It also says how many orders are due tomorrow. The Android app's admin mode has the same list plus a map and live tracking (see below).
+- Addresses store a map pin (`lat`/`lng`) along with the text address. The customer sets the pin from the phone's GPS or by dragging it on the map. The pin has to be within 6 km of the pincode's area pin, the same distance as "Detect my location": otherwise the address isn't saved, and `POST /orders` refuses one saved earlier. Areas the admin hasn't pinned can't be checked. Areas less than 6 km apart can't be told apart by the pin. The map in the address form is locked until the customer taps to move the pin, so scrolling never moves it.
+- **Delivery slots** are simple labels such as "7–9 AM" and "5–7 PM", which the admin switches on or off. Customers can pick today's slots that haven't started yet, or tomorrow's. There are no capacity limits or cutoffs. The order also carries the slot's label the customer saw (`slotLabel`): if the admin changed it meanwhile, the order is refused and they choose again. Orders already placed keep their old time.
+- **Express delivery:** at checkout the customer picks either a slot or Express. Express costs extra: the admin sets and changes the charge (`expressFee` in Settings), and it is added on top of the delivery fee. The admin has one switch (`expressEnabled` in Settings) that turns Express on or off for everyone, and the option is hidden while it's off. Express has no hours: customers can choose it at night too, unless the admin switches it off. `POST /orders` checks the switch too, so if Express was turned off after the customer opened checkout, the order is refused and they're asked to pick a slot. Express orders are marked as Express in "Today's deliveries".
 - **Shop open/closed:** the admin has one switch (`storeOpen` in Settings) that pauses all orders, for example on a holiday or when the admin is away. While it's off, customers can still browse and use the cart, but the app and website show "Shop is closed right now" and Place order is disabled, for every slot including tomorrow's. `POST /orders` checks the switch too and refuses the order.
-- **Shop phone:** the admin sets a phone number for customers (`shopPhone` in Settings). It's shown as a call button on every order, in the footer and wherever customers are told to contact the shop. While it's empty, the buttons are hidden.
+- **Shop phone:** the admin sets a phone number for customers (`shopPhone` in Settings). It's shown as a call button on every order, in the footer and wherever customers are told to contact the shop. While it's empty, the buttons are hidden and Settings warns the admin.
 - **Shop's UPI ID:** it can be changed but not emptied once it's set, because unpaid orders still need it. To stop UPI payments, the admin switches them off.
 - **Fees:** the admin sets the delivery fee and the Express fee in the admin panel (`deliveryFee` and `expressFee` in Settings). The app and website read them from `GET /settings/public` and show them at checkout. The server recalculates both when the order is placed, as it does for prices.
 
@@ -123,7 +131,7 @@ The client doesn't want a gateway because of its ~2% fee.
     - If another phone taps Start delivery, the API answers 409 `SHARING_ELSEWHERE` and the app asks "Another phone is already sharing. Use this phone instead?" On yes, it sends its first position with `takeOver: true`, and only that one.
     - A phone that gets `SHARING_ELSEWHERE` while it is sharing was replaced: it stops its location service and says so. It never sends `takeOver` by itself.
     - Stop from a phone that isn't sharing does nothing.
-    - After 5 minutes without a position from the sharing phone, another phone can start without being asked. The app also stops sharing before it logs out.
+    - After 5 minutes without a position from the sharing phone, another phone can start without being asked. The app also stops sharing before it logs out, and the API stops it when the admin's login ends.
   - While a customer's order is `out_for_delivery`, their Android app polls `GET /orders/:id/tracking` about every 20 seconds and shows the admin's position and the delivery pin on a map. The API returns the position only for the customer's own order, and only while it is out for delivery.
   - Sharing stops when the admin taps Stop, or by itself when no orders are left out for delivery.
   - The website shows only the status timeline, with no tracking map.
@@ -133,7 +141,7 @@ The client doesn't want a gateway because of its ~2% fee.
   - It uses only while-in-use location (`ACCESS_FINE_LOCATION`) and a `location` foreground service started from the screen, so it doesn't need the background-location permission.
   - The Play Console needs the foreground-service declaration: what the feature does and a short video of the admin sharing location during a delivery.
   - The data safety form declares precise location (customers' address pins and the admin's position).
-  - Google's reviewers get the admin login (the single admin account) in the Play Console's App access section.
+  - Google's reviewers get the admin login (the single admin account) in the Play Console's App access section. It opens the live shop, so the first review goes in before there are real customers, and a changed password has to be changed there too.
 
 ## Festival themes (Android app)
 
@@ -150,7 +158,7 @@ The client doesn't want a gateway because of its ~2% fee.
 
 ## Reliability basics
 
-1. An **idempotency key** on `POST /orders`: the client creates a UUID when checkout opens, and a unique index makes the API return the existing order if the same key arrives again.
+1. An **idempotency key** on `POST /orders`: the client creates a UUID when checkout opens, and a unique index makes the API return the existing order if the same key arrives again. The client keeps an order it got no answer for, also after a restart, and asks for it with `GET /orders/by-key/:idempotencyKey`, so one lost answer can't become two orders.
 2. **Unique indexes** on `phone`, `firebaseUid`, `orderNo`, `idempotencyKey` and `payment.utr`.
 3. **Stock never goes negative:** a conditional `$inc` that only applies where `stock >= qty`.
 4. Placing an order runs in **one MongoDB transaction** (the single-node replica set supports this).
@@ -174,7 +182,8 @@ Category  { name, slug (unique), image, sortOrder, isActive }
 
 Product   { name, slug (unique), description, categoryId, images[],
             pincodes[] (indexed), isActive,
-            variants: [{ _id, label:'500 g', mrp, price, stock, isActive }] }
+            variants: [{ _id, label:'500 g', mrp, price, stock, isActive }],
+            revision }  // goes up when the admin saves the form
 
 Banner    { image, sortOrder, isActive, startsAt?, endsAt? }   // one 2:1 picture, not a link
 
@@ -197,8 +206,8 @@ Settings  { single document: shopName, shopPhone, upiVpa, codEnabled, upiEnabled
 
 AdminLocation { single document: sessionId (the phone sharing), lat, lng, isSharing, updatedAt }  // only the latest position
 
-AdminNotification { type:'new_order'|'utr_submitted'|'customer_cancelled', orderId, orderNo, createdAt }
-                  // shown in the website admin panel; deleted on Dismiss or Remove all
+AdminNotification { type:'new_order'|'utr_submitted'|'customer_cancelled', orderId, orderNo, refundAmount?, createdAt }
+                  // shown in the website admin panel; deleted on Dismiss, Remove all, or when its work is done
 ```
 
 The cart is stored on the device (`shared_preferences` in the app, `localStorage` on the website). `POST /cart/quote` takes the cart and the pincode, and returns the real prices, stock and pincode availability of each item.
@@ -209,6 +218,6 @@ The cart is stored on the device (`shared_preferences` in the app, `localStorage
 |---|---|
 | Auth | `POST /auth/firebase` · `POST /auth/refresh` · `POST /auth/logout` · `POST /admin/auth/login` · `POST /admin/auth/refresh` · `POST /admin/auth/logout` |
 | Public | `GET /pincodes` (the areas the shop delivers to) · `GET /pincodes/check/:code` · `GET /banners` · `GET /categories` · `GET /products?pincode&category&q&page` (no `pincode` = all products) · `GET /products/:slug?pincode` · `GET /slots` · `GET /settings/public` · `POST /cart/quote` · `GET /media/*` · `GET /health` |
-| Customer | `GET/PATCH/DELETE /me` · `GET /me/deletion` (can the account be deleted now) · `POST /me/fcm-token` (app only) · `GET/POST/PATCH/DELETE /addresses` · `POST /orders` · `GET /orders` · `GET /orders/:id` · `POST /orders/:id/payment` (the UTR) · `POST /orders/:id/cancel` · `GET /orders/:id/tracking` (only while out for delivery) |
+| Customer | `GET/PATCH/DELETE /me` · `GET /me/deletion` (can the account be deleted now) · `POST /me/fcm-token` (app only) · `GET/POST/PATCH/DELETE /addresses` · `POST /orders` · `GET /orders` · `GET /orders/:id` · `GET /orders/by-key/:idempotencyKey` · `POST /orders/:id/payment` (the UTR) · `POST /orders/:id/cancel` · `GET /orders/:id/tracking` (only while out for delivery) |
 | Admin: catalog | `GET` (list) · `POST` (create) · `PUT /:id` (save the whole form) for `/admin/products`, `/admin/categories`, `/admin/banners`, `/admin/slots` · `GET /admin/products/:id` · `GET/POST /admin/pincodes` · `PATCH /admin/pincodes/:code` · `POST /admin/products/:id/variants/:variantId/stock` (+/− adjustment or set to 0) · `POST /admin/uploads?kind` · `GET/PATCH /admin/settings` · `POST /admin/fcm-token` (app only) |
-| Admin: orders | `GET /admin/orders?status&date&q` (`q`: order number, name or phone) · `GET /admin/orders/:id` · `GET /admin/deliveries/today` · `PATCH /admin/orders/:id/status` · `POST /admin/orders/:id/payment/verify` · `POST /admin/orders/:id/payment/reject` · `POST /admin/orders/:id/payment/collect` (money for a delivered order whose UTR was rejected) · `POST /admin/orders/:id/deliver` · `GET /admin/refunds` · `POST /admin/orders/:id/refund` (mark done) · `POST /admin/location` · `DELETE /admin/location` (stop sharing) · `GET /admin/notifications` · `DELETE /admin/notifications/:id` (dismiss) · `DELETE /admin/notifications` (remove all) · `GET /admin/customers?q` · `PATCH /admin/customers/:id` (block or unblock) |
+| Admin: orders | `GET /admin/orders?status&date&deliveredOn&q` (`q`: order number, name, phone or UTR) · `GET /admin/orders/:id` · `GET /admin/deliveries/today` · `PATCH /admin/orders/:id/status` · `POST /admin/orders/:id/payment/verify` · `POST /admin/orders/:id/payment/reject` · `POST /admin/orders/:id/payment/collect` (money for a delivered order whose UTR was rejected) · `POST /admin/orders/:id/deliver` · `GET /admin/payments/unsettled` (delivered, UTR to check or not found) · `GET /admin/refunds` · `POST /admin/orders/:id/refund` (mark done) · `POST /admin/location` · `DELETE /admin/location` (stop sharing) · `GET /admin/notifications` · `DELETE /admin/notifications/:id` (dismiss) · `DELETE /admin/notifications?upTo` (remove all, or up to one) · `GET /admin/customers?q` · `PATCH /admin/customers/:id` (block or unblock) |

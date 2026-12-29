@@ -32,6 +32,7 @@ ProductInput _$ProductInputFromJson(Map<String, dynamic> json) =>
               .map((e) => VariantInput.fromJson(e as Map<String, dynamic>))
               .toList(),
         ),
+        revision: $checkedConvert('revision', (v) => (v as num?)?.toInt()),
       );
       return val;
     });
@@ -46,4 +47,5 @@ Map<String, dynamic> _$ProductInputToJson(ProductInput instance) =>
       'pincodes': instance.pincodes,
       'isActive': ?instance.isActive,
       'variants': instance.variants.map((e) => e.toJson()).toList(),
+      'revision': ?instance.revision,
     };

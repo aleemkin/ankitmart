@@ -11,6 +11,14 @@ import {
 } from "./common.ts";
 import { ImageId, ProductImage } from "./images.ts";
 
+/**
+ * Limits on what the admin types, so that a slip or a scanned barcode isn't saved. They are only
+ * in the inputs: what is saved already can always be read.
+ */
+export const MAX_STOCK = 10_000;
+/** ₹1,00,000 in paise. */
+export const MAX_PRICE = 100_000_00;
+
 export const Variant = z
   .object({
     id: Id,
@@ -54,6 +62,8 @@ export type ProductQuery = z.infer<typeof ProductQuery>;
 export const AdminProduct = Product.extend({
   pincodes: z.array(PincodeCode),
   isActive: z.boolean(),
+  /** Goes up when what the form holds is changed, not when stock is. */
+  revision: z.number().int(),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 }).meta({ id: "AdminProduct" });
@@ -73,11 +83,11 @@ const VariantInput = z
     /** Set for an existing variant, left out for a new one. */
     id: Id.optional(),
     label: z.string().trim().min(1, "Enter a size, such as 500 g").max(30),
-    mrp: Paise.min(1, "Enter an MRP above ₹0"),
-    price: Paise.min(1, "Enter a price above ₹0"),
+    mrp: Paise.min(1, "Enter an MRP above ₹0").max(MAX_PRICE, "Enter an MRP up to ₹1,00,000"),
+    price: Paise.min(1, "Enter a price above ₹0").max(MAX_PRICE, "Enter a price up to ₹1,00,000"),
     isActive: z.boolean().default(true),
     /** Starting stock of a new variant. Existing stock changes only with a stock adjustment. */
-    stock: Quantity.optional(),
+    stock: Quantity.max(MAX_STOCK, "Enter at most 10,000 units").optional(),
   })
   .refine((v) => v.price <= v.mrp, {
     message: "The price can't be more than the MRP",
@@ -99,6 +109,8 @@ export const ProductInput = z
       .array(VariantInput)
       .min(1, "Add at least one size")
       .max(20, "A product can have at most 20 sizes"),
+    /** The revision the form was opened with. If the product has another one by now, nothing is saved. */
+    revision: z.number().int().optional(),
   })
   .meta({ id: "ProductInput" });
 export type ProductInput = z.input<typeof ProductInput>;
@@ -106,9 +118,11 @@ export type ProductInput = z.input<typeof ProductInput>;
 export const StockAdjustBody = z
   .object({
     /** Units to add (positive) or remove (negative). */
-    change: z.number().int().optional(),
+    change: z.number().int().max(MAX_STOCK, "Enter at most 10,000 units").optional(),
     /** Removes all the stock that isn't in an order. */
     setToZero: z.literal(true).optional(),
+    /** The stock the admin saw. If it's different by now, nothing is changed. */
+    expectedStock: Quantity.optional(),
   })
   .refine((b) => (b.change !== undefined) !== (b.setToZero !== undefined), {
     message: "Send either change or setToZero",

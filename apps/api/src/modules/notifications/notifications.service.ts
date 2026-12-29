@@ -7,6 +7,7 @@ import { Admin } from "../auth/admin.model.ts";
 import type { OwnerType } from "../auth/session.model.ts";
 import type { OrderDoc } from "../orders/order.model.ts";
 import { User } from "../users/user.model.ts";
+import { type CustomerEvent, customerMessage, newOrderPush, noticeText } from "./messages.ts";
 import { AdminNotification, type AdminNotificationDoc } from "./notification.model.ts";
 
 /** An account keeps at most this many push tokens; old app installs drop off. */
@@ -37,18 +38,12 @@ export async function removePushTokens(
   await accounts(owner).updateOne({ _id: id }, { $pull: { fcmTokens: { $in: tokens } } });
 }
 
-const ADMIN_MESSAGES: Record<AdminNotificationType, (orderNo: string) => string> = {
-  new_order: (no) => `New order ${no}`,
-  utr_submitted: (no) => `UPI payment to check for ${no}`,
-  customer_cancelled: (no) => `${no} was cancelled by the customer`,
-};
-
 export const toAdminNotification = (n: AdminNotificationDoc): AdminNotificationDto => ({
   id: String(n._id),
   type: n.type,
   orderId: String(n.orderId),
   orderNo: n.orderNo,
-  message: ADMIN_MESSAGES[n.type](n.orderNo),
+  message: noticeText(n),
   createdAt: iso(n.createdAt),
 });
 
@@ -56,18 +51,21 @@ export const toAdminNotification = (n: AdminNotificationDoc): AdminNotificationD
  * Tells the admin: a notice in the website admin panel, and a push to the app in admin mode.
  * Runs after the order is saved, and never fails the request that caused it.
  */
-export async function notifyAdmin(
-  type: AdminNotificationType,
-  order: Pick<OrderDoc, "_id" | "orderNo">,
-): Promise<void> {
+export async function notifyAdmin(type: AdminNotificationType, order: OrderDoc): Promise<void> {
   try {
-    await AdminNotification.create({ type, orderId: order._id, orderNo: order.orderNo });
+    const refundDue = order.payment.refund?.status === "pending";
+    const notice = await AdminNotification.create({
+      type,
+      orderId: order._id,
+      orderNo: order.orderNo,
+      ...(refundDue && { refundAmount: order.amounts.total }),
+    });
     const admin = await Admin.findOne({}, { fcmTokens: 1 }).lean();
     if (!admin?.fcmTokens.length) return;
-    const message = ADMIN_MESSAGES[type](order.orderNo);
     void push("admin", admin._id, admin.fcmTokens, {
-      title: type === "new_order" ? "New order" : "AnkitMart",
-      body: message,
+      ...(type === "new_order"
+        ? newOrderPush(order)
+        : { title: "AnkitMart", body: noticeText(notice) }),
       data: { type, orderId: String(order._id) },
     });
   } catch (err) {
@@ -75,47 +73,43 @@ export async function notifyAdmin(
   }
 }
 
-export type CustomerEvent =
-  | "confirmed"
-  | "packed"
-  | "out_for_delivery"
-  | "delivered"
-  | "cancelled"
-  | "payment_verified"
-  | "payment_rejected"
-  | "refund_done";
-
-const CUSTOMER_MESSAGES: Record<CustomerEvent, (no: string) => { title: string; body: string }> = {
-  confirmed: (no) => ({ title: "Order confirmed", body: `We're getting your order ${no} ready.` }),
-  packed: (no) => ({ title: "Order packed", body: `Your order ${no} is packed.` }),
-  out_for_delivery: (no) => ({
-    title: "On the way",
-    body: `Your order ${no} is out for delivery.`,
-  }),
-  delivered: (no) => ({ title: "Delivered", body: `Your order ${no} was delivered. Thank you!` }),
-  cancelled: (no) => ({ title: "Order cancelled", body: `Your order ${no} was cancelled.` }),
-  payment_verified: (no) => ({
-    title: "Payment received",
-    body: `We've received your UPI payment for ${no}.`,
-  }),
-  payment_rejected: (no) => ({
-    title: "Payment not found",
-    body: `We couldn't find your UPI payment for ${no}. Open the order to see what to do.`,
-  }),
-  refund_done: (no) => ({ title: "Refund sent", body: `We've sent your refund for ${no}.` }),
-};
+/**
+ * Removes the notices of this order whose work is done, so the list holds what still waits for
+ * the admin. Called after every change of the order. Never fails the request that caused it.
+ */
+export async function clearDoneNotices(order: OrderDoc): Promise<void> {
+  const { status, refund } = order.payment;
+  const done: AdminNotificationType[] = [];
+  if (order.status !== "placed") done.push("new_order");
+  if (status !== "submitted" || refund?.status === "done") done.push("utr_submitted");
+  // A newer notice is about a change this copy of the order doesn't know yet, such as a UTR sent
+  // while the shop was cancelling.
+  const known = { orderId: order._id, createdAt: { $lt: order.updatedAt } };
+  try {
+    await AdminNotification.deleteMany({ ...known, type: { $in: done } });
+    // A cancellation stays until it's dismissed, but no longer asks for a refund.
+    if (refund?.status !== "pending") {
+      await AdminNotification.updateMany(known, { $unset: { refundAmount: "" } });
+    }
+  } catch (err) {
+    logger.error({ err, orderNo: order.orderNo }, "Couldn't remove old notices");
+  }
+}
 
 /** Push to the customer's Android app. Never fails the request that caused it. */
-export async function notifyCustomer(
-  order: Pick<OrderDoc, "_id" | "orderNo" | "userId">,
-  event: CustomerEvent,
-): Promise<void> {
+export async function notifyCustomer(order: OrderDoc, event: CustomerEvent): Promise<void> {
   if (!order.userId) return;
   try {
     const user = await User.findById(order.userId, { fcmTokens: 1 }).lean();
     if (!user?.fcmTokens.length) return;
+    // A newer message about the order's status replaces the older one on the phone, and so does
+    // one about its payment, but a status never hides "Payment not found".
+    const about = ["payment_verified", "payment_rejected", "refund_done"].includes(event)
+      ? "payment"
+      : "status";
     void push("user", user._id, user.fcmTokens, {
-      ...CUSTOMER_MESSAGES[event](order.orderNo),
+      ...customerMessage(event, order),
+      tag: `${order._id}-${about}`,
       data: { type: event, orderId: String(order._id) },
     });
   } catch (err) {
@@ -148,6 +142,7 @@ export async function dismissAdminNotification(id: Types.ObjectId): Promise<void
   await AdminNotification.deleteOne({ _id: id });
 }
 
-export async function clearAdminNotifications(): Promise<void> {
-  await AdminNotification.deleteMany({});
+/** Removes all notices, or with `upTo` only that one and older ones, so none goes unseen. */
+export async function clearAdminNotifications(upTo?: Types.ObjectId): Promise<void> {
+  await AdminNotification.deleteMany(upTo ? { _id: { $lte: upTo } } : {});
 }

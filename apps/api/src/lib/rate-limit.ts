@@ -1,5 +1,5 @@
 import type { Request, RequestHandler } from "express";
-import { ipKeyGenerator, rateLimit } from "express-rate-limit";
+import { ipKeyGenerator, type Options, rateLimit } from "express-rate-limit";
 import { config } from "../config.ts";
 import { AppError } from "./errors.ts";
 
@@ -9,16 +9,22 @@ function clientIp(req: Request): string {
   return (typeof cf === "string" && cf) || req.ip || "unknown";
 }
 
-function limiter(windowMinutes: number, limit: number): RequestHandler {
+function limiter(
+  windowMinutes: number,
+  limit: number,
+  options: Pick<Options, "skipSuccessfulRequests"> = { skipSuccessfulRequests: false },
+): RequestHandler {
+  const wait = windowMinutes === 1 ? "a minute" : `${windowMinutes} minutes`;
   return rateLimit({
     windowMs: windowMinutes * 60 * 1000,
     limit,
+    ...options,
     standardHeaders: "draft-8",
     legacyHeaders: false,
     keyGenerator: (req) => ipKeyGenerator(clientIp(req)),
     skip: () => config.NODE_ENV === "test",
     handler: (_req, _res, next) => {
-      next(new AppError(429, "RATE_LIMITED", "Too many tries. Please wait a few minutes."));
+      next(new AppError(429, "RATE_LIMITED", `Too many tries. Please wait ${wait} and try again.`));
     },
   });
 }
@@ -31,8 +37,8 @@ export const loginLimit = limiter(15, 30);
  * renews.
  */
 export const refreshLimit = limiter(15, 600);
-/** Admin password login: few tries, to stop password guessing. */
-export const adminLoginLimit = limiter(15, 10);
+/** Admin password login: few tries, to stop password guessing. Correct logins don't count. */
+export const adminLoginLimit = limiter(15, 10, { skipSuccessfulRequests: true });
 /** Placing orders. */
 export const orderLimit = limiter(1, 10);
 /**

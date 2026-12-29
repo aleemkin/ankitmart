@@ -36,10 +36,12 @@ class VariantInput {
   final String label;
 
   // minimum: 1
+  // maximum: 10000000
   @JsonKey(name: r'mrp', required: true, includeIfNull: false)
   final int mrp;
 
   // minimum: 1
+  // maximum: 10000000
   @JsonKey(name: r'price', required: true, includeIfNull: false)
   final int price;
 
@@ -52,6 +54,7 @@ class VariantInput {
   final bool? isActive;
 
   // minimum: 0
+  // maximum: 10000
   @JsonKey(name: r'stock', required: false, includeIfNull: false)
   final int? stock;
 

@@ -59,14 +59,17 @@ class UpdateSettingsBody {
   final bool? expressEnabled;
 
   // minimum: 0
+  // maximum: 1000000
   @JsonKey(name: r'minOrderValue', required: false, includeIfNull: false)
   final int? minOrderValue;
 
   // minimum: 0
+  // maximum: 1000000
   @JsonKey(name: r'deliveryFee', required: false, includeIfNull: false)
   final int? deliveryFee;
 
   // minimum: 0
+  // maximum: 1000000
   @JsonKey(name: r'expressFee', required: false, includeIfNull: false)
   final int? expressFee;
 

@@ -2,7 +2,9 @@ import sharp from "sharp";
 import { describe, expect, test, vi } from "vitest";
 import { Banner } from "../src/modules/banners/banner.model.ts";
 import { listBanners } from "../src/modules/banners/banners.service.ts";
+import { Category } from "../src/modules/categories/category.model.ts";
 import { SettingsModel } from "../src/modules/settings/settings.model.ts";
+import { Slot } from "../src/modules/slots/slot.model.ts";
 import { api, bearer, customer, loginAdmin, loginUser, orderBody, seedShop } from "./helpers.ts";
 
 /** Requests as the logged-in admin. */
@@ -213,6 +215,28 @@ describe("categories", () => {
     const taken = await admin.post("/admin/categories", { name: "Other", slug: "staples" });
     expect(taken.status).toBe(409);
   });
+
+  test("two can't have the same name", async () => {
+    const shop = await seedShop();
+    const admin = await asAdmin();
+    const issues = [{ path: "name", message: "You already have a category with this name." }];
+    expect((await admin.post("/admin/categories", { name: " STAPLES" })).body.error.issues).toEqual(
+      issues,
+    );
+    const { id } = (await admin.post("/admin/categories", { name: "Snacks" })).body;
+    const rename = (name: string) => admin.put(`/admin/categories/${id}`, { name });
+    expect((await rename("staples")).body.error.issues).toEqual(issues);
+    expect((await rename("snacks")).body.name).toBe("snacks");
+
+    // Two from before this rule: either can still be hidden.
+    await Category.updateOne({ _id: id }, { $set: { name: "Staples" } });
+    const hide = { name: "Staples", isActive: false };
+    expect((await admin.put(`/admin/categories/${id}`, hide)).status).toBe(200);
+    await admin.put(`/admin/categories/${shop.category._id}`, { name: "Rice" });
+    expect((await admin.post("/admin/categories", { name: "Staples" })).body.error.message).toBe(
+      "You already have a category with this name. It's hidden.",
+    );
+  });
 });
 
 describe("slots", () => {
@@ -229,6 +253,23 @@ describe("slots", () => {
     expect((await admin.put(`/admin/slots/${shop.slot._id}`, off)).body.isActive).toBe(false);
     expect(await tomorrow()).toEqual(["7–9 AM"]);
     expect((await admin.get("/admin/slots")).body.items).toHaveLength(2);
+  });
+
+  test("two can't have the same label", async () => {
+    const shop = await seedShop();
+    const admin = await asAdmin();
+    const again = { label: "5–7 pm ", startTime: "05:00" };
+    const issues = [{ path: "label", message: "You already have a slot with this label" }];
+    expect((await admin.post("/admin/slots", again)).body.error.issues).toEqual(issues);
+    const morning = (await admin.post("/admin/slots", { label: "7–9 AM", startTime: "07:00" }))
+      .body;
+    expect((await admin.put(`/admin/slots/${morning.id}`, again)).body.error.issues).toEqual(
+      issues,
+    );
+    // Two from before this rule: either can still be switched off.
+    await Slot.updateOne({ _id: morning.id }, { $set: { label: "5–7 PM" } });
+    const off = { label: "5–7 PM", startTime: "17:00", isActive: false };
+    expect((await admin.put(`/admin/slots/${shop.slot._id}`, off)).status).toBe(200);
   });
 });
 

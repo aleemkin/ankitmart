@@ -36,6 +36,8 @@ class AdminProduct {
 
     required this.isActive,
 
+    required this.revision,
+
     required this.createdAt,
 
     required this.updatedAt,
@@ -68,6 +70,9 @@ class AdminProduct {
   @JsonKey(name: r'isActive', required: true, includeIfNull: false)
   final bool isActive;
 
+  @JsonKey(name: r'revision', required: true, includeIfNull: false)
+  final int revision;
+
   @JsonKey(name: r'createdAt', required: true, includeIfNull: false)
   final DateTime createdAt;
 
@@ -87,6 +92,7 @@ class AdminProduct {
           other.variants == variants &&
           other.pincodes == pincodes &&
           other.isActive == isActive &&
+          other.revision == revision &&
           other.createdAt == createdAt &&
           other.updatedAt == updatedAt;
 
@@ -101,6 +107,7 @@ class AdminProduct {
       variants.hashCode +
       pincodes.hashCode +
       isActive.hashCode +
+      revision.hashCode +
       createdAt.hashCode +
       updatedAt.hashCode;
 

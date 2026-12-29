@@ -1,5 +1,5 @@
 import mongoose, { type ClientSession } from "mongoose";
-import { conflict } from "./errors.ts";
+import type { AppError } from "./errors.ts";
 
 /** Runs `fn` in a MongoDB transaction. Retries automatically on transient write conflicts. */
 export function inTransaction<T>(fn: (session: ClientSession) => Promise<T>): Promise<T> {
@@ -19,6 +19,12 @@ export function isDuplicateKey(err: unknown, field?: string): boolean {
 /** Escapes text for use inside a regular expression, for search boxes. */
 export function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Matches the same text with other capitals or spaces: "snacks" is " Snacks". For names and labels. */
+export function sameText(text: string): RegExp {
+  const words = text.trim().split(/\s+/).map(escapeRegex);
+  return new RegExp(`^\\s*${words.join("\\s+")}\\s*$`, "i");
 }
 
 /**
@@ -55,12 +61,12 @@ export async function uniqueSlug(
 
 export const iso = (date: Date): string => date.toISOString();
 
-/** Runs `save`, turning a duplicate slug into a clear message. */
-export async function saveUnique<T>(message: string, save: () => Promise<T>): Promise<T> {
+/** Runs `save`, turning a duplicate slug into a clear error. */
+export async function saveUnique<T>(taken: AppError, save: () => Promise<T>): Promise<T> {
   try {
     return await save();
   } catch (err) {
-    if (isDuplicateKey(err, "slug")) throw conflict(message);
+    if (isDuplicateKey(err, "slug")) throw taken;
     throw err;
   }
 }

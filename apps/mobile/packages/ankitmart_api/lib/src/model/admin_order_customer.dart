@@ -21,6 +21,8 @@ class AdminOrderCustomer {
     required this.name,
 
     required this.phone,
+
+    required this.isBlocked,
   });
 
   @JsonKey(name: r'id', required: true, includeIfNull: true)
@@ -32,17 +34,24 @@ class AdminOrderCustomer {
   @JsonKey(name: r'phone', required: true, includeIfNull: false)
   final String phone;
 
+  @JsonKey(name: r'isBlocked', required: true, includeIfNull: false)
+  final bool isBlocked;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AdminOrderCustomer &&
           other.id == id &&
           other.name == name &&
-          other.phone == phone;
+          other.phone == phone &&
+          other.isBlocked == isBlocked;
 
   @override
   int get hashCode =>
-      (id == null ? 0 : id.hashCode) + name.hashCode + phone.hashCode;
+      (id == null ? 0 : id.hashCode) +
+      name.hashCode +
+      phone.hashCode +
+      isBlocked.hashCode;
 
   factory AdminOrderCustomer.fromJson(Map<String, dynamic> json) =>
       _$AdminOrderCustomerFromJson(json);

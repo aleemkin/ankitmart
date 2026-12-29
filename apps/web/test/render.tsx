@@ -112,5 +112,10 @@ export const order: Order = {
 
 export const adminOrder: AdminOrder = {
   ...order,
-  customer: { id: "6b2a29014ea82c0bfb3e31b3", name: "Asha Rao", phone: "+919876543210" },
+  customer: {
+    id: "6b2a29014ea82c0bfb3e31b3",
+    name: "Asha Rao",
+    phone: "+919876543210",
+    isBlocked: false,
+  },
 };

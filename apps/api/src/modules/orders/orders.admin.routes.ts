@@ -8,21 +8,26 @@ import {
   CollectPaymentBody,
   DeliverBody,
   RefundDoneBody,
+  TodaysDeliveries,
 } from "#shared";
 import { ById, defineRoute } from "../../lib/route.ts";
 import { toAdminOrder, toAdminOrders } from "./order.mapper.ts";
 import {
   changeStatus,
-  collectPayment,
+  countTomorrow,
   getOrder,
   listOrders,
-  listPendingRefunds,
   markDelivered,
+  todaysDeliveries,
+} from "./orders.admin.service.ts";
+import {
+  collectPayment,
+  listPendingRefunds,
+  listUnsettledPayments,
   markRefundDone,
   rejectPayment,
-  todaysDeliveries,
   verifyPayment,
-} from "./orders.admin.service.ts";
+} from "./payments.admin.service.ts";
 
 export const ordersAdminRouter = Router();
 
@@ -32,7 +37,7 @@ defineRoute(ordersAdminRouter, {
   method: "get",
   path: "/admin/orders",
   summary:
-    "All orders, newest first, by status, delivery date, or a search for the order number, name or phone",
+    "All orders, newest first, by status, the day due or delivered, or a search for the order number, name, phone or UTR",
   tags,
   auth: "admin",
   query: AdminOrderQuery,
@@ -46,11 +51,25 @@ defineRoute(ordersAdminRouter, {
 defineRoute(ordersAdminRouter, {
   method: "get",
   path: "/admin/deliveries/today",
-  summary: "Open orders due today or earlier: Express first, then by slot",
+  summary:
+    "Open orders due today or earlier, Express first, then by slot, and how many are due tomorrow",
+  tags,
+  auth: "admin",
+  response: TodaysDeliveries,
+  handler: async () => ({
+    items: await toAdminOrders(await todaysDeliveries()),
+    tomorrow: await countTomorrow(),
+  }),
+});
+
+defineRoute(ordersAdminRouter, {
+  method: "get",
+  path: "/admin/payments/unsettled",
+  summary: "Delivered orders whose UPI payment is still to check, or wasn't found, oldest first",
   tags,
   auth: "admin",
   response: AdminOrderList,
-  handler: async () => ({ items: await toAdminOrders(await todaysDeliveries()) }),
+  handler: async () => ({ items: await toAdminOrders(await listUnsettledPayments()) }),
 });
 
 defineRoute(ordersAdminRouter, {
@@ -102,7 +121,7 @@ defineRoute(ordersAdminRouter, {
 defineRoute(ordersAdminRouter, {
   method: "post",
   path: "/admin/orders/:id/payment/verify",
-  summary: "The UPI payment arrived",
+  summary: "The UPI payment arrived, also after it was marked as not found",
   tags,
   auth: "admin",
   params: ById,

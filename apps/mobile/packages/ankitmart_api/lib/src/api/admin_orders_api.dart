@@ -19,13 +19,14 @@ import 'package:ankitmart_api/src/model/collect_payment_body.dart';
 import 'package:ankitmart_api/src/model/deliver_body.dart';
 import 'package:ankitmart_api/src/model/order_status.dart';
 import 'package:ankitmart_api/src/model/refund_done_body.dart';
+import 'package:ankitmart_api/src/model/todays_deliveries.dart';
 
 class AdminOrdersApi {
   final Dio _dio;
 
   const AdminOrdersApi(this._dio);
 
-  /// Open orders due today or earlier: Express first, then by slot
+  /// Open orders due today or earlier, Express first, then by slot, and how many are due tomorrow
   ///
   ///
   /// Parameters:
@@ -36,9 +37,9 @@ class AdminOrdersApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [AdminOrderList] as data
+  /// Returns a [Future] containing a [Response] with a [TodaysDeliveries] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AdminOrderList>> adminDeliveriesTodayGet({
+  Future<Response<TodaysDeliveries>> adminDeliveriesTodayGet({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -67,15 +68,15 @@ class AdminOrdersApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    AdminOrderList? _responseData;
+    TodaysDeliveries? _responseData;
 
     try {
       final rawData = _response.data;
       _responseData = rawData == null
           ? null
-          : deserialize<AdminOrderList, AdminOrderList>(
+          : deserialize<TodaysDeliveries, TodaysDeliveries>(
               rawData,
-              'AdminOrderList',
+              'TodaysDeliveries',
               growable: true,
             );
     } catch (error, stackTrace) {
@@ -88,7 +89,7 @@ class AdminOrdersApi {
       );
     }
 
-    return Response<AdminOrderList>(
+    return Response<TodaysDeliveries>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -100,13 +101,14 @@ class AdminOrdersApi {
     );
   }
 
-  /// All orders, newest first, by status, delivery date, or a search for the order number, name or phone
+  /// All orders, newest first, by status, the day due or delivered, or a search for the order number, name, phone or UTR
   ///
   ///
   /// Parameters:
   /// * [page]
   /// * [status]
   /// * [date]
+  /// * [deliveredOn]
   /// * [q]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -121,6 +123,7 @@ class AdminOrdersApi {
     int? page = 1,
     OrderStatus? status,
     String? date,
+    String? deliveredOn,
     String? q,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -146,6 +149,7 @@ class AdminOrdersApi {
       if (page != null) r'page': page,
       if (status != null) r'status': status,
       if (date != null) r'date': date,
+      if (deliveredOn != null) r'deliveredOn': deliveredOn,
       if (q != null) r'q': q,
     };
 
@@ -553,7 +557,7 @@ class AdminOrdersApi {
     );
   }
 
-  /// The UPI payment arrived
+  /// The UPI payment arrived, also after it was marked as not found
   ///
   ///
   /// Parameters:
@@ -822,6 +826,81 @@ class AdminOrdersApi {
     }
 
     return Response<AdminOrder>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Delivered orders whose UPI payment is still to check, or wasn&#39;t found, oldest first
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AdminOrderList] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AdminOrderList>> adminPaymentsUnsettledGet({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/admin/payments/unsettled';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'bearerAuth'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AdminOrderList? _responseData;
+
+    try {
+      final rawData = _response.data;
+      _responseData = rawData == null
+          ? null
+          : deserialize<AdminOrderList, AdminOrderList>(
+              rawData,
+              'AdminOrderList',
+              growable: true,
+            );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AdminOrderList>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

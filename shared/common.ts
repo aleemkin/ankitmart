@@ -28,12 +28,19 @@ export type Phone = z.infer<typeof Phone>;
 export const PincodeCode = z.string().regex(/^[1-9]\d{5}$/, "Enter a valid 6-digit pincode");
 export type PincodeCode = z.infer<typeof PincodeCode>;
 
-/** A person's name as typed by a customer. */
+/**
+ * A person's name as typed by a customer. It has to be readable: not only invisible characters or
+ * signs. Marks (\p{M}) count too, because the vowel signs of Indian scripts are marks.
+ */
 export const PersonName = z
   .string()
   .trim()
   .min(2, "Enter at least 2 letters")
-  .max(60, "Use at most 60 letters");
+  .max(60, "Use at most 60 letters")
+  .refine(
+    (name) => (name.match(/[\p{L}\p{M}\p{N}]/gu) ?? []).length >= 2,
+    "Enter at least 2 letters",
+  );
 export type PersonName = z.infer<typeof PersonName>;
 
 /** A URL-safe name, such as "basmati-rice". */

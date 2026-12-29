@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { z } from "zod";
 import {
   CancelOrderBody,
   CartQuote,
@@ -15,7 +16,13 @@ import { ById, defineRoute } from "../../lib/route.ts";
 import { trackOrder } from "../tracking/tracking.service.ts";
 import { placeOrder, quoteCart } from "./checkout.service.ts";
 import { toOrder, toOrders } from "./order.mapper.ts";
-import { cancelOrder, getMyOrder, listMyOrders, submitUpiPayment } from "./orders.service.ts";
+import {
+  cancelOrder,
+  getMyOrder,
+  getMyOrderByKey,
+  listMyOrders,
+  submitUpiPayment,
+} from "./orders.service.ts";
 
 export const ordersRouter = Router();
 
@@ -68,9 +75,21 @@ defineRoute(ordersRouter, {
 });
 
 defineRoute(ordersRouter, {
+  method: "get",
+  path: "/orders/by-key/:idempotencyKey",
+  summary: "The order placed with this idempotency key, for a client that never got the answer",
+  tags: ["Orders"],
+  auth: "user",
+  params: z.object({ idempotencyKey: z.uuid() }),
+  response: Order,
+  handler: async ({ auth, params }) =>
+    toOrder(await getMyOrderByKey(auth.userId, params.idempotencyKey)),
+});
+
+defineRoute(ordersRouter, {
   method: "post",
   path: "/orders/:id/payment",
-  summary: "Send the UPI reference (UTR). Once per order",
+  summary: "Send the UPI reference (UTR). Once per order, also after it was cancelled",
   tags: ["Orders"],
   auth: "user",
   middleware: [orderUpdateLimit],

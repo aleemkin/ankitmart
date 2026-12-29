@@ -6,18 +6,19 @@ import {
   OPEN_STATUSES,
   type OrderStatus,
   UPI_SENT,
+  Utr,
 } from "#shared";
 import { invalidField, notFound, refused } from "../../lib/errors.ts";
 import { escapeRegex, phoneDigits } from "../../lib/mongo.ts";
 import { findPage, type Paged } from "../../lib/pagination.ts";
-import { istDate } from "../../lib/time.ts";
-import { type CustomerEvent, notifyCustomer } from "../notifications/notifications.service.ts";
+import { addDays, istDate } from "../../lib/time.ts";
+import { clearDoneNotices, notifyCustomer } from "../notifications/notifications.service.ts";
 import { User } from "../users/user.model.ts";
 import { matchesPerson } from "../users/users.admin.service.ts";
 import { Order, type OrderDoc } from "./order.model.ts";
 import { cancelOrder } from "./orders.service.ts";
 
-const invalid = (message: string) => refused("INVALID_STATE", message);
+export const invalid = (message: string) => refused("INVALID_STATE", message);
 
 export async function getOrder(id: Types.ObjectId): Promise<OrderDoc> {
   const order = await Order.findById(id).lean();
@@ -26,19 +27,21 @@ export async function getOrder(id: Types.ObjectId): Promise<OrderDoc> {
 }
 
 /**
- * What a caller can say about their order: the start of its number, with or without "AM-", or the
- * name or phone of the customer or of the person it goes to.
+ * What a caller can say about their order: the start of its number, with or without "AM-", the
+ * name or phone of the customer or of the person it goes to, or the UTR of its payment.
  */
 async function matchesOrder(q: string): Promise<QueryFilter<OrderDoc>[]> {
   // "AM" is taken off only as the start of an order number, not of a name such as "Amar".
   const orderNo = escapeRegex(q.replace(/^am([-\s]+|(?=\w{6}$))/i, "").replace(/\s+/g, ""));
   const digits = phoneDigits(q);
+  const utr = q.replace(/\s+/g, "");
   const customers = await User.distinct("_id", { $or: matchesPerson(q) });
   return [
     { orderNo: { $regex: `^AM-${orderNo}`, $options: "i" } },
     { "address.name": { $regex: escapeRegex(q), $options: "i" } },
     ...(digits ? [{ "address.phone": { $regex: digits } }] : []),
     { userId: { $in: customers } },
+    ...(Utr.safeParse(utr).success ? [{ "payment.utr": utr }] : []),
   ];
 }
 
@@ -46,6 +49,11 @@ export async function listOrders(query: AdminOrderQuery): Promise<Paged<OrderDoc
   const filter: QueryFilter<OrderDoc> = {};
   if (query.status) filter.status = query.status;
   if (query.date) filter.deliveryDate = query.date;
+  if (query.deliveredOn) {
+    const start = new Date(`${query.deliveredOn}T00:00:00+05:30`);
+    const end = new Date(`${addDays(query.deliveredOn, 1)}T00:00:00+05:30`);
+    filter.statusHistory = { $elemMatch: { status: "delivered", at: { $gte: start, $lt: end } } };
+  }
   if (query.q) filter.$or = await matchesOrder(query.q);
   return findPage(Order.find(filter).sort({ createdAt: -1 }), query.page);
 }
@@ -65,6 +73,14 @@ export async function todaysDeliveries(): Promise<OrderDoc[]> {
   const rank = (o: OrderDoc) =>
     o.delivery.type === "express" ? "" : `${o.deliveryDate} ${o.delivery.slot?.startTime ?? ""}`;
   return orders.sort((a, b) => rank(a).localeCompare(rank(b)));
+}
+
+/** How many open orders are due tomorrow, so the admin knows about them the evening before. */
+export async function countTomorrow(): Promise<number> {
+  return Order.countDocuments({
+    status: { $in: OPEN_STATUSES },
+    deliveryDate: addDays(istDate(), 1),
+  });
 }
 
 // Each status can be reached only from the ones before it, so an order never goes backwards.
@@ -96,6 +112,7 @@ export async function changeStatus(id: Types.ObjectId, body: AdminStatusBody): P
           : `The order is ${current.status.replaceAll("_", " ")}, so it can't go back to ${next.replaceAll("_", " ")}.`,
     );
   }
+  await clearDoneNotices(order);
   await notifyCustomer(order, next);
   return order;
 }
@@ -109,11 +126,15 @@ export async function markDelivered(
   id: Types.ObjectId,
   collectedVia: CollectedVia | undefined,
 ): Promise<OrderDoc> {
-  const { payment } = await getOrder(id);
+  const { status, payment } = await getOrder(id);
+  if (collectedVia && payment.status === "verified" && OPEN_STATUSES.includes(status)) {
+    throw invalid(
+      "This order is already paid by UPI. If you took money at the door, give it back, then mark it delivered.",
+    );
+  }
   if (!UPI_SENT.includes(payment.status) && !collectedVia) {
     throw invalidField("collectedVia", "Choose how the money was collected");
   }
-  const collected = collectedVia && payment.status !== "verified";
 
   const order = await Order.findOneAndUpdate(
     // The same payment status as above, so a check made at the same moment isn't overwritten.
@@ -121,7 +142,10 @@ export async function markDelivered(
     {
       $set: {
         status: "delivered",
-        ...(collected && { "payment.status": "collected", "payment.collectedVia": collectedVia }),
+        ...(collectedVia && {
+          "payment.status": "collected",
+          "payment.collectedVia": collectedVia,
+        }),
       },
       $push: { statusHistory: { status: "delivered", at: new Date(), by: "admin" } },
     },
@@ -135,84 +159,7 @@ export async function markDelivered(
         : `The order is already ${status}.`,
     );
   }
+  await clearDoneNotices(order);
   await notifyCustomer(order, "delivered");
   return order;
 }
-
-// ── UPI payments and refunds ─────────────────────────────────────────────────────────────────
-
-async function updatePayment(
-  id: Types.ObjectId,
-  filter: QueryFilter<OrderDoc>,
-  update: Record<string, unknown>,
-  event: CustomerEvent | undefined,
-  notPossible: string,
-): Promise<OrderDoc> {
-  const order = await Order.findOneAndUpdate({ _id: id, ...filter }, update, {
-    returnDocument: "after",
-    lean: true,
-  });
-  if (!order) {
-    await getOrder(id); // 404 if it doesn't exist
-    throw invalid(notPossible);
-  }
-  if (event) await notifyCustomer(order, event);
-  return order;
-}
-
-/** The admin found the money in the shop's account. */
-export const verifyPayment = (id: Types.ObjectId) =>
-  updatePayment(
-    id,
-    { "payment.method": "upi", "payment.status": "submitted" },
-    { $set: { "payment.status": "verified" } },
-    "payment_verified",
-    "There's no UPI payment waiting to be checked on this order.",
-  );
-
-/**
- * The admin didn't find the money. If the order was already cancelled, no refund is due, so
- * the pending refund is dropped. A refund that was sent stays on record.
- */
-export const rejectPayment = (id: Types.ObjectId) =>
-  updatePayment(
-    id,
-    {
-      "payment.method": "upi",
-      "payment.status": "submitted",
-      "payment.refund.status": { $ne: "done" },
-    },
-    { $set: { "payment.status": "rejected" }, $unset: { "payment.refund": "" } },
-    "payment_rejected",
-    "There's no UPI payment waiting to be checked on this order.",
-  );
-
-/** The UTR was rejected after the order was delivered, and the customer has paid since. */
-export const collectPayment = (id: Types.ObjectId, collectedVia: CollectedVia) =>
-  updatePayment(
-    id,
-    { status: "delivered", "payment.status": "rejected" },
-    { $set: { "payment.status": "collected", "payment.collectedVia": collectedVia } },
-    undefined,
-    "There's no money to collect for this order.",
-  );
-
-/** Cancelled orders whose UPI payment the admin still has to send back. */
-export async function listPendingRefunds(): Promise<OrderDoc[]> {
-  return Order.find({ "payment.refund.status": "pending" }).sort({ updatedAt: 1 }).lean();
-}
-
-export const markRefundDone = (id: Types.ObjectId, note: string | undefined) =>
-  updatePayment(
-    id,
-    { "payment.refund.status": "pending" },
-    {
-      $set: {
-        "payment.refund.status": "done",
-        "payment.refund.doneAt": new Date(),
-        ...(note && { "payment.refund.note": note }),
-      },
-    },
-    "refund_done",
-    "No refund is due on this order.",
-  );

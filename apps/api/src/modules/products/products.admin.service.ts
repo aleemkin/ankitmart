@@ -1,13 +1,25 @@
 import { type QueryFilter, Types } from "mongoose";
 import type { z } from "zod";
-import type { AdminProductQuery, ProductInput, StockAdjustBody } from "#shared";
-import { badRequest, notFound, refused } from "../../lib/errors.ts";
-import { escapeRegex, inTransaction, saveUnique, slugify, uniqueSlug } from "../../lib/mongo.ts";
+import {
+  type AdminProductQuery,
+  MAX_STOCK,
+  type ProductInput,
+  type StockAdjustBody,
+} from "#shared";
+import { badRequest, conflict, invalidField, notFound, refused } from "../../lib/errors.ts";
+import {
+  escapeRegex,
+  inTransaction,
+  sameText,
+  saveUnique,
+  slugify,
+  uniqueSlug,
+} from "../../lib/mongo.ts";
 import { findPage, type Paged } from "../../lib/pagination.ts";
 import { Category } from "../categories/category.model.ts";
 import { assertImages } from "../media/media.service.ts";
 import { Pincode } from "../pincodes/pincode.model.ts";
-import { Product, type ProductDoc } from "./product.model.ts";
+import { Product, type ProductDoc, type VariantDoc } from "./product.model.ts";
 import { productsByName } from "./products.service.ts";
 
 /** A product form after validation, with its defaults filled in. */
@@ -36,6 +48,43 @@ async function checkProductInput(input: ProductForm): Promise<void> {
     throw badRequest("One of the pincodes isn't in the list");
 }
 
+/** A new or changed name can't be another product's: customers would see the same thing twice. */
+async function checkName(name: string, saved?: ProductDoc): Promise<void> {
+  if (saved && sameText(name).test(saved.name)) return;
+  const same = await Product.findOne({ name: sameText(name) }, { isActive: 1 }).lean();
+  if (!same) return;
+  const hidden = same.isActive ? "" : " It's hidden.";
+  throw invalidField("name", `You already have a product with this name.${hidden}`);
+}
+
+/**
+ * A new or changed size can't be one the product has already. Sizes that are the same since
+ * before can still be saved, or their product couldn't be edited any more.
+ */
+function checkSizes(sizes: ProductForm["variants"], saved: VariantDoc[] = []): void {
+  const labelOf = new Map(saved.map((v) => [String(v._id), v.label]));
+  const inForm = new Set(sizes.map((v) => v.id));
+  const labels = [
+    ...sizes.map((v) => v.label),
+    ...saved.filter((v) => !inForm.has(String(v._id))).map((v) => v.label),
+  ];
+  // Of two in the form, the lower one is the one that was added.
+  const repeated = sizes.findLastIndex(({ id, label }, i) => {
+    const same = sameText(label);
+    const unchanged = id && same.test(labelOf.get(id) ?? "");
+    return !unchanged && labels.some((other, at) => at !== i && same.test(other));
+  });
+  if (repeated >= 0) {
+    throw invalidField(`variants.${repeated}.label`, "This product already has this size");
+  }
+}
+
+/** The box "Link name" turns red, if the form sent one. Otherwise there is no box to mark. */
+const slugTaken = (input: ProductForm) => {
+  const message = "This link name is already used by another product";
+  return input.slug ? invalidField("slug", message) : conflict(message);
+};
+
 /** The fields the form saves as they are, for a new product and an existing one. */
 const productFields = (input: ProductForm) => ({
   name: input.name,
@@ -62,8 +111,10 @@ const newVariant = ({
 
 export async function createProduct(input: ProductForm): Promise<ProductDoc> {
   await checkProductInput(input);
+  await checkName(input.name);
+  checkSizes(input.variants);
   const slug = input.slug ?? (await uniqueSlug(slugify(input.name), productSlugTaken));
-  return saveUnique("This link name is already used by another product", async () =>
+  return saveUnique(slugTaken(input), async () =>
     (
       await Product.create({
         ...productFields(input),
@@ -82,10 +133,18 @@ export async function createProduct(input: ProductForm): Promise<ProductDoc> {
 export async function updateProduct(id: Types.ObjectId, input: ProductForm): Promise<ProductDoc> {
   await checkProductInput(input);
 
-  await saveUnique("This link name is already used by another product", () =>
+  await saveUnique(slugTaken(input), () =>
     inTransaction(async (session) => {
-      const product = await Product.findById(id, { variants: 1 }).session(session).lean();
+      const product = await Product.findById(id).session(session).lean();
       if (!product) throw notFound("Product");
+      if (input.revision !== undefined && input.revision !== (product.revision ?? 0)) {
+        throw refused(
+          "CONFLICT",
+          "This product has changed since you opened this page. Reload to see it, then make your change again.",
+        );
+      }
+      await checkName(input.name, product);
+      checkSizes(input.variants, product.variants);
       const existingIds = new Set(product.variants.map((v) => String(v._id)));
 
       const set: Record<string, unknown> = {
@@ -105,7 +164,11 @@ export async function updateProduct(id: Types.ObjectId, input: ProductForm): Pro
         arrayFilters.push({ [`v${i}._id`]: new Types.ObjectId(v.id) });
       });
 
-      await Product.updateOne({ _id: id }, { $set: set }, { arrayFilters, session });
+      await Product.updateOne(
+        { _id: id },
+        { $set: set, $inc: { revision: 1 } },
+        { arrayFilters, session },
+      );
       const added = input.variants.filter((v) => !v.id).map(newVariant);
       if (added.length) {
         await Product.updateOne(
@@ -128,15 +191,24 @@ export async function adjustStock(
   variantId: Types.ObjectId,
   body: StockAdjustBody,
 ): Promise<number> {
-  const change = body.change ?? 0;
+  const { change = 0, expectedStock } = body;
   const stockIn = (product: ProductDoc) =>
     product.variants.find((v) => v._id.equals(variantId))?.stock ?? 0;
 
   const updated = await Product.findOneAndUpdate(
     {
       _id: productId,
-      // Only where the result stays at 0 or more.
-      variants: { $elemMatch: { _id: variantId, stock: { $gte: Math.max(0, -change) } } },
+      variants: {
+        $elemMatch: {
+          _id: variantId,
+          stock: {
+            // Only where the result stays at 0 or more, and what is added stays within the limit.
+            $gte: Math.max(0, -change),
+            ...(change > 0 && { $lte: MAX_STOCK - change }),
+            ...(expectedStock !== undefined && { $eq: expectedStock }),
+          },
+        },
+      },
     },
     body.setToZero
       ? { $set: { "variants.$[v].stock": 0 } }
@@ -147,9 +219,18 @@ export async function adjustStock(
 
   const product = await Product.findOne({ _id: productId, "variants._id": variantId }).lean();
   if (!product) throw notFound("Product");
+  const stock = stockIn(product);
+  if (expectedStock !== undefined && stock !== expectedStock) {
+    throw refused(
+      "CONFLICT",
+      `The stock is ${stock} now, not ${expectedStock}. Check it and try again.`,
+    );
+  }
   throw refused(
     "INVALID_STATE",
-    `Only ${stockIn(product)} in stock, so you can't remove that many`,
+    change > 0
+      ? "A size can have at most 10,000 in stock"
+      : `Only ${stock} in stock, so you can't remove that many`,
   );
 }
 

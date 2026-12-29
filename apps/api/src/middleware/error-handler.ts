@@ -43,6 +43,12 @@ function toAppError(err: unknown): AppError | undefined {
     return new AppError(413, "PAYLOAD_TOO_LARGE", "The request is too large");
   }
 
+  // Express couldn't read the request, such as a broken URL or an unknown charset. `expose` is
+  // only true for errors that are the client's fault.
+  if (err instanceof URIError || ("expose" in err && err.expose === true)) {
+    return new AppError(400, "BAD_REQUEST", "This request isn't valid");
+  }
+
   // Errors from multer (image uploads)
   if ("name" in err && err.name === "MulterError" && "code" in err) {
     return err.code === "LIMIT_FILE_SIZE"

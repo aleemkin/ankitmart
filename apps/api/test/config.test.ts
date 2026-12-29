@@ -27,6 +27,23 @@ describe("environment variables", () => {
     expect(() => readConfig({ ...production, CORS_ORIGINS: "" })).toThrow(/CORS_ORIGINS/);
   });
 
+  test("production refuses an address that isn't only https:// and the name", () => {
+    for (const address of [
+      "https://https://shop.test/",
+      "https://shop.test/",
+      "https://Shop.test",
+      "https://shop",
+    ]) {
+      for (const name of ["CORS_ORIGINS", "PUBLIC_API_URL"]) {
+        expect(() => readConfig({ ...production, [name]: address })).toThrow(
+          /DOMAIN and API_DOMAIN in \.env must be only the name, such as ankitmart\.in/,
+        );
+      }
+    }
+    const two = { ...production, CORS_ORIGINS: "https://shop.test, https://www.shop.test" };
+    expect(readConfig(two).CORS_ORIGINS).toEqual(["https://shop.test", "https://www.shop.test"]);
+  });
+
   test("a short secret, or the one from the repo, is refused", () => {
     expect(() => readConfig({ ...production, JWT_SECRET: "short" })).toThrow(/JWT_SECRET/);
     const development = readConfig({}).JWT_SECRET;

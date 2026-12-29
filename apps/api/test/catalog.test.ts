@@ -244,19 +244,19 @@ describe("admin catalog", () => {
   test("new products get a unique link name", async () => {
     const shop = await seedShop();
     const admin = await loginAdmin();
-    const create = () =>
+    const create = (name: string) =>
       api()
         .post("/admin/products")
         .set(bearer(admin.token))
         .send({
-          name: "Salt",
+          name,
           categoryId: String(shop.category._id),
           pincodes: [PINCODE],
           variants: [{ label: "500 g", mrp: 2000, price: 1800, stock: 4 }],
         });
 
-    expect((await create()).body.slug).toBe("salt-2");
-    expect((await create()).body.slug).toBe("salt-3");
+    expect((await create("Salt!")).body.slug).toBe("salt-2");
+    expect((await create("(Salt)")).body.slug).toBe("salt-3");
   });
 
   test("uploaded images are resized, saved as WebP and served with long caching", async () => {

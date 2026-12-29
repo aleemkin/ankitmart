@@ -25,6 +25,8 @@ export interface ProductDoc {
   pincodes: string[];
   isActive: boolean;
   variants: VariantDoc[];
+  /** Goes up with every change of what the product form holds. Missing on older products: 0. */
+  revision?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -47,6 +49,7 @@ const productSchema = new Schema<ProductDoc>(
     pincodes: { type: [String], default: [], index: true },
     isActive: { type: Boolean, default: true },
     variants: { type: [variantSchema], default: [] },
+    revision: { type: Number, default: 0 },
   },
   { timestamps: true },
 );

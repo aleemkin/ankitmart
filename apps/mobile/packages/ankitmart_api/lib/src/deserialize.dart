@@ -78,6 +78,7 @@ import 'package:ankitmart_api/src/model/status_change.dart';
 import 'package:ankitmart_api/src/model/stock_adjust_body.dart';
 import 'package:ankitmart_api/src/model/stock_result.dart';
 import 'package:ankitmart_api/src/model/submit_payment_body.dart';
+import 'package:ankitmart_api/src/model/todays_deliveries.dart';
 import 'package:ankitmart_api/src/model/tracking.dart';
 import 'package:ankitmart_api/src/model/update_customer_body.dart';
 import 'package:ankitmart_api/src/model/update_me_body.dart';
@@ -313,6 +314,9 @@ ReturnType deserialize<ReturnType, BaseType>(
       return StockResult.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'SubmitPaymentBody':
       return SubmitPaymentBody.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'TodaysDeliveries':
+      return TodaysDeliveries.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'Tracking':
       return Tracking.fromJson(value as Map<String, dynamic>) as ReturnType;

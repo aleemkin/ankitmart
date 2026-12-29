@@ -37,6 +37,32 @@ describe("addresses", () => {
     expect(await defaults()).toEqual([first]);
   });
 
+  test("a customer can save up to 20", async () => {
+    const user = await loginUser();
+    for (let i = 0; i < 20; i++) await addAddress(user.token);
+    const [saved] = (await api().get("/addresses").set(bearer(user.token))).body.items;
+    const { id, isDefault: _, ...address } = saved;
+    const add = () => api().post("/addresses").set(bearer(user.token)).send(address);
+
+    const refused = await add();
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.message).toBe("You can save up to 20 addresses. Delete one first.");
+    await api().delete(`/addresses/${id}`).set(bearer(user.token));
+    expect((await add()).status).toBe(201);
+  });
+
+  test("a name has at least 2 letters or digits that can be seen, in any script", async () => {
+    const user = await loginUser();
+    const rename = (name: string) => api().patch("/me").set(bearer(user.token)).send({ name });
+    for (const name of ["\u200b\u200b\u200b", "\u200bA\u200b", ". -"]) {
+      const res = await rename(name);
+      expect(res.status).toBe(400);
+      expect(res.body.error.issues[0].message).toBe("Enter at least 2 letters");
+    }
+    // One letter with a vowel sign.
+    for (const name of ["शी", "Al", "José"]) expect((await rename(name)).body.name).toBe(name);
+  });
+
   test("customers can't change someone else's address", async () => {
     const owner = await loginUser();
     const addressId = await addAddress(owner.token);
@@ -80,7 +106,7 @@ describe("addresses", () => {
 
       const far = await add(ANDHERI);
       expect(far.status).toBe(400);
-      const message = `The pin is 21 km from Fort (${PINCODE}). Move the map to your door, or correct the pincode.`;
+      const message = `The pin is 21 km from Fort (${PINCODE}). Move the map to your door, or correct the pincode. If your pin is right, please contact the shop.`;
       expect(far.body.error.issues).toEqual([{ path: "location", message }]);
       expect(await Address.find().distinct("_id")).toHaveLength(1);
 
@@ -142,7 +168,12 @@ describe("account deletion", () => {
       address: { name: "Deleted customer", phone: "", line1: "", location: null },
     });
     const adminView = await api().get(`/admin/orders/${order.body.id}`).set(bearer(admin.token));
-    expect(adminView.body.customer).toEqual({ id: null, name: "Deleted customer", phone: "" });
+    expect(adminView.body.customer).toEqual({
+      id: null,
+      name: "Deleted customer",
+      phone: "",
+      isBlocked: false,
+    });
   });
 
   test("waits for a refund, and nothing is lost if Firebase can't be reached", async () => {

@@ -1,8 +1,9 @@
 // Everything that talks to Firebase is in this file, so tests can replace it with one vi.mock.
+import { readFile } from "node:fs/promises";
 import { type App, cert, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getMessaging } from "firebase-admin/messaging";
-import { config } from "../config.ts";
+import { config, isProduction } from "../config.ts";
 import { AppError, unauthorized } from "./errors.ts";
 import { logger } from "./logger.ts";
 
@@ -25,7 +26,8 @@ function firebase(): App | undefined {
 }
 
 /**
- * Tries the service account key at startup. Throws if the file can't be read. A key that Google
+ * Tries the service account key at startup. Throws if the file can't be read, or in production if
+ * it belongs to another Firebase project, because then no customer could log in. A key that Google
  * refuses is only logged: customers can still log in and order, but push notifications and
  * account deletion don't work until it's replaced.
  */
@@ -33,6 +35,14 @@ export async function checkFirebaseKey(): Promise<void> {
   // Development runs without a key.
   if (!config.GOOGLE_APPLICATION_CREDENTIALS) return;
   const credential = firebase()?.options.credential;
+  const key = JSON.parse(await readFile(config.GOOGLE_APPLICATION_CREDENTIALS, "utf8")) as {
+    project_id?: string;
+  };
+  if (isProduction && key.project_id !== config.FIREBASE_PROJECT_ID) {
+    throw new Error(
+      `FIREBASE_PROJECT_ID is ${config.FIREBASE_PROJECT_ID}, but the key file belongs to ${key.project_id}. They must be the same project.`,
+    );
+  }
   try {
     await credential?.getAccessToken();
   } catch (err) {
@@ -50,11 +60,33 @@ export async function verifyFirebaseIdToken(
   let decoded: Awaited<ReturnType<ReturnType<typeof getAuth>["verifyIdToken"]>>;
   try {
     decoded = await getAuth(fb).verifyIdToken(idToken);
-  } catch {
-    throw unauthorized("Your login has expired. Please try again.");
+  } catch (err) {
+    throw loginProblem(err as { code?: string; message: string });
   }
   if (!decoded.phone_number) throw unauthorized("Please log in with your phone number");
   return { uid: decoded.uid, phone: decoded.phone_number };
+}
+
+/**
+ * Why a login token wasn't accepted. Firebase gives the same code for a bad token and for
+ * certificates it couldn't download, so only the start of the message tells them apart. The log
+ * says why, never the token.
+ */
+function loginProblem({ code, message }: { code?: string; message: string }): AppError {
+  if (/^(Decoding )?Firebase ID token |^verifyIdToken\(\) expects /.test(message)) {
+    logger.warn({ code, reason: message }, "Firebase login token refused");
+    return unauthorized(
+      code === "auth/id-token-expired"
+        ? "Your login has expired. Please try again."
+        : "We couldn't log you in. Please try again.",
+    );
+  }
+  logger.error({ code, reason: message }, "Firebase logins can't be checked");
+  return new AppError(
+    503,
+    "INTERNAL",
+    "Login isn't working right now. Please try again in a few minutes, or call the shop.",
+  );
 }
 
 /** Deletes the Firebase user. One that is already gone is fine, so this can be tried again. */
@@ -71,6 +103,8 @@ export async function deleteFirebaseUser(uid: string): Promise<void> {
 export interface PushMessage {
   title: string;
   body: string;
+  /** A newer push with the same tag replaces the older one on the phone. */
+  tag?: string;
   /** Extra values for the app, such as which order to open when the notification is tapped. */
   data?: Record<string, string>;
 }
@@ -98,7 +132,11 @@ export async function sendPush(tokens: string[], message: PushMessage): Promise<
       tokens,
       notification: { title: message.title, body: message.body },
       ...(message.data && { data: message.data }),
-      android: { priority: "high", notification: { channelId: "orders" } },
+      // No collapseKey: Firebase keeps only four of them for a phone that is offline.
+      android: {
+        priority: "high",
+        notification: { channelId: "orders", ...(message.tag && { tag: message.tag }) },
+      },
     });
     // Failures come back one per token; they aren't thrown.
     return tokens.filter((_token, i) => {
