@@ -65,6 +65,7 @@ export function usePagedQuery<T>(
     /** Or a function of the items loaded so far. */
     refetchInterval?: number | ((items: T[]) => number | false);
     refetchOnWindowFocus?: "always";
+    refetchOnMount?: "always";
   } = {},
 ) {
   const { refetchInterval: every = false, ...others } = options;

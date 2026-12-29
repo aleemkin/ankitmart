@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { type AdminOrder, type CollectedVia, formatPaise, type OrderStatus } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
@@ -27,8 +27,13 @@ export function NextStepButton({ order, className }: { order: AdminOrder; classN
   const { status } = order;
 
   // The next step's button takes the same place, and orders never go back: a quick second tap
-  // must not land on it. In a list, the saved order still shows its old step until the list has
+  // must not land on it, also when the step came from another device. In a list, the saved order still shows its old step until the list has
   // loaded again, so the second starts only when the new step is on screen.
+  const shown = useRef(status);
+  useEffect(() => {
+    if (shown.current !== status) setLeaving(shown.current);
+    shown.current = status;
+  }, [status]);
   useEffect(() => {
     if (!leaving || status === leaving) return;
     const timer = setTimeout(() => setLeaving(undefined), 1000);

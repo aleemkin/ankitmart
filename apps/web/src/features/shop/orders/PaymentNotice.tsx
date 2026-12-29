@@ -11,7 +11,7 @@ const NOT_FOUND_ADVICE: Partial<Record<Order["status"], string>> = {
 
 /** Where a UPI payment or its refund stands, and what the customer can do about it. */
 export function PaymentNotice({ order }: { order: Order }) {
-  const { status, method, utr, refund } = order.payment;
+  const { status, method, utr, refund, collectedVia } = order.payment;
   const total = formatPaise(order.amounts.total);
   if (refund?.status === "pending") {
     return status === "verified" ? (
@@ -40,9 +40,10 @@ export function PaymentNotice({ order }: { order: Order }) {
   if (status === "collected" && utr) {
     return (
       <Notice icon={Info}>
-        You paid when your order was delivered. You had also sent us the UTR number{" "}
-        <span className="tabular font-semibold">{utr}</span>. If that payment left your account too,
-        please call the shop to get it back.
+        You paid the shop for this order{" "}
+        {collectedVia === "upi" ? "with another UPI payment" : "in cash"}. You had also sent us the
+        UTR number <span className="tabular font-semibold">{utr}</span>. If that payment left your
+        account too, please call the shop to get it back.
         <CallShop className="mt-3 flex w-fit" />
       </Notice>
     );

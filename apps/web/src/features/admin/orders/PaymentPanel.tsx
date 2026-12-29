@@ -104,7 +104,7 @@ function CheckPayment({ order }: { order: AdminOrder }) {
           keep="Go back"
           confirm="Mark not received"
           onConfirm={async () => {
-            await reject.mutateAsync(order.id);
+            await reject.mutateAsync({ id: order.id });
             toast.success("Payment marked as not received");
           }}
         />
@@ -141,7 +141,7 @@ function MoneyReceived({ order }: { order: AdminOrder }) {
       confirm="Yes, money received"
       variant="default"
       onConfirm={async () => {
-        await verify.mutateAsync(order.id);
+        await verify.mutateAsync({ id: order.id });
         toast.success("Payment marked as received");
       }}
     />

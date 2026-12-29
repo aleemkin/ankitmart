@@ -5,6 +5,7 @@ import { Notifications } from "@/features/admin/layout/Notifications.tsx";
 import { OrderDetailPage } from "@/features/admin/orders/OrderDetailPage.tsx";
 import { OrdersPage } from "@/features/admin/orders/OrdersPage.tsx";
 import { dueText } from "@/features/admin/orders/order-text.ts";
+import { RefundsPage } from "@/features/admin/orders/RefundsPage.tsx";
 import { TodayPage } from "@/features/admin/orders/TodayPage.tsx";
 import { istToday } from "@/lib/time.ts";
 import { adminOrder, openPage, refusal } from "../render.tsx";
@@ -64,6 +65,66 @@ test("on Today, a saved step stays locked until the list shows the next one", as
   expect(next.disabled).toBe(true);
   await waitFor(() => expect(next.disabled).toBe(false), { timeout: 2000 });
   expect(sent).toHaveLength(1);
+});
+
+test("a step whose answer got lost counts as done, and isn't offered again as the next one", async () => {
+  let status: AdminOrder["status"] = "placed";
+  const { user, sent } = openOrder(
+    {},
+    {
+      [`GET ${URL}`]: () => Response.json({ ...adminOrder, status }),
+      [`PATCH ${URL}/status`]: () => {
+        status = "confirmed";
+        throw new TypeError("Failed to fetch");
+      },
+    },
+  );
+  await user.click(await button("Confirm order"));
+  expect(await screen.findByText("AM-7K3F9Q: confirmed")).toBeTruthy();
+  expect(screen.queryByText(/Can't reach AnkitMart/)).toBeNull();
+  expect(((await button("Mark packed")) as HTMLButtonElement).disabled).toBe(true);
+  expect(sent).toHaveLength(1);
+});
+
+test("a step that can't be confirmed says to look at the order first", async () => {
+  let online = true;
+  const { user } = openOrder(
+    {},
+    {
+      [`GET ${URL}`]: () => {
+        if (!online) throw new TypeError("Failed to fetch");
+        return Response.json(adminOrder);
+      },
+      [`PATCH ${URL}/status`]: () => {
+        online = false;
+        throw new TypeError("Failed to fetch");
+      },
+    },
+  );
+  await user.click(await button("Confirm order"));
+  expect(
+    await screen.findByText(/look at the order before you tap again/, {}, { timeout: 5000 }),
+  ).toBeTruthy();
+}, 10_000);
+
+test("the refund of a deleted customer doesn't say to call them", async () => {
+  const { user } = openPage("/", [{ path: "/", Component: RefundsPage }], {
+    "GET /admin/refunds": {
+      items: [
+        {
+          ...adminOrder,
+          status: "cancelled",
+          customer: { name: "Deleted customer", phone: "", isBlocked: false },
+          payment: { ...upi("verified"), refund: { status: "pending" } },
+        },
+      ],
+    },
+  });
+  expect(await screen.findByText(/send the money back to whoever paid/)).toBeTruthy();
+  expect(document.querySelector("a[href^='tel:']")).toBeNull();
+  await user.click(await button("Mark refund sent"));
+  expect(await screen.findByRole("dialog")).toBeTruthy();
+  expect(screen.queryByText(/The customer sees this note/)).toBeNull();
 });
 
 test("a refused step shows the order as it is now", async () => {

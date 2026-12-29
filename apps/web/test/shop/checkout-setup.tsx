@@ -40,6 +40,14 @@ export const home: Address = {
   isDefault: true,
 };
 
+export const mom: Address = {
+  ...home,
+  id: "6b2a29014ea82c0bfb3e31d3",
+  label: "Mom",
+  line1: "9 Mint Road",
+  isDefault: false,
+};
+
 export const asha = { id: "6b2a29014ea82c0bfb3e31b3", name: "Asha Rao", phone: "+919876543210" };
 
 /** Asha is logged in, shops in Fort and has onions in the cart. */
@@ -60,6 +68,13 @@ const CartStub = () => (
   </>
 );
 
+/** Saves an address that is already in the list: as if it was just added. */
+const AddressStub = () => (
+  <Link to="/checkout" state={{ addressId: mom.id }}>
+    Save address
+  </Link>
+);
+
 export const openCheckout = (api: Record<string, unknown> = {}) =>
   openPage(
     "/checkout",
@@ -68,7 +83,7 @@ export const openCheckout = (api: Record<string, unknown> = {}) =>
       { path: "/cart", element: <CartStub /> },
       { path: "/orders", element: <h1>The orders</h1> },
       { path: "/orders/:id", element: <h1>The order</h1> },
-      { path: "/account/addresses/new", element: <Link to="/checkout">Save address</Link> },
+      { path: "/account/addresses/new", Component: AddressStub },
     ],
     {
       "GET /me": asha,

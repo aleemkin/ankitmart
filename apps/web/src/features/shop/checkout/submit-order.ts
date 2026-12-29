@@ -8,7 +8,7 @@ import { storedValue } from "@/lib/stored.ts";
 import { cart } from "../cart/cart.ts";
 import { usePlaceOrder } from "../orders/queries.ts";
 import { keys, useLoggedIn, useMe } from "../queries.ts";
-import { forgetPicked } from "./choices.ts";
+import { forgetPicked } from "./picked.ts";
 import { useOrderByKey } from "./queries.ts";
 
 type NewOrder = Omit<PlaceOrderBody, "idempotencyKey">;

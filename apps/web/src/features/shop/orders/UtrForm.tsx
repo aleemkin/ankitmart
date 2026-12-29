@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { Utr } from "#shared";
 import { Field } from "@/components/field.tsx";
 import {
@@ -29,12 +29,25 @@ export function UtrForm({
   const send = useSubmitPayment(orderId);
   const [error, setError] = useState<string>();
   const [asking, setAsking] = useState(false);
+  const sending = useRef(false);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const parsed = Utr.safeParse(utr);
     if (!parsed.success) return setError(parsed.error.issues[0]?.message);
     setAsking(true);
+  };
+
+  const confirm = () => {
+    // The button stays for a moment while the question closes. Sent twice, the second is refused.
+    if (sending.current) return;
+    sending.current = true;
+    send.mutate(utr, {
+      onError: (e) => setError(problemOf(e).message),
+      onSettled: () => {
+        sending.current = false;
+      },
+    });
   };
 
   return (
@@ -84,11 +97,7 @@ export function UtrForm({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Check again</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => send.mutate(utr, { onError: (e) => setError(problemOf(e).message) })}
-            >
-              Yes, send it
-            </AlertDialogAction>
+            <AlertDialogAction onClick={confirm}>Yes, send it</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

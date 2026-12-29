@@ -7,7 +7,7 @@ import {
   type ServedAreaList,
   type UpdatePincodeBody,
 } from "#shared";
-import { conflict, notFound } from "../../lib/errors.ts";
+import { invalidField, notFound } from "../../lib/errors.ts";
 import { inTransaction, isDuplicateKey } from "../../lib/mongo.ts";
 import { Product } from "../products/product.model.ts";
 import { Pincode, type PincodeDoc } from "./pincode.model.ts";
@@ -60,7 +60,9 @@ export async function createPincode(input: CreatePincodeBody): Promise<PincodeDo
       return pincode.toObject();
     });
   } catch (err) {
-    if (isDuplicateKey(err)) throw conflict(`Pincode ${input.code} is already in the list`);
+    if (isDuplicateKey(err)) {
+      throw invalidField("code", `Pincode ${input.code} is already in the list`);
+    }
     throw err;
   }
 }

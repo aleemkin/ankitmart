@@ -13,7 +13,7 @@ import { CancelOrder } from "./CancelOrder.tsx";
 import { ContactButtons } from "./ContactButtons.tsx";
 import { Fact, StatusFact } from "./Fact.tsx";
 import { NextStepButton } from "./NextStepButton.tsx";
-import { dueText, REFUND_TO, unitCount } from "./order-text.ts";
+import { dueText, REFUND_TO, REFUND_TO_DELETED, unitCount } from "./order-text.ts";
 import { PaymentPanel } from "./PaymentPanel.tsx";
 import { useAdminOrder } from "./queries.ts";
 import { RefundButton } from "./RefundButton.tsx";
@@ -76,7 +76,9 @@ export function OrderDetailPage() {
               ) : (
                 <p>Send {amount} back to the customer by UPI, then tap Mark refund sent.</p>
               )}
-              <p className="text-sm text-muted-foreground">{REFUND_TO}</p>
+              <p className="text-sm text-muted-foreground">
+                {customer.id ? REFUND_TO : REFUND_TO_DELETED}
+              </p>
               <RefundButton order={order} />
             </div>
           ) : (

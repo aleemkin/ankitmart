@@ -37,13 +37,14 @@ function Reason({
 
 /**
  * The customer can cancel until the order is packed. If that happens while they're asked, the
- * dialog stays and the API's answer says why: closed by itself, it would look cancelled.
+ * dialog stays and the API's answer says why: closed by itself, it would look cancelled. Once the
+ * order is cancelled there's nothing left to ask, also when the answer to their own tap got lost.
  */
 export function CancelOrder({ order }: { order: Order }) {
   const cancel = useCancelOrder(order.id);
   const [reason, setReason] = useState("");
   const [asking, setAsking] = useState(false);
-  if (!order.canCancel && !asking) return null;
+  if (order.status === "cancelled" || (!order.canCancel && !asking)) return null;
   return (
     <div className="grid gap-2">
       <ConfirmDialog

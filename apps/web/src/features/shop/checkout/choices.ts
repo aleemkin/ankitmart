@@ -1,16 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import type { Address, DeliveryChoice, DeliveryOptions, PaymentMethod, Settings } from "#shared";
 import { deliveryLocation, forgetTappedAddress } from "../location/location.ts";
+import { checkPincode } from "../location/queries.ts";
 import { methodOffered } from "../payment-methods.ts";
+import { forgetPicked, pickedBy, rememberPicked } from "./picked.ts";
 import { firstChoice, isStillOffered } from "./steps/DeliveryPicker.tsx";
-
-/** What the customer picked, kept while they leave checkout, such as to add an address. */
-let picked: { addressId?: string; delivery?: DeliveryChoice; paymentMethod?: PaymentMethod } = {};
-
-/** After an order was placed. The next one starts from the beginning. */
-export const forgetPicked = () => {
-  picked = {};
-};
 
 /** When the customer logs out or somebody else logs in. */
 export const forgetChoices = () => {
@@ -18,75 +13,117 @@ export const forgetChoices = () => {
   forgetTappedAddress();
 };
 
+/** Why no address is chosen: it was deleted, or they moved to an area where they have none. */
+export type AddressMissing = "deleted" | "none-in-area";
+
 /**
  * Where to deliver. It starts with the address just added (`added`), else the one tapped in the
- * location dialog, else one in the area the customer shops in. When the chosen one is deleted,
- * the customer chooses again: groceries must never go to an address nobody picked.
+ * location dialog, else the one picked here before, else one in the area the customer shops in.
+ * When the chosen one is deleted, the customer chooses again: groceries must never go to an
+ * address nobody picked. Choosing another area over the open checkout counts too, as the top of
+ * the page then says "Delivering to" that area.
  */
-export function useAddressChoice(addresses: Address[] | undefined, added: string | undefined) {
+export function useAddressChoice(
+  userId: string,
+  addresses: Address[] | undefined,
+  added: string | undefined,
+) {
   const [addressId, setAddressId] = useState<string>();
-  const [addressGone, setAddressGone] = useState(false);
-  const tapped = deliveryLocation.use()?.addressId;
-  const lastTapped = useRef(tapped);
+  const [missing, setMissing] = useState<AddressMissing>();
+  const location = deliveryLocation.use();
+  const tapped = location?.addressId;
+  const last = useRef(location);
 
-  const chooseAddress = (id: string) => {
-    picked.addressId = id;
-    // Picked later than the one in the location dialog, so it counts instead.
-    forgetTappedAddress();
+  const select = (id: string | undefined, why?: AddressMissing) => {
     setAddressId(id);
-    setAddressGone(false);
+    setMissing(id ? undefined : why);
   };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chooseAddress is new in each render
+  const chooseAddress = (id: string) => {
+    rememberPicked(userId, { addressId: id, pincode: location?.pincode });
+    // Picked later than the one in the location dialog, so it counts instead.
+    forgetTappedAddress();
+    select(id);
+  };
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: these functions are new in each render
   useEffect(() => {
     if (!addresses) return;
-    const has = (id: string | undefined) => addresses.some((a) => a.id === id);
-    // Another address tapped in the location dialog, over the open checkout.
-    if (tapped !== lastTapped.current) {
-      lastTapped.current = tapped;
-      if (tapped && has(tapped)) {
-        setAddressId(tapped);
-        setAddressGone(false);
-        return;
-      }
+    const find = (id: string | undefined) => addresses.find((a) => a.id === id);
+    const before = last.current;
+    last.current = location;
+    // Another address or area chosen in the location dialog, over the open checkout.
+    if (tapped !== before?.addressId && find(tapped)) return select(tapped);
+    if (
+      location &&
+      location.pincode !== before?.pincode &&
+      (missing || (addressId && find(addressId)?.pincode !== location.pincode))
+    ) {
+      return select(inArea(addresses, location.pincode)?.id, "none-in-area");
     }
-    if (addressGone || has(addressId)) return;
-    if (addressId) {
-      setAddressId(undefined);
-      setAddressGone(true);
-    } else if (added && has(added)) {
-      chooseAddress(added);
-    } else if (picked.addressId && !has(picked.addressId) && !has(tapped)) {
-      setAddressGone(true); // deleted while they were away from checkout
-    } else {
-      const first = firstAddress(addresses);
-      if (first) setAddressId(first.id);
-    }
-  }, [addresses, addressId, addressGone, added, tapped]);
 
-  const address = addresses?.find((a) => a.id === addressId);
-  return { address, addressGone, chooseAddress };
+    if (missing || find(addressId)) return;
+    const { addressId: pickedId } = pickedBy(userId);
+    if (addressId) select(undefined, "deleted");
+    else if (added && find(added)) chooseAddress(added);
+    else if (pickedId && !find(pickedId) && !find(tapped)) {
+      select(undefined, "deleted"); // while they were away from checkout
+    } else select(firstAddress(addresses, userId)?.id);
+  }, [addresses, addressId, missing, added, location]);
+
+  return { address: addresses?.find((a) => a.id === addressId), missing, chooseAddress };
 }
 
-function firstAddress(all: Address[]): Address | undefined {
+const inArea = (all: Address[], pincode: string | undefined) => {
+  const here = all.filter((a) => a.pincode === pincode);
+  return here.find((a) => a.isDefault) ?? here[0];
+};
+
+function firstAddress(all: Address[], userId: string): Address | undefined {
   const location = deliveryLocation.get();
-  const here = all.filter((a) => a.pincode === location?.pincode);
+  const picked = pickedBy(userId);
   return (
-    here.find((a) => a.id === location?.addressId) ??
-    here.find((a) => a.id === picked.addressId) ??
-    here.find((a) => a.isDefault) ??
-    here[0] ??
+    // Tapped or picked: it counts wherever it is, also when its pincode was corrected since.
+    all.find((a) => a.id === location?.addressId) ??
+    all.find(
+      (a) =>
+        a.id === picked.addressId &&
+        (!location || [a.pincode, picked.pincode].includes(location.pincode)),
+    ) ??
+    inArea(all, location?.pincode) ??
     all.find((a) => a.isDefault) ??
     all[0]
   );
+}
+
+/** The shop then shows products for the address the customer is ordering to. */
+export function useShopFollowsAddress(userId: string, address: Address | undefined) {
+  useEffect(() => {
+    if (!address || deliveryLocation.get()?.pincode === address.pincode) return;
+    let current = true; // false once another address or area is chosen
+    checkPincode(address.pincode)
+      .then((result) => {
+        if (!result.serviceable || !current) return;
+        const area = result.area ?? "";
+        const { id, pincode } = address;
+        const tapped = deliveryLocation.get()?.addressId === id;
+        if (pickedBy(userId).addressId === id) rememberPicked(userId, { pincode });
+        deliveryLocation.set({ pincode, area, ...(tapped && { addressId: id }) });
+        toast.info(`Now showing what we deliver to ${[area, pincode].filter(Boolean).join(", ")}`);
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [address, userId]);
 }
 
 /**
  * The delivery time: the first slot until the customer picks one. When the chosen one closes,
  * they choose again: it's never swapped for another time, or for Express, which can cost extra.
  */
-export function useDeliveryChoice(options: DeliveryOptions | undefined) {
-  const [delivery, setDelivery] = useState(picked.delivery);
+export function useDeliveryChoice(userId: string, options: DeliveryOptions | undefined) {
+  const [delivery, setDelivery] = useState(pickedBy(userId).delivery);
   const [choiceGone, setChoiceGone] = useState(false);
   const preselected = useRef(delivery !== undefined);
 
@@ -110,7 +147,7 @@ export function useDeliveryChoice(options: DeliveryOptions | undefined) {
   }, [options, delivery]);
 
   const chooseDelivery = (choice: DeliveryChoice) => {
-    picked.delivery = choice;
+    rememberPicked(userId, { delivery: choice });
     setDelivery(choice);
     setChoiceGone(false);
   };
@@ -121,10 +158,10 @@ export function useDeliveryChoice(options: DeliveryOptions | undefined) {
  * How to pay: UPI when the shop takes it, until the customer picks. When the one they picked is
  * switched off (`methodGone`), they choose again: it's never swapped for the other.
  */
-export function usePaymentChoice(settings: Settings | undefined) {
-  const [choice, setChoice] = useState(picked.paymentMethod);
+export function usePaymentChoice(userId: string, settings: Settings | undefined) {
+  const [choice, setChoice] = useState(pickedBy(userId).paymentMethod);
   const choosePayment = (method: PaymentMethod) => {
-    picked.paymentMethod = method;
+    rememberPicked(userId, { paymentMethod: method });
     setChoice(method);
   };
 

@@ -58,6 +58,9 @@ export function customerSees({ customer }: AdminOrder, what: string): string {
 /** The shop never has the customer's UPI ID, so this is how to find where a refund goes. */
 export const REFUND_TO =
   "Find the payment by its UTR in your bank or UPI app to see who paid, or call the customer for their UPI ID.";
+/** The same once nobody is left to call. */
+export const REFUND_TO_DELETED =
+  "This customer deleted their account. Find the payment by its UTR in your bank or UPI app, and send the money back to whoever paid.";
 
 /** Under what the admin types about an order: it isn't removed with the customer's account. */
 export const NOTE_HINT = "Stays with the order. Don't write the customer's name or phone number.";

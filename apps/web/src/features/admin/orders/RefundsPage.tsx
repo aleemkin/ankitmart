@@ -4,7 +4,7 @@ import { formatPaise } from "#shared";
 import { EmptyState, QueryState, StaleNotice } from "@/components/states.tsx";
 import { formatPhone } from "@/lib/format.ts";
 import { AdminPage, useOpenedFrom } from "../ui.tsx";
-import { REFUND_TO } from "./order-text.ts";
+import { REFUND_TO, REFUND_TO_DELETED } from "./order-text.ts";
 import { useRefunds } from "./queries.ts";
 import { RefundButton } from "./RefundButton.tsx";
 
@@ -36,11 +36,18 @@ export function RefundsPage() {
                     <span className="tabular">{formatPaise(order.amounts.total)}</span>
                   </div>
                   <p className="text-sm">
-                    {order.customer.name} ·{" "}
-                    <a className="underline" href={`tel:${order.customer.phone}`}>
-                      {formatPhone(order.customer.phone)}
-                    </a>
+                    {order.customer.name}
+                    {order.customer.phone && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <a className="underline" href={`tel:${order.customer.phone}`}>
+                          {formatPhone(order.customer.phone)}
+                        </a>
+                      </>
+                    )}
                   </p>
+                  {!order.customer.id && <p className="text-sm">{REFUND_TO_DELETED}</p>}
                   <p className="tabular text-sm text-muted-foreground">
                     Customer's UTR: {order.payment.utr ?? "–"}
                   </p>

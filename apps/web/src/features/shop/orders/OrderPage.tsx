@@ -1,4 +1,5 @@
-import { Clock, PackageX, PartyPopper, XCircle, Zap } from "lucide-react";
+import { Clock, Info, PackageX, PartyPopper, XCircle, Zap } from "lucide-react";
+import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { formatPaise, OPEN_STATUSES } from "#shared";
 import { Bill, BillRow } from "@/components/bill.tsx";
@@ -25,6 +26,12 @@ const isOverdue = ({ date, startTime }: { date: string; startTime: string }, now
 
 export function OrderPage() {
   const { id = "" } = useParams();
+  return <OneOrder key={id} id={id} />;
+}
+
+function OneOrder({ id }: { id: string }) {
+  // Kept here, so the number stays while the order changes around the form.
+  const [utr, setUtr] = useState("");
   const query = useOrder(id);
   const justPlaced = (useLocation().state as { placed?: boolean } | null)?.placed;
 
@@ -56,7 +63,7 @@ export function OrderPage() {
   const cancelledBy = order.statusHistory.find((change) => change.status === "cancelled")?.by;
   // These payment notices have their own call button, right where they ask to call.
   const callInNotice =
-    payment.status === "rejected" || (payment.status === "collected" && payment.utr);
+    payment.status === "rejected" || (payment.status === "collected" && (payment.utr || utr));
 
   return (
     <Page>
@@ -86,7 +93,15 @@ export function OrderPage() {
               {order.cancelReason ? `: ${order.cancelReason}` : "."}
             </Notice>
           )}
-          {canSendUtr(order) && <UpiPayment order={order} />}
+          {canSendUtr(order) && <UpiPayment order={order} utr={utr} onUtr={setUtr} />}
+          {payment.status === "collected" && !payment.utr && utr && (
+            <Notice icon={Info}>
+              This order has been paid, so your UTR number{" "}
+              <span className="tabular font-semibold">{utr}</span> wasn't sent. If you also paid by
+              UPI, please call the shop to get it back.
+              <CallShop className="mt-3 flex w-fit" />
+            </Notice>
+          )}
           <PaymentNotice order={order} />
 
           <Panel title="Status">

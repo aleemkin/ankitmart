@@ -11,10 +11,12 @@ const isWaiting = ({ status, payment }: Order) =>
   payment.status === "submitted" ||
   payment.refund?.status === "pending";
 const CHECK_EVERY = 30_000;
+/** The list and the page of an order must not show different states, so opening one loads it. */
+const alwaysFresh = { ...refreshOnReturn, refetchOnMount: "always" } as const;
 
 export const useOrders = () =>
   usePagedQuery(keys.orders, (page) => api.get<OrderPage>("/orders", { page }), {
-    ...refreshOnReturn,
+    ...alwaysFresh,
     refetchInterval: (orders) => orders.some(isWaiting) && CHECK_EVERY,
   });
 
@@ -22,7 +24,10 @@ export function useOrder(id: string) {
   return useQuery({
     queryKey: keys.order(id),
     queryFn: () => api.get<Order>(`/orders/${id}`),
-    refetchInterval: ({ state }) => (state.data && isWaiting(state.data) ? CHECK_EVERY : false),
+    ...alwaysFresh,
+    // Also after "not found": while they're on the phone, the shop may find the payment after all.
+    refetchInterval: ({ state: { data } }) =>
+      data && (isWaiting(data) || data.payment.status === "rejected") ? CHECK_EVERY : false,
   });
 }
 

@@ -71,11 +71,19 @@ function DeleteNow() {
   const deleteAccount = async () => {
     if (unsure) {
       await deletion.refetch();
-      // Refused as logged out: the account is gone, and its login with it.
-      if (customerSession.status === "out") return endLogin();
+      // Logged out: most likely because the account is gone, but a login can also end by itself.
+      if (customerSession.status === "out") {
+        endLogin();
+        toast.info(
+          "You're logged out, so your account is probably deleted. To be sure, log in again: after a deletion, you start as a new customer.",
+          { duration: 20_000 },
+        );
+        return;
+      }
     }
     try {
       await remove.mutateAsync();
+      toast.success("Your account was deleted");
     } catch (error) {
       const { status } = problemOf(error);
       if (status === 0 || status >= 500) setUnsure(true);
@@ -113,7 +121,6 @@ function DeleteNow() {
       confirm="Delete account"
       onConfirm={async () => {
         await deleteAccount();
-        toast.success("Your account was deleted");
         navigate("/", { replace: true });
       }}
     />

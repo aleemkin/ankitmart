@@ -1,5 +1,5 @@
-import { act, screen, waitFor } from "@testing-library/react";
-import { beforeEach, expect, test } from "vitest";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
 import type { Address } from "#shared";
 import { cart } from "@/features/shop/cart/cart.ts";
 import { deliveryLocation } from "@/features/shop/location/location.ts";
@@ -7,8 +7,10 @@ import { keys } from "@/features/shop/queries.ts";
 import { queryClient } from "@/lib/query.ts";
 import { order, refusal, settings } from "../render.tsx";
 import {
+  asha,
   evening,
   home,
+  mom,
   morning,
   onions,
   openCheckout,
@@ -167,13 +169,6 @@ test("the chosen slot is sent with its label, and has to be chosen again when th
 
 // ── The address ──────────────────────────────────────────────────────────────────────────────
 
-const mom: Address = {
-  ...home,
-  id: "6b2a29014ea82c0bfb3e31d3",
-  label: "Mom",
-  line1: "9 Mint Road",
-  isDefault: false,
-};
 const tap = (address: Address) =>
   deliveryLocation.set({ pincode: address.pincode, area: "Fort", addressId: address.id });
 
@@ -205,6 +200,68 @@ test("an address picked at checkout is still picked after going back to the cart
   await user.click(await screen.findByRole("link", { name: "Checkout" }));
   await placeButton();
   expect(radio(/Mom/).checked).toBe(true);
+});
+
+test("after a reload, the picked address, time and payment are still picked", async () => {
+  const items = [home, mom];
+  const { user } = openCheckout({ "GET /addresses": { items } });
+  await placeButton();
+  await user.click(radio(/Mom/));
+  await user.click(radio(/5–7 PM/));
+  await user.click(radio(/Pay on delivery/));
+  cleanup();
+  vi.resetModules(); // only what's in the browser's storage is left
+  const reloaded = await import("@/features/shop/checkout/picked.ts");
+  expect(reloaded.pickedBy(asha.id)).toMatchObject({
+    addressId: mom.id,
+    delivery: { type: "slot", slotId: evening.id },
+    paymentMethod: "cod",
+  });
+  expect(reloaded.pickedBy("somebody-else")).toEqual({ userId: "somebody-else" });
+});
+
+test("an address picked later counts instead of the one added from checkout", async () => {
+  const { user } = openCheckout({ "GET /addresses": { items: [home, mom] } });
+  await placeButton();
+  await user.click(screen.getByRole("link", { name: "Add a new address" }));
+  await user.click(await screen.findByRole("link", { name: "Save address" }));
+  await placeButton();
+  expect(radio(/Mom/).checked).toBe(true);
+  await user.click(radio(/Home/));
+  await user.click(screen.getByRole("button", { name: "Back" }));
+  await user.click(await screen.findByRole("link", { name: "Checkout" }));
+  await placeButton();
+  expect(radio(/Home/).checked).toBe(true);
+});
+
+test("choosing another area over the open checkout follows it, or asks for an address there", async () => {
+  const colaba = { ...mom, pincode: "400005" };
+  openCheckout({ "GET /addresses": { items: [home, colaba] } });
+  await placeButton();
+  act(() => deliveryLocation.set({ pincode: "400005", area: "Colaba" }));
+  expect(radio(/Mom/).checked).toBe(true);
+  act(() => deliveryLocation.set({ pincode: "400020", area: "Churchgate" }));
+  expect(radio(/Mom/).checked).toBe(false);
+  expect(radio(/Home/).checked).toBe(false);
+  expect(await screen.findAllByText("Choose or add an address in Churchgate.")).toHaveLength(2);
+  expect((await placeButton(/Place order/)).disabled).toBe(true);
+});
+
+test("a tapped address counts also when its pincode was corrected since", async () => {
+  tap(mom);
+  openCheckout({
+    "GET /addresses": { items: [home, { ...mom, pincode: "400005" }] },
+    "GET /pincodes/check/400005": { code: "400005", serviceable: true, area: "Colaba" },
+  });
+  await placeButton();
+  expect(radio(/Mom/).checked).toBe(true);
+  await waitFor(() =>
+    expect(deliveryLocation.get()).toEqual({
+      pincode: "400005",
+      area: "Colaba",
+      addressId: mom.id,
+    }),
+  );
 });
 
 test("a chosen address that was deleted elsewhere is never swapped for another", async () => {

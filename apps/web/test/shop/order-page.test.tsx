@@ -1,4 +1,4 @@
-import { act, cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import type { Order } from "#shared";
@@ -147,6 +147,63 @@ test("a cancelled UPI order still takes the UTR of someone who had paid", async 
   expect(sent.map((s) => s.body)).toEqual([JSON.stringify({ utr: "412345678901" })]);
 });
 
+test("a typed UTR isn't lost without a word when the order is paid at the door", async () => {
+  let now: Order = order;
+  const { user, sent } = open({}, { [`GET ${URL}`]: () => Response.json(now) });
+  await user.type(await screen.findByLabelText("UTR / UPI reference number"), "412345678901");
+  now = {
+    ...order,
+    status: "delivered",
+    canCancel: false,
+    upiLink: undefined,
+    payment: { method: "upi", status: "collected", collectedVia: "cash" },
+  };
+  await queryClient.invalidateQueries({ queryKey: keys.orders });
+  expect(await screen.findByText(/wasn't sent. If you also paid by UPI/)).toBeTruthy();
+  expect(await screen.findAllByRole("link", { name: /Call the shop/ })).toHaveLength(1);
+  expect(sent).toEqual([]);
+});
+
+test("the UTR can be sent also when the shop has no UPI ID any more, and only once", async () => {
+  const { user, sent } = open(
+    { upiLink: undefined },
+    { [`POST ${URL}/payment`]: { ...order, ...paid("submitted") } },
+  );
+  expect(await screen.findByText(/we'll check your payment/)).toBeTruthy();
+  await user.type(screen.getByLabelText("UTR / UPI reference number"), "412345678901");
+  await user.click(screen.getByRole("button", { name: "Send UTR number" }));
+  const yes = await screen.findByRole("button", { name: "Yes, send it" });
+  act(() => {
+    yes.click();
+    yes.click();
+  });
+  expect(await screen.findByText("We're checking your payment")).toBeTruthy();
+  expect(sent).toHaveLength(1);
+});
+
+test("the cancel question goes once the order is cancelled, also when the answer got lost", async () => {
+  let now: Order = order;
+  const { user } = open(
+    {},
+    {
+      [`GET ${URL}`]: () => Response.json(now),
+      [`POST ${URL}/cancel`]: () => {
+        now = {
+          ...order,
+          ...cancelled,
+          statusHistory: [{ status: "cancelled", at: order.createdAt, by: "customer" }],
+        };
+        throw new TypeError("Failed to fetch");
+      },
+    },
+  );
+  await user.click(await screen.findByRole("button", { name: "Cancel order" }));
+  const dialog = await screen.findByRole("alertdialog");
+  await user.click(within(dialog).getByRole("button", { name: "Cancel order" }));
+  expect(await screen.findByText(/You cancelled this order/)).toBeTruthy();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+});
+
 test("a UTR being typed stays when the shop cancels the order", async () => {
   const { user } = open();
   await user.type(await screen.findByLabelText("UTR / UPI reference number"), "4123");
@@ -161,7 +218,9 @@ test("someone who sent a UTR and also paid at the door is told how to get the fi
     ...paid("collected", { status: "delivered", canCancel: false }),
     payment: { method: "upi", status: "collected", collectedVia: "cash", utr: "412345678901" },
   });
-  expect(await screen.findByText(/You paid when your order was delivered/)).toBeTruthy();
+  expect(
+    await screen.findByText(/You paid the shop for this order in cash\. You had also sent us/),
+  ).toBeTruthy();
   expect(await screen.findAllByRole("link", { name: /Call the shop/ })).toHaveLength(1);
 });
 

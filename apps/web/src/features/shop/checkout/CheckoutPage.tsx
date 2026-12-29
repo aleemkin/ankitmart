@@ -1,8 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
-import { Link, Navigate, useLocation } from "react-router";
-import { toast } from "sonner";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { Page, PageHeader } from "@/components/page.tsx";
 import { LoadError, Notice, QueryState } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -11,10 +10,15 @@ import { BillCard } from "../cart/BillCard.tsx";
 import { blockerText, useCartQuote } from "../cart/cart-quote.ts";
 import { useDeliveryOptions } from "../cart/queries.ts";
 import { deliveryLocation } from "../location/location.ts";
-import { checkPincode } from "../location/queries.ts";
 import { keys, useMe, useSettings } from "../queries.ts";
-import { useAddressChoice, useDeliveryChoice, usePaymentChoice } from "./choices.ts";
-import { AddressPicker } from "./steps/AddressPicker.tsx";
+import {
+  useAddressChoice,
+  useDeliveryChoice,
+  usePaymentChoice,
+  useShopFollowsAddress,
+} from "./choices.ts";
+import { rememberPicked } from "./picked.ts";
+import { AddressPicker, chooseInArea } from "./steps/AddressPicker.tsx";
 import { DeliveryPicker, firstChoice } from "./steps/DeliveryPicker.tsx";
 import { PaymentPicker, placeLabel } from "./steps/PaymentPicker.tsx";
 import { Step } from "./steps/Step.tsx";
@@ -23,35 +27,43 @@ import { UnansweredOrder } from "./UnansweredOrder.tsx";
 
 export function CheckoutPage() {
   const me = useMe();
+  // Loaded together with the customer, not after.
+  useAddresses();
+  useDeliveryOptions();
+  useSettings();
+  return me.data ? <Checkout userId={me.data.id} /> : <QueryState query={me} />;
+}
+
+function Checkout({ userId }: { userId: string }) {
   const addresses = useAddresses();
   const options = useDeliveryOptions();
   const settings = useSettings();
-  const { delivery, choiceGone, chooseDelivery, dropChoice } = useDeliveryChoice(options.data);
-  const { paymentMethod, methodGone, choosePayment } = usePaymentChoice(settings.data);
-  const order = useSubmitOrder(me.data?.id, dropChoice);
+  const { delivery, choiceGone, chooseDelivery, dropChoice } = useDeliveryChoice(
+    userId,
+    options.data,
+  );
+  const { paymentMethod, methodGone, choosePayment } = usePaymentChoice(userId, settings.data);
+  const order = useSubmitOrder(userId, dropChoice);
 
   // An address just added from here comes back chosen.
   const added = (useLocation().state as { addressId?: string } | null)?.addressId;
-  const { address, addressGone, chooseAddress } = useAddressChoice(addresses.data?.items, added);
-  // Without any address yet, the bill is for the area the customer shops in.
-  const shopPincode = deliveryLocation.use()?.pincode;
-  const pincode =
-    address?.pincode ?? (addresses.data?.items.length === 0 ? shopPincode : undefined);
-  const { items, quote } = useCartQuote(pincode, delivery?.type ?? "slot");
-
-  // The shop then shows products for the address the customer is ordering to.
+  const { address, missing, chooseAddress } = useAddressChoice(
+    userId,
+    addresses.data?.items,
+    added,
+  );
+  useShopFollowsAddress(userId, address);
+  // Only once: after a reload or Back, one they picked since must not be swapped for it.
+  const navigate = useNavigate();
+  const addedChosen = added !== undefined && address?.id === added;
   useEffect(() => {
-    if (!address || deliveryLocation.get()?.pincode === address.pincode) return;
-    checkPincode(address.pincode)
-      .then((result) => {
-        if (!result.serviceable) return;
-        const area = result.area ?? "";
-        deliveryLocation.set({ pincode: address.pincode, area });
-        const place = [area, address.pincode].filter(Boolean).join(", ");
-        toast.info(`Now showing what we deliver to ${place}`);
-      })
-      .catch(() => {});
-  }, [address]);
+    if (addedChosen) navigate("/checkout", { replace: true, state: null });
+  }, [addedChosen, navigate]);
+  // Without any address yet, the bill is for the area the customer shops in.
+  const shopArea = deliveryLocation.use();
+  const pincode =
+    address?.pincode ?? (addresses.data?.items.length === 0 ? shopArea?.pincode : undefined);
+  const { items, quote } = useCartQuote(pincode, delivery?.type ?? "slot");
 
   // Express was switched off meanwhile: load what can be chosen now.
   const client = useQueryClient();
@@ -65,7 +77,6 @@ export function CheckoutPage() {
   if (!addresses.data) return <QueryState query={addresses} />;
   if (!options.data) return <QueryState query={options} />;
   if (!settings.data) return <QueryState query={settings} />;
-  if (!me.data) return <QueryState query={me} />;
 
   const data = quote.data;
   // Wait only while the prices shown are for another choice (such as just after picking
@@ -76,6 +87,9 @@ export function CheckoutPage() {
 
   const submit = () => {
     if (!address || !delivery || !paymentMethod || !data) return;
+    // Also what was only preselected: without an answer, the next try must be the same order.
+    const picked = { addressId: address.id, pincode: shopArea?.pincode, delivery, paymentMethod };
+    rememberPicked(userId, picked);
     order.submit(
       {
         addressId: address.id,
@@ -110,7 +124,8 @@ export function CheckoutPage() {
   let reason: ReactNode = null;
   if (!ready && !order.isPending) {
     if (addresses.data.items.length === 0) reason = "Add a delivery address to place your order.";
-    else if (addressGone) reason = "Choose a delivery address.";
+    else if (missing === "none-in-area") reason = chooseInArea(shopArea?.area);
+    else if (missing) reason = "Choose a delivery address.";
     else if (!firstChoice(options.data)) reason = "There are no delivery times left right now.";
     else if (choiceGone) reason = "Choose a delivery time.";
     else if (methodGone) reason = "Choose how to pay.";
@@ -136,7 +151,8 @@ export function CheckoutPage() {
             <AddressPicker
               addresses={addresses.data.items}
               value={address?.id}
-              gone={addressGone}
+              missing={missing}
+              area={shopArea?.area}
               onChange={chooseAddress}
             />
           </Step>

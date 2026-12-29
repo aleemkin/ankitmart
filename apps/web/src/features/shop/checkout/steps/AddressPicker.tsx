@@ -5,18 +5,26 @@ import { EmptyState, Notice } from "@/components/states.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { formatAddress, formatPhone } from "@/lib/format.ts";
 import { useServedAreas } from "../../location/queries.ts";
+import type { AddressMissing } from "../choices.ts";
 import { Choice } from "./Step.tsx";
+
+/** After the customer moved to an area where they have no address. */
+export const chooseInArea = (area: string | undefined) =>
+  area ? `Choose or add an address in ${area}.` : "Choose or add a delivery address.";
 
 export function AddressPicker({
   addresses,
   value,
-  gone,
+  missing,
+  area,
   onChange,
 }: {
   addresses: Address[];
   value: string | undefined;
-  /** The chosen address was deleted, such as on another device, so they have to choose again. */
-  gone: boolean;
+  /** Why none is chosen, if they have to choose again. */
+  missing: AddressMissing | undefined;
+  /** The area they shop in. */
+  area: string | undefined;
   onChange: (id: string) => void;
 }) {
   // Undefined until the list has loaded. Such an address can still be chosen: the API decides.
@@ -45,9 +53,11 @@ export function AddressPicker({
   }
   return (
     <div className="grid gap-2" role="radiogroup" aria-label="Delivery address">
-      {gone && (
+      {missing && (
         <Notice tone="warning" icon={TriangleAlert}>
-          The address you chose was deleted. Please choose another one.
+          {missing === "deleted"
+            ? "The address you chose was deleted. Please choose another one."
+            : chooseInArea(area)}
         </Notice>
       )}
       {addresses.map((a) => (

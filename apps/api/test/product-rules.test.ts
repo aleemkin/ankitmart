@@ -69,6 +69,7 @@ describe("search", () => {
     expect(await find("rice basmati")).toEqual(["Basmati Rice"]);
     expect(await find("oil sunflower")).toEqual(["Sunflower Oil"]);
     expect(await find("milk 500 ml")).toEqual(["Toned Milk"]);
+    expect(await find("milk 500ml")).toEqual(["Toned Milk"]);
     expect(await find("milk tea")).toEqual([]);
   });
 

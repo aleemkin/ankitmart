@@ -4,6 +4,9 @@ import { env } from "./env.ts";
 /** "unreachable": there may be a login, but the API couldn't be reached to restore it. */
 export type SessionStatus = "checking" | "in" | "out" | "unreachable";
 
+/** What the note says for a moment on Log out. */
+const LOGGED_OUT = "logged-out";
+
 /**
  * One login in this browser: the customer's or the admin's. The access token lives only in
  * memory. The refresh token is an httpOnly cookie that JavaScript can't read; the browser sends
@@ -18,6 +21,7 @@ export class Session {
   /** Goes up when a login starts or ends, so that an answer for the one before isn't used. */
   #login = 0;
   #endedByItself = false;
+  #loggedOut = false;
   readonly #listeners = new Set<() => void>();
   readonly #authPath: string;
   readonly #hintKey: string;
@@ -55,6 +59,11 @@ export class Session {
     return this.#endedByItself;
   }
 
+  /** True after Log out, here or in another tab: nothing of the customer's may stay then. */
+  get loggedOut(): boolean {
+    return this.#loggedOut;
+  }
+
   /** Called after a successful login. Whoever was logged in before is logged out first. */
   signIn(access: AccessToken): void {
     this.#end(false);
@@ -67,8 +76,10 @@ export class Session {
 
   /** Forgets the login in this browser (the cookie is cleared by the logout request). */
   clear(): void {
+    // Changed before it's removed, so that the other tabs see why.
+    if (hasNote(this.#hintKey)) writeNote(this.#hintKey, LOGGED_OUT);
     writeNote(this.#hintKey, null);
-    this.#end(false);
+    this.#end(false, true);
   }
 
   /** Ends the login at the API. If that fails, it's tried again on the next visit. */
@@ -100,16 +111,19 @@ export class Session {
 
   /** Another tab logged out (no note any more) or logged in, perhaps as somebody else. */
   #changedElsewhere(note: string | null): void {
-    this.#end(true);
-    if (note === null) return;
+    this.#end(true, note === LOGGED_OUT);
+    if (note === null || note === LOGGED_OUT) return;
     this.#setStatus("checking");
     this.#refreshing = null; // one on its way is for the login before
     void this.refresh();
   }
 
-  #end(byItself: boolean): void {
+  #end(byItself: boolean, loggedOut = false): void {
     // Being told twice doesn't turn a Log out into a login that ended by itself.
-    if (this.#status !== "out" || !byItself) this.#endedByItself = byItself;
+    if (this.#status !== "out" || !byItself) {
+      this.#endedByItself = byItself;
+      this.#loggedOut = loggedOut;
+    }
     this.#login++;
     this.#token = null;
     this.#setStatus("out");

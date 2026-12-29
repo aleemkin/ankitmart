@@ -169,19 +169,15 @@ function AddressForm({ id, userId, defaults }: FormProps) {
                   setPinError(undefined);
                 }}
                 door={{
-                  unlock: isNew ? "Set the pin on the map" : "Move the pin",
+                  unlock: isNew && !pinPlaced ? "Set the pin on the map" : "Move the pin",
                   onRough: () => setPinPlaced(false),
                 }}
               />
             )}
           />
-          {pinMistake ? (
+          {pinMistake && (
             <p role="alert" className="text-sm font-medium text-destructive">
               {pinMistake}
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Tap the button on the map, then move the map until the pin is on your door.
             </p>
           )}
         </div>

@@ -127,6 +127,21 @@ test.each([
   expect(queryClient.getQueryData(keys.settings)).toBe("the shop's");
 });
 
+test("Log out in another tab forgets what was typed in the address form; an expired login doesn't", () => {
+  const typed = JSON.stringify({ userId: "6b2a29014ea82c0bfb3e31b3" });
+  const elsewhere = (newValue: string | null) =>
+    window.dispatchEvent(new StorageEvent("storage", { key: "am_logged_in", newValue }));
+  signIn();
+  sessionStorage.setItem("am_address_draft", typed);
+  elsewhere(null);
+  expect(sessionStorage.getItem("am_address_draft")).toBe(typed);
+  signIn();
+  elsewhere("logged-out");
+  elsewhere(null);
+  expect(customerSession.status).toBe("out");
+  expect(sessionStorage.getItem("am_address_draft")).toBeNull();
+});
+
 test("logging out forgets the unanswered order and what was typed in the address form", async () => {
   const { user } = openAccount({});
   const left = { key: "a key", userId: "6b2a29014ea82c0bfb3e31b3", sentAt: Date.now() };
@@ -167,17 +182,18 @@ function openDelete({ deleted }: { deleted: boolean }) {
 }
 
 test.each([
-  ["had worked", true, 1],
-  ["hadn't arrived", false, 2],
+  // Being logged out isn't proof: a login can also end because the shop blocked the customer.
+  ["had worked", true, 1, /your account is probably deleted/],
+  ["hadn't arrived", false, 2, "Your account was deleted"],
 ])(
   "when the answer to a deletion that %s is lost, a second tap finishes it",
-  async (_, deleted, deletions) => {
+  async (_, deleted, deletions, told) => {
     const { user, sent, tapDelete } = openDelete({ deleted });
     await user.click(await screen.findByRole("button", { name: "Delete my account" }));
     await tapDelete();
     expect(await screen.findByText(/Your account may already be deleted/)).toBeTruthy();
     await tapDelete();
-    expect(await screen.findByText("Your account was deleted")).toBeTruthy();
+    expect(await screen.findByText(told)).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Home" })).toBeTruthy();
     expect(customerSession.status).toBe("out");
     expect(customerSession.endedByItself).toBe(false);

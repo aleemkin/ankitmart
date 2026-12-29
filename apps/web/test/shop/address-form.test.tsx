@@ -183,9 +183,17 @@ test("a rough position moves the map, but the pin still has to be placed", async
   expect(await screen.findByText(/Move the map so the pin is on your door/)).toBeTruthy();
   expect(sent).toEqual([]);
 
+  // Still locked: people scroll on from here, and that must not place the pin.
   pictures("load");
   move();
+  await user.click(screen.getByRole("button", { name: "Save address" }));
+  expect(sent).toEqual([]);
+
+  await user.click(unlock());
+  move();
   await waitFor(() => expect(screen.queryByText(/Move the map so/)).toBeNull());
+  expect(screen.queryByText(/We can only see roughly/)).toBeNull();
+  expect(screen.getByText("Move the map until the pin is on your door.")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Save address" }));
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(JSON.parse(sent[0]?.body ?? "").location.lat).toBeCloseTo(18.945, 3);

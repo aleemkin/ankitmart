@@ -13,13 +13,19 @@ interface Draft {
   pinPlaced: boolean;
 }
 
+// Log out in another tab counts here too.
+customerSession.subscribe(() => {
+  if (customerSession.loggedOut) forgetAddressDraft();
+});
+
 /** Saves what `typed` returns if the login ends, such as with Save: the page then closes at once. */
 export function useKeepDraft(typed: () => Draft | undefined): void {
   const latest = useRef(typed);
   latest.current = typed;
   useEffect(
     () => () => {
-      const draft = customerSession.status === "out" && latest.current();
+      const { status, loggedOut } = customerSession;
+      const draft = status === "out" && !loggedOut && latest.current();
       if (!draft) return;
       try {
         sessionStorage.setItem(KEY, JSON.stringify(draft));

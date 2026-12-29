@@ -25,7 +25,9 @@ export function RefundButton({ order }: { order: AdminOrder }) {
             order.payment.status === "submitted"
               ? "You haven't checked that this payment reached you. "
               : ""
-          }The customer sees this note, such as the refund's UTR. You can't undo this.`}
+          }${
+            order.customer.id ? "The customer sees this note, such as the refund's UTR. " : ""
+          }You can't undo this.`}
           className="max-w-sm"
           save="Yes, refund sent"
           saving={markRefunded.isPending}

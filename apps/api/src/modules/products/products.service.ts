@@ -94,9 +94,11 @@ function matchesWords(
     const named = categories.filter((c) => text.test(c.name)).map((c) => c._id);
     return [{ name: text }, ...(named.length ? [{ categoryId: { $in: named } }] : [])];
   };
-  const inSize = (word: string): QueryFilter<ProductDoc> => ({
-    variants: { $elemMatch: { isActive: true, label: new RegExp(escapeRegex(word), "i") } },
-  });
+  const inSize = (word: string): QueryFilter<ProductDoc> => {
+    // "500ml" finds "500 ml" too: most people type a size without the space.
+    const size = escapeRegex(word).replace(/(\d)(?=[a-z])/gi, "$1\\s*");
+    return { variants: { $elemMatch: { isActive: true, label: new RegExp(size, "i") } } };
+  };
   // A single letter, such as the g of "500 g", is in most names and says nothing.
   const telling = words.filter((word) => word.length > 1);
   return {

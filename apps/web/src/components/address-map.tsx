@@ -16,8 +16,9 @@ const EXACT = 100;
  * tiles, no API key. "Use my current location" asks the phone where it is.
  *
  * `door` is for an address, where the pin has to be exact. The map is then locked until its
- * button (`unlock` is the label) is tapped, so scrolling the page never moves the pin. A rough
- * position only moves the map: `onRough` says that the pin still has to be placed.
+ * button (`unlock` is the label) is tapped, so scrolling the page never moves the pin. The same
+ * after "Use my current location", as people scroll on from there. A rough position only moves
+ * the map: `onRough` says that the pin still has to be placed.
  */
 export default function AddressMap({
   value,
@@ -41,11 +42,11 @@ export default function AddressMap({
     try {
       const here = await currentPosition({ enableHighAccuracy: true });
       setTarget(here);
-      setUnlocked(true);
+      setUnlocked(!door);
       if (door && here.accuracy > EXACT) {
         door.onRough();
         setLocateError(
-          "We can only see roughly where you are. Move the map until the pin is on your door.",
+          "We can only see roughly where you are. Tap the button on the map, then move the map until the pin is on your door.",
         );
       } else onChange({ lat: here.lat, lng: here.lng });
     } catch (e) {
@@ -79,7 +80,13 @@ export default function AddressMap({
           />
           {/* Without its pictures, nobody can see where they put the pin. */}
           <Lock locked={!unlocked || tiles !== "loaded"} />
-          <FollowCenter target={target} onMove={onChange} />
+          <FollowCenter
+            target={target}
+            onMove={(position) => {
+              setLocateError(undefined);
+              onChange(position);
+            }}
+          />
         </MapContainer>
         {/* The pin stays in the middle; the map moves under it. */}
         <MapPin
@@ -126,6 +133,13 @@ export default function AddressMap({
       {locateError && (
         <p role="alert" className="text-sm font-medium text-destructive">
           {locateError}
+        </p>
+      )}
+      {door && tiles === "loaded" && !locateError && (
+        <p className="text-sm text-muted-foreground">
+          {unlocked
+            ? "Move the map until the pin is on your door."
+            : "Tap the button on the map, then move the map until the pin is on your door."}
         </p>
       )}
     </div>

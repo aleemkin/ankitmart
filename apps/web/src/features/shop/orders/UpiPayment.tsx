@@ -12,27 +12,37 @@ import { UtrForm } from "./UtrForm.tsx";
  * Paying a UPI order: pay the shop, then send the 12-digit UTR number from the UPI app. The shop
  * checks it against its bank account. A phone can't scan its own screen, so phones get a button
  * that opens the UPI app, with the QR code one tap away for paying from another phone.
- * On a cancelled order only the UTR can be sent, for someone who had paid already.
+ * On a cancelled order, or once the shop has no UPI ID any more, only the UTR can be sent, for
+ * someone who had paid already.
  */
-export function UpiPayment({ order }: { order: Order }) {
+export function UpiPayment({
+  order,
+  utr,
+  onUtr,
+}: {
+  order: Order;
+  utr: string;
+  onUtr: (utr: string) => void;
+}) {
   const [showQr, setShowQr] = useState(false);
-  // Kept here, so the number stays if the shop cancels the order while it's being typed.
-  const [utr, setUtr] = useState("");
   const total = formatPaise(order.amounts.total);
-  const form = <UtrForm orderId={order.id} utr={utr} onChange={setUtr} />;
+  const form = <UtrForm orderId={order.id} utr={utr} onChange={onUtr} />;
 
-  if (order.status === "cancelled") {
+  const link = order.upiLink;
+
+  if (order.status === "cancelled" || !link) {
     return (
       <Panel title="Already paid?">
         <p className="mb-4 text-sm">
-          Send us the UTR number, and we'll send your money back once we find it.
+          Send us the UTR number, and{" "}
+          {order.status === "cancelled"
+            ? "we'll send your money back once we find it."
+            : "we'll check your payment."}
         </p>
         {form}
       </Panel>
     );
   }
-  const link = order.upiLink;
-  if (!link) return null;
   // The same ID as in the QR code, never another one from the shop's settings.
   const upiId = new URLSearchParams(link.split("?")[1]).get("pa");
 
