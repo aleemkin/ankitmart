@@ -10,8 +10,7 @@ vi.mock("firebase/app", () => ({
   },
 }));
 vi.mock("firebase/auth", () => ({
-  initializeAuth: () => ({ settings: {} }),
-  connectAuthEmulator: () => {},
+  initializeAuth: () => ({}),
   inMemoryPersistence: {},
   RecaptchaVerifier: class {
     clear() {}

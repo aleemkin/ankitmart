@@ -1,6 +1,6 @@
 /// Settings baked in at build time with `--dart-define-from-file=env.json` (see env.example.json).
-/// Without them the app is a development build: the API and the Firebase Auth emulator on this
-/// computer, reached through `adb reverse`.
+/// Without them the app is a development build: the API on this computer, reached through
+/// `adb reverse`, and no phone login.
 abstract final class Env {
   static const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://localhost:4000');
 

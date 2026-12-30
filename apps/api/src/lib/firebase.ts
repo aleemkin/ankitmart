@@ -10,9 +10,9 @@ import { logger } from "./logger.ts";
 let app: App | undefined;
 
 /**
- * The Firebase app, or undefined when FIREBASE_PROJECT_ID isn't set.
- * - Development: set FIREBASE_AUTH_EMULATOR_HOST to use the Auth emulator (no real SMS).
- * - Production: set GOOGLE_APPLICATION_CREDENTIALS to the service account file.
+ * The Firebase app, or undefined when FIREBASE_PROJECT_ID isn't set. Checking a login needs only
+ * the project; push notifications and account deletion also need the service account file in
+ * GOOGLE_APPLICATION_CREDENTIALS.
  */
 function firebase(): App | undefined {
   if (!config.FIREBASE_PROJECT_ID) return undefined;

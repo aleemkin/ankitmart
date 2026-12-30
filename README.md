@@ -8,7 +8,7 @@ The grocery shop at [ankitmart.in](https://ankitmart.in): a website, an admin pa
 
 ## Getting started
 
-You need Node 26, pnpm (`npm install -g pnpm`), Docker, and Java (for the Firebase Auth emulator).
+You need Node 26, pnpm (`npm install -g pnpm`) and Docker.
 
 ```sh
 pnpm install
@@ -24,18 +24,20 @@ pnpm admin:set
 pnpm db:seed
 ```
 
-Every setting has a working default for development. To change one, copy `apps/api/.env.example` to `apps/api/.env`, or `apps/web/.env.example` to `apps/web/.env.local`.
+Every setting has a working default for development. To change one, copy `apps/api/.env.example` to `apps/api/.env`, or `apps/web/.env.example` to `apps/web/.env.development.local`.
 
-**Phone login in development** uses the Firebase Auth emulator, so no real SMS is sent and nothing needs setting up: run `pnpm emulators` in its own terminal, then log in with any Indian mobile number. The emulator prints the 6-digit code in its terminal. (Setting a real Firebase project in the `.env` files turns this off.)
+**Phone login in development** needs a Firebase project with test numbers, which log in with a fixed code and send no SMS. In the Firebase console, turn on Phone under Authentication → Sign-in method, and add numbers and codes there under "Phone numbers for testing". Under Settings → Authorised domains, add `localhost`. Then put the project's id in `apps/api/.env` (`FIREBASE_PROJECT_ID`) and the web app's values in `apps/web/.env.development.local` (`VITE_FIREBASE_…`). Without them everything else works, and the login page says that phone login isn't set up.
 
 **The admin panel** is at http://localhost:5173/admin. To change the password, run `pnpm admin:set` again with the new one; that logs the admin out everywhere.
 
-**The Android app** needs [Flutter](https://docs.flutter.dev/get-started/install) and an Android phone or emulator. With the API running (and `pnpm emulators` for phone login), connect the phone to this computer's ports, then start the app:
+**The Android app** needs [Flutter](https://docs.flutter.dev/get-started/install) and an Android phone or emulator. With the API running, connect the phone to this computer's port, then start the app:
 
 ```sh
-adb reverse tcp:4000 tcp:4000 && adb reverse tcp:9099 tcp:9099
-cd apps/mobile && flutter run
+adb reverse tcp:4000 tcp:4000
+cd apps/mobile && flutter run --dart-define=FIREBASE=true
 ```
+
+That needs the Firebase project's `google-services.json` in `apps/mobile/android/app/` ([docs/deployment.md](docs/deployment.md#the-android-app)). Without it, leave out `--dart-define=FIREBASE=true`: the app runs without phone login.
 
 Admin mode is in the app under Account → Shop admin login, with the same login as the admin panel.
 
@@ -53,7 +55,6 @@ Admin mode is in the app under Account → Shop admin login, with the same login
 | `pnpm db:up` / `pnpm db:down` | Starts or stops MongoDB and MinIO. Data is kept in Docker volumes. To browse the images, open http://localhost:9001 (user `ankitmart`, password `ankitmart-dev`). |
 | `pnpm db:seed` | Adds the sample shop to an empty one, through the running API. The products are in `seed/shop.json` and their pictures in `seed/photos/`. To start again from nothing, `docker compose down -v` deletes the whole development database and its images; then run `pnpm db:up`, `pnpm admin:set` and `pnpm db:seed`. |
 | `pnpm admin:set` | Creates the admin account or changes its password (see above) |
-| `pnpm emulators` | The Firebase Auth emulator, for phone login without SMS |
 
 The OpenAPI spec of the running API is at http://localhost:4000/openapi.json (not in production).
 

@@ -15,14 +15,7 @@ function getFirebaseAuth(): Promise<Auth> {
     const app = initializeApp(env.firebase);
     // Firebase is only used to prove the phone number; the API keeps the login, so Firebase
     // doesn't need to remember anything in the browser.
-    const auth = firebaseAuth.initializeAuth(app, {
-      persistence: firebaseAuth.inMemoryPersistence,
-    });
-    if (env.authEmulator) {
-      firebaseAuth.connectAuthEmulator(auth, env.authEmulator, { disableWarnings: true });
-      auth.settings.appVerificationDisabledForTesting = true;
-    }
-    return auth;
+    return firebaseAuth.initializeAuth(app, { persistence: firebaseAuth.inMemoryPersistence });
   })();
   return authPromise;
 }

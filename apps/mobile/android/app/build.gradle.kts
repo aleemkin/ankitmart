@@ -7,8 +7,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Firebase's own files are needed only for a real Firebase project. Without them, development uses
-// the Firebase Auth emulator (see lib/core/device/firebase.dart).
+// The Firebase project, for phone login, push notifications and crash reports. Without the file the
+// app builds and runs, but nobody can log in (see lib/core/device/firebase.dart).
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")

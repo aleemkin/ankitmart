@@ -12,11 +12,9 @@ services:
       args: { INSTALL: "" }
     environment:
       # Not "production", which needs a Firebase key. Without one, logging in works, but not push
-      # notifications or account deletion. Without a project, phone login is refused: "none" can't
-      # belong to one. The API must never trust the login emulator here, which would let anyone
-      # log in as anyone.
+      # notifications or account deletion. Without a project, phone login is refused.
       NODE_ENV: development
-      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-none}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
       MONGO_URL: mongodb://mongo:27017/ankitmart?directConnection=true
       CORS_ORIGINS: ${PREVIEW_URL:?Started by deploy/preview.sh}
       PUBLIC_API_URL: ${PREVIEW_URL}

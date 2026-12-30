@@ -1,28 +1,15 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 
 import '../env.dart';
 
-/// Starts Firebase. With [Env.firebase] it reads the project from google-services.json. Without it,
-/// phone login uses the Auth emulator on this computer (`pnpm emulators`), and there are no push
-/// notifications or crash reports. A failure never stops the app: people can still shop.
+/// Starts Firebase, with the project from google-services.json. Without [Env.firebase] there's no
+/// phone login, no push notifications and no crash reports. A failure never stops the app: people
+/// can still shop.
 Future<void> startFirebase() async {
+  if (!Env.firebase) return;
   try {
-    if (!Env.firebase) {
-      await Firebase.initializeApp(
-        options: const FirebaseOptions(
-          apiKey: 'demo',
-          appId: '1:1:android:1',
-          messagingSenderId: '1',
-          projectId: 'demo-ankitmart',
-        ),
-      );
-      await FirebaseAuth.instance.useAuthEmulator('localhost', 9099, automaticHostMapping: false);
-      await FirebaseAuth.instance.setSettings(appVerificationDisabledForTesting: true);
-      return;
-    }
     await Firebase.initializeApp();
     final crashlytics = FirebaseCrashlytics.instance;
     await crashlytics.setCrashlyticsCollectionEnabled(!kDebugMode);

@@ -78,14 +78,7 @@ export function readConfig(vars: Record<string, string | undefined>): Config {
 
 function loadConfig(): Config {
   try {
-    const env = readConfig(process.env);
-    // Development without a Firebase project: phone login uses the Auth emulator (`pnpm emulators`),
-    // so it works with no setup and sends no real SMS.
-    if (env.NODE_ENV === "development" && !env.FIREBASE_PROJECT_ID) {
-      env.FIREBASE_PROJECT_ID = "demo-ankitmart";
-      process.env.FIREBASE_AUTH_EMULATOR_HOST ??= "localhost:9099";
-    }
-    return env;
+    return readConfig(process.env);
   } catch (err) {
     console.error(`Invalid environment variables.\n${(err as Error).message}`);
     process.exit(1);
