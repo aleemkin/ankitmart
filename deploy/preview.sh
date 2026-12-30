@@ -26,4 +26,11 @@ done
 
 (cd apps/web && VITE_API_URL="$PREVIEW_URL" node_modules/.bin/vite build --mode preview --outDir dist-preview)
 wrangler deploy --config wrangler.preview.jsonc --var "API_ORIGIN:$tunnel"
-echo "Ready: $PREVIEW_URL"
+# Cloudflare can take minutes to publish a new tunnel's address. Until then the website can't load anything.
+echo "Waiting until the website reaches the API"
+for _ in $(seq 60); do
+  curl -fs -m 10 -o /dev/null "$PREVIEW_URL/health" && { echo "Ready: $PREVIEW_URL"; exit; }
+  sleep 5
+done
+echo "$PREVIEW_URL doesn't reach the API yet. Try it again in some minutes, or run this script again."
+exit 1
